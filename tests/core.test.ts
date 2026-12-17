@@ -1,0 +1,58 @@
+import { it, expect } from "vitest";
+import {
+  card,
+  validate,
+  apply,
+  pairs,
+  colors,
+  contrast,
+  swap,
+  options,
+} from "../src/core/model";
+it("maps the nine fields and preserves all approved hex values", () => {
+  const d = card();
+  expect(d.fields.map((f) => f.id)).toEqual([
+    "front",
+    "flora",
+    "ring",
+    "mark",
+    "line",
+    "back",
+    "flowers",
+    "name",
+    "contacts",
+  ]);
+  expect(
+    colors(d)
+      .map((x) => x.hex.slice(1))
+      .join(" "),
+  ).toBe(
+    "744B43 F7F5F0 F0E9E8 C8B7B1 1A3628 E6DEC3 D4AF37 111A2C E1D7C6 4A1C24 F3E6E3 47594B F4F1EA 8C5E5D F6EBEA 2D2D2D D8CDAD 37474F F2D8C9 864536 F5E9DD 4A4B35 EAC2B7 6B4C5A F4EFE6 412338 E2CFB6 1B4D54 D1B280 423D33 F0E6D2 0C1B33 DFE0E2 2B1E16 D69F6B 2D3827 F7F5F0 4D2C1F D98863 102542 F0EFEA 382945 E5E4E2 5C534D D5B895 2C3A2A C6A664 5A6B55 EEDC9A 374754 B89B5E 8C4332 F3E5D8 A66D6B EFE2E1 2A2A2A D4C7A3 121A2F C0C5CE 5C3A4D EAE3DE 3B2818 C68E58 1A4C54 B08D5B 1F4A38 E8EAE6 4F2336 D8C08B 4A535C F0C8B6 4A503D DDA7A5 222B49 DDCBA4 5E2129 F4D8D8 434B54 F0EAD6 4A362D C67B5C 1B3320 FFFFF0 5D738A E8D8C3 A59D00",
+  );
+});
+it("isolates swaps and guards imports", () => {
+  const d = card(),
+    f = d.fields[7];
+  expect(options(d, f, "font")).toEqual([]);
+  expect(swap(d, f, "fill", "#123456")).toEqual({});
+  d.values = swap(d, f, "fill", "#744B43");
+  expect(d.values).toEqual({ name: { fill: "#744B43" } });
+  expect(validate(JSON.parse(JSON.stringify(d)))).toEqual(d);
+  expect(() =>
+    validate({ ...d, values: { name: { font: "Arial" } } }),
+  ).toThrow();
+  expect(() => validate({ ...d, version: 2 })).toThrow();
+});
+it("maps pairs by role and skips locks", () => {
+  const d = card();
+  d.fields[7].lock = true;
+  expect(apply(d, pairs(d)[0])).toEqual({
+    front: { fill: "#1A3628" },
+    back: { fill: "#1A3628" },
+    line: { fill: "#E6DEC3" },
+    contacts: { fill: "#E6DEC3" },
+    ring: { fill: "#D4AF37" },
+  });
+});
+it("computes relative luminance", () =>
+  expect(contrast("#000000", "#FFFFFF")).toBe(21));

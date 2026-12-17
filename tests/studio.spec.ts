@@ -1,0 +1,183 @@
+import { test, expect } from "@playwright/test";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { readFileSync } from "node:fs";
+test.beforeEach(async ({ page }) => {
+  page.setDefaultTimeout(4500);
+  page.on("pageerror", (e) => console.error(e.message.slice(0, 200)));
+});
+test("swap, combo, undo, save and compare", async ({ page }, info) => {
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await expect(page.getByLabel("Field", { exact: true })).toHaveValue("name");
+  await expect(button("font")).toBeDisabled();
+  await expect(page.locator("input[type=color]")).toHaveCount(0);
+  await expect(
+    page.locator('.art [data-id=name] [fill="#a59d00"]'),
+  ).toHaveCount(12);
+  await page.screenshot({
+    path: resolve("test-results/quick-" + info.project.name + ".png"),
+    fullPage: true,
+  });
+  const other = page.locator(".art [data-id=contacts]");
+  const before = await other.innerHTML();
+  await button("Terracotta Ink").click();
+  expect(await other.innerHTML()).toBe(before);
+  await expect(
+    page.locator('.art [data-id=name] [fill="#744B43"]'),
+  ).toHaveCount(12);
+  await button("Build a Combo").click();
+  await button("Apply pair").click();
+  await expect(page.locator(".art [data-id=back] rect")).toHaveAttribute(
+    "fill",
+    "#1A3628",
+  );
+  await expect(
+    page.locator('.art [data-id=name] [fill="#E6DEC3"]'),
+  ).toHaveCount(12);
+  await page.screenshot({
+    path: resolve("test-results/combo-" + info.project.name + ".png"),
+    fullPage: true,
+  });
+  expect(
+    await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+  ).toBeTruthy();
+  await button("Undo").click();
+  await button("Redo").click();
+  page.once("dialog", (dlg) => dlg.accept("Forest"));
+  await button("Save combo").click();
+  await button("Compare (1)").click();
+  await expect(button("Forest")).toBeVisible();
+});
+test("letterhead stays staged until confirmation", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("Setup").click();
+  await page
+    .locator("input[type=file]")
+    .first()
+    .setInputFiles("public/samples/letterhead.svg");
+  await expect(page.getByText(/Suggested type · Letterhead/)).toBeVisible();
+  await expect(page.locator("h1")).toHaveText("Lofty Piercing");
+  await page.getByText("Confirm Letterhead & fields").click();
+  await page
+    .getByLabel("Field", { exact: true })
+    .selectOption({ label: "Northline Studio" });
+  await page.getByText("font", { exact: true }).click();
+  await page.getByText("Arial", { exact: true }).click();
+  await expect(page.locator(".art text").first()).toHaveAttribute(
+    "font-family",
+    "Arial",
+  );
+});
+test("file mode, project round trip, PNG pixels and PDF conversion", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (/^https?:/.test(r.url())) requests.push(r.url());
+  });
+  await page.goto(
+    pathToFileURL(resolve("dist-offline/swatch-studio.html")).href,
+  );
+  await page.getByText("Build a Combo").click();
+  await page.getByText("Apply pair").click();
+  await page.getByText("Export").click();
+  async function save(name: string) {
+    const wait = page.waitForEvent("download");
+    await page.getByText(name).click();
+    return (await (await wait).path())!;
+  }
+  const png = readFileSync(await save("Back PNG")).toString("base64");
+  const pixels = await page.evaluate(async (data) => {
+    const img = new Image();
+    img.src = "data:image/png;base64," + data;
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = img.width;
+    c.height = img.height;
+    const ctx = c.getContext("2d")!;
+    ctx.drawImage(img, 0, 0);
+    const before = ctx.getImageData(0, 0, img.width, img.height).data;
+    const svg = document
+      .querySelector(".art svg")!
+      .cloneNode(true) as SVGSVGElement;
+    svg.setAttribute("width", String(img.width));
+    svg.setAttribute("height", String(img.height));
+    img.src = "data:image/svg+xml," + encodeURIComponent(svg.outerHTML);
+    await img.decode();
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0);
+    const after = ctx.getImageData(0, 0, img.width, img.height).data;
+    return [
+      img.width,
+      img.height,
+      before.every((x, i) => x === after[i]),
+      ...before.slice(0, 3),
+    ];
+  }, png);
+  expect(pixels).toEqual([1050, 600, true, 26, 54, 40]);
+  const project = await save("Project JSON");
+  await page.getByTitle("Close").click();
+  await page.getByTitle("Reset").click();
+  await page.getByText("Setup").click();
+  await page
+    .locator("input[type=file]")
+    .first()
+    .setInputFiles({
+      name: "project.json",
+      mimeType: "application/json",
+      buffer: readFileSync(project),
+    });
+  await expect(page.locator("input[aria-label=Title]")).toHaveValue(
+    "Lofty Piercing",
+  );
+  await page.getByText("Confirm Business card & fields").click();
+  await expect(page.locator(".art [data-id=back] rect")).toHaveAttribute(
+    "fill",
+    "#1A3628",
+  );
+  await page.getByText("Setup").click();
+  await page
+    .locator("input[type=file]")
+    .first()
+    .setInputFiles("tests/shapes.pdf");
+  await expect(page.getByLabel("Title")).toHaveValue("shapes.pdf");
+  expect(requests).toEqual([]);
+});
+test("raster upload preserves color-only fields and adjusts masks", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const buffer = await page.locator(".art svg").screenshot();
+  await page.getByText("Setup").click();
+  await page
+    .locator("input[type=file]")
+    .first()
+    .setInputFiles({ name: "proof.png", mimeType: "image/png", buffer });
+  await expect(page.locator(".mask").first()).toBeVisible();
+  await page.getByRole("button", { name: /Confirm .*fields/ }).click();
+  await expect(page.locator("h1")).toHaveText("proof.png");
+  await expect(page.getByText("font", { exact: true })).toBeDisabled();
+  await page
+    .getByRole("button", { name: "Terracotta Ink", exact: true })
+    .click();
+  await expect(page.locator(".art image[filter]")).toHaveCount(1);
+});
+test("portrait trim, tap a field and restore original", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("Front", { exact: true }).click();
+  const bounds = await page.locator(".art svg").boundingBox();
+  expect(bounds!.width / bounds!.height).toBeCloseTo(144 / 252, 2);
+  await page.getByText("Build a Combo").click();
+  await page.locator(".art [data-id=front] path").dispatchEvent("click");
+  await expect(page.getByLabel("Field", { exact: true })).toHaveValue("front");
+  await page
+    .getByRole("button", { name: "Terracotta Ink", exact: true })
+    .click();
+  await page.getByTitle("Reset").click();
+  await expect(page.locator(".art [data-id=front] path")).toHaveAttribute(
+    "fill",
+    "#3d4c00",
+  );
+});
