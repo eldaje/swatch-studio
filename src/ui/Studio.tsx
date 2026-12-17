@@ -1,3 +1,4 @@
+import { Zoom } from "./Zoom";
 import { useState, useMemo, useEffect, useRef } from "react";
 import {
   SwatchBook,
@@ -94,8 +95,7 @@ function Studio() {
     liked = d.favorites.includes(current);
   const title = (v: string) =>
     palette.find((c) => c.hex === v)?.name ?? (paint ? "Original" : v);
-  const touch = useRef(0),
-    art = useRef<HTMLDivElement>(null);
+  const art = useRef<HTMLDivElement>(null);
   const [, , width, height] = (
     d.pages[page].match(/viewBox="([^"]+)"/)?.[1] ?? "0 0 1 1"
   )
@@ -266,44 +266,7 @@ function Studio() {
         </div>
         <section>
           <article>
-            {canSwitch(d, page) && (
-              <div
-                className="markChoice"
-                role="group"
-                aria-label="Wordmark style"
-              >
-                <small>Wordmark</small>
-                {(["Signature", "Fine script"] as const).map((wordmark) => (
-                  <button
-                    key={wordmark}
-                    disabled={d.fields.some(
-                      (x) =>
-                        ["mark", "line"].includes(x.id) &&
-                        group(d, x).some((g) => g.lock),
-                    )}
-                    aria-pressed={
-                      (d.values.mark?.wordmark ?? "Signature") === wordmark
-                    }
-                    onClick={() =>
-                      change({
-                        ...d.values,
-                        mark: { ...d.values.mark, wordmark },
-                      })
-                    }
-                  >
-                    {wordmark}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div
-              className="stage"
-              onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
-              onTouchEnd={(e) => {
-                const dx = e.changedTouches[0].clientX - touch.current;
-                if (Math.abs(dx) > 45 && !combo) cycle(dx < 0 ? 1 : -1);
-              }}
-            >
+            <div className="stage">
               <div className="tools">
                 {d.pages.map((_, i) => (
                   <button
@@ -360,27 +323,64 @@ function Studio() {
                   <RotateCcw />
                 </button>
               </div>
-              <div
-                ref={art}
-                style={{ "--ratio": width / height } as React.CSSProperties}
-                className={"art " + (combo ? "interactive" : "")}
-                onClick={(e) => {
-                  if (!combo) return;
-                  const id = (e.target as Element)
-                    .closest("[data-id]")
-                    ?.getAttribute("data-id");
-                  const x = fields.find((x) => x.id === id);
-                  if (x) {
-                    choose(x);
-                    if (
-                      outline(x) &&
-                      (e.target as Element).hasAttribute("stroke")
-                    )
-                      S("stroke");
-                  }
+              {canSwitch(d, page) && (
+                <div
+                  className="markChoice"
+                  role="group"
+                  aria-label="Wordmark style"
+                >
+                  <small>Wordmark</small>
+                  {(["Signature", "Fine script"] as const).map((wordmark) => (
+                    <button
+                      key={wordmark}
+                      disabled={d.fields.some(
+                        (x) =>
+                          ["mark", "line"].includes(x.id) &&
+                          group(d, x).some((g) => g.lock),
+                      )}
+                      aria-pressed={
+                        (d.values.mark?.wordmark ?? "Signature") === wordmark
+                      }
+                      onClick={() =>
+                        change({
+                          ...d.values,
+                          mark: { ...d.values.mark, wordmark },
+                        })
+                      }
+                    >
+                      {wordmark}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <Zoom
+                resetKey={page + "-" + width + "-" + height}
+                onSwipe={(delta) => {
+                  if (!combo) cycle(delta);
                 }}
-                dangerouslySetInnerHTML={{ __html: svg }}
-              />
+              >
+                <div
+                  ref={art}
+                  style={{ "--ratio": width / height } as React.CSSProperties}
+                  className={"art " + (combo ? "interactive" : "")}
+                  onClick={(e) => {
+                    if (!combo) return;
+                    const id = (e.target as Element)
+                      .closest("[data-id]")
+                      ?.getAttribute("data-id");
+                    const x = fields.find((x) => x.id === id);
+                    if (x) {
+                      choose(x);
+                      if (
+                        outline(x) &&
+                        (e.target as Element).hasAttribute("stroke")
+                      )
+                        S("stroke");
+                    }
+                  }}
+                  dangerouslySetInnerHTML={{ __html: svg }}
+                />
+              </Zoom>
               <div className="hint">
                 {combo
                   ? "Tap artwork to select a field"

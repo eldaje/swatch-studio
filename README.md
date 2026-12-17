@@ -70,3 +70,5 @@ Try a copy starts draft B from A. Switch drafts to edit each independently. Both
 Restore defaults clears all property overrides across all pages of the active draft, including locked fields. Undo can reverse the restore until you switch drafts. The other draft, named saves, locks, groups, favorites and owner approvals stay intact.
 
 On the Lofty front, choose Signature (the original) or Fine script. This swaps the wordmark and matching PIERCING line together. Fine script uses paths traced from the supplied PNG and a straight subtitle. Explicit color overrides carry across styles. Restore defaults returns to Signature.
+
+Choose Front to reveal Signature and Fine script below the side buttons, including in full screen. Pinch the artwork with two fingers or use the plus and minus controls for 100% to 800% magnification. Drag while magnified and tap Fit to reset the view. At Fit, a horizontal swipe still cycles approved options in Quick Swap. Full screen uses an in-page fallback when native fullscreen is unavailable. Zoom and pan only affect the preview.

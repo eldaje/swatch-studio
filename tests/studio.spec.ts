@@ -272,3 +272,69 @@ test("Lofty style swaps both lettering layers independently of artwork", async (
   await click("Restore defaults");
   await expect(art("line").locator("path")).toHaveCount(8);
 });
+test("pinch, pan and full screen preserve card and export", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const artwork = page.locator(".art svg");
+  const before = await artwork.innerHTML();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setTouchEmulationEnabled", {
+    enabled: true,
+    maxTouchPoints: 5,
+  });
+  const bounds = await page.locator(".viewport").boundingBox();
+  const x = bounds!.x + bounds!.width / 2,
+    y = bounds!.y + bounds!.height / 2;
+  async function touch(
+    type: "touchStart" | "touchMove" | "touchEnd",
+    ...positions: number[]
+  ) {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: positions.map((delta, id) => ({ x: x + delta, y, id })),
+    });
+  }
+  await touch("touchStart", -30, 30);
+  await touch("touchMove", -60, 60);
+  await touch("touchEnd");
+  await expect(page.locator("output")).toHaveText("200%");
+  const left = (await artwork.boundingBox())!.x;
+  await touch("touchStart", 0);
+  await touch("touchMove", 65);
+  await touch("touchEnd");
+  expect((await artwork.boundingBox())!.x).toBeGreaterThan(left + 40);
+  await touch("touchStart", -60, 60);
+  await touch("touchMove", -30, 30);
+  await touch("touchEnd");
+  await expect(page.locator("output")).toHaveText("100%");
+  await button("Full screen").click();
+  await expect(button("Exit full screen")).toBeVisible();
+  await expect
+    .poll(async () => (await page.locator(".stage").boundingBox())!.height)
+    .toBeGreaterThan(page.viewportSize()!.height * 0.95);
+  await button("Zoom in").click();
+  await expect(page.locator("output")).toHaveText("150%");
+  await page.screenshot({
+    path: "test-results/zoom-" + info.project.name + ".png",
+  });
+  await button("Fit").click();
+  await expect(page.locator("output")).toHaveText("100%");
+  await button("Front").click();
+  await button("Fine script").click();
+  await expect(button("Fine script")).toHaveAttribute("aria-pressed", "true");
+  await page.screenshot({
+    path: "test-results/controls-" + info.project.name + ".png",
+  });
+  await button("Back").click();
+  await button("Exit full screen").click();
+  await button("Zoom in").click();
+  expect(await artwork.innerHTML()).toBe(before);
+  await button("Export").click();
+  const pending = page.waitForEvent("download");
+  await button("Back PNG").click();
+  const data = readFileSync((await (await pending).path())!);
+  expect([data.readUInt32BE(16), data.readUInt32BE(20)]).toEqual([1050, 600]);
+});
