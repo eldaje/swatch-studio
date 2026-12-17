@@ -46,12 +46,19 @@ export function record(d: Design, values: Values) {
                   " · " +
                   key +
                   " · " +
-                  (prop === "pose"
-                    ? "Placement"
-                    : typeof row[prop] === "string" &&
-                        String(row[prop]).startsWith("#")
-                      ? paintName(d, String(row[prop])) + " " + row[prop]
-                      : (row[prop] ?? "Default")),
+                  (prop === "gradient" && row.gradient
+                    ? paintName(d, row.gradient.end) +
+                      " " +
+                      row.gradient.startAt +
+                      "–" +
+                      row.gradient.endAt +
+                      "%"
+                    : prop === "pose"
+                      ? "Placement"
+                      : typeof row[prop] === "string" &&
+                          String(row[prop]).startsWith("#")
+                        ? paintName(d, String(row[prop])) + " " + row[prop]
+                        : (row[prop] ?? "Default")),
               },
             ];
       },

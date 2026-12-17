@@ -1,8 +1,12 @@
+import { Blend } from "./Blend";
 import { neighbors, touching } from "../core/contact";
 import { SideInks } from "./SideInks";
 import { Objects } from "./Objects";
 import { paintName, reversePair, transfer } from "../core/paint";
 import { exportPDF } from "../core/art";
+import { Textures } from "./Textures";
+import { printJob } from "../core/print";
+import { Layers2 } from "lucide-react";
 import { Explorer } from "./Explorer";
 import type { Design } from "../core/model";
 import { Menu } from "lucide-react";
@@ -120,6 +124,7 @@ function Studio() {
       !confirm("Storage is full. Continue without archiving this draft?")
     )
       return;
+    outlineView(false);
     set(x);
     S("fill");
     B([{ project: d }]);
@@ -246,11 +251,26 @@ function Studio() {
   )
     .split(/[ ,]+/)
     .map(Number);
-  const svg = useMemo(() => render(d, page, ghost), [d, page, ghost]);
+  const [outlines, outlineView] = useState(false);
+  const [flat, setFlat] = useState(false);
+  const svg = useMemo(
+    () => render(d, page, ghost, "", !flat),
+    [d, page, ghost, flat],
+  );
+  const hasTexture = fields.some((x) => {
+    const row = d.values[x.id];
+    return (
+      (row?.finish && row.finish !== "Plain" && row.strength !== 0) ||
+      (row?.centerFinish &&
+        row.centerFinish !== "Plain" &&
+        row.centerStrength !== 0)
+    );
+  });
+
   useEffect(() => {
     let live = true;
     contact([]);
-    if (!paint || ghost || f.box) return;
+    if (!paint || ghost || f.box || f.traced) return;
     const timer = setTimeout(() => {
       neighbors(svg, d, f)
         .then((list) => {
@@ -578,6 +598,7 @@ function Studio() {
                     />
                   )
                 }
+                onExit={() => setFlat(false)}
                 tray={
                   <div className="tray">
                     <div className="row">
@@ -605,6 +626,20 @@ function Studio() {
                           </option>
                         ))}
                       </select>
+                      <button
+                        className="textureSwitch"
+                        aria-label="Preview textures"
+                        title={
+                          hasTexture
+                            ? "Preview textures"
+                            : "Choose a material in Texture Explorer first"
+                        }
+                        disabled={!hasTexture}
+                        aria-pressed={hasTexture && !flat}
+                        onClick={() => setFlat(!flat)}
+                      >
+                        <Layers2 />
+                      </button>
                       <code title={title(current)}>
                         {hiddenEdge ? "None" : current}
                       </code>
@@ -614,6 +649,9 @@ function Studio() {
                     )}
                     {used}
                     <div className="trayScroll">
+                      {f.traced && p === "fill" && (
+                        <Blend d={d} f={f} change={change} />
+                      )}
                       {p === "inner" && (
                         <button disabled={locked} onClick={removeEdge}>
                           None
@@ -644,7 +682,11 @@ function Studio() {
                 <div
                   ref={art}
                   style={{ "--ratio": width / height } as React.CSSProperties}
-                  className={"art " + (combo ? "interactive" : "")}
+                  className={
+                    "art " +
+                    (f.traced && outlines ? "contours " : "") +
+                    (combo ? "interactive" : "")
+                  }
                   onClick={(e) => {
                     const node = e.target as Element;
                     const hit =
@@ -713,7 +755,16 @@ function Studio() {
               </button>
             </div>
             <div className="row experiments">
-              <button onClick={() => M("texture")}>Texture Explorer</button>
+              {f.traced ? (
+                <button
+                  aria-pressed={outlines}
+                  onClick={() => outlineView(!outlines)}
+                >
+                  {outlines ? "Hide contours" : "Show contours"}
+                </button>
+              ) : (
+                <button onClick={() => M("texture")}>Texture Explorer</button>
+              )}
               <button onClick={() => M("remix")}>Remix</button>
             </div>
             <div className="row bottom">
@@ -829,6 +880,7 @@ function Studio() {
                 </button>
               ))}
             </div>
+            {f.traced && p === "fill" && <Blend d={d} f={f} change={change} />}
             {p === "inner" && (
               <button disabled={locked || hiddenEdge} onClick={removeEdge}>
                 Remove inner border
@@ -1146,11 +1198,19 @@ function Studio() {
                   </span>
                 </button>
               </div>
-            ) : modal === "texture" || modal === "remix" ? (
-              <Explorer
+            ) : modal === "texture" ? (
+              <Textures
                 d={d}
                 page={page}
-                texture={modal === "texture"}
+                choose={(values) => {
+                  change(values);
+                  M("");
+                }}
+              />
+            ) : modal === "remix" ? (
+              <Explorer
+                d={d}
+
                 choose={(values) => {
                   change(values);
                   M("");
@@ -1174,6 +1234,18 @@ function Studio() {
             ) : modal === "export" ? (
               <>
                 <h2>Export design</h2>
+                {f.traced && (
+                  <button
+                    onClick={() =>
+                      download(
+                        "traced.svg",
+                        render(d, page, d.values, "", false, true),
+                      )
+                    }
+                  >
+                    Traced SVG
+                  </button>
+                )}
                 <div className="row">
                   {d.pages.map((_, i) => (
                     <button
@@ -1197,6 +1269,30 @@ function Studio() {
                     Project JSON
                   </button>
                 </div>
+                <details>
+                  <summary>Print on demand</summary>
+                  <p>
+                    Download artwork without simulated grain for printing on
+                    real stock. The job file lists page sizes and material
+                    preferences. Check bleed and margins with your printer. No
+                    provider is connected.
+                  </p>
+                  <div className="row">
+                    <button onClick={() => exportPDF(d, false)}>
+                      Ink-only PDF
+                    </button>
+                    <button
+                      onClick={() =>
+                        download(
+                          "print-job.json",
+                          JSON.stringify(printJob(d), null, 2),
+                        )
+                      }
+                    >
+                      Print job JSON
+                    </button>
+                  </div>
+                </details>
               </>
             ) : modal === "pinned" ? (
               <h2>Reference saved as draft {other}</h2>

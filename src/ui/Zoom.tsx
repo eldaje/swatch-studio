@@ -17,12 +17,14 @@ export function Zoom({
   children,
   editor,
   tray,
+  onExit,
   onSwipe,
   resetKey,
 }: {
   children: ReactNode;
   editor: ReactNode;
   tray: ReactNode;
+  onExit: () => void;
   onSwipe: (delta: number) => void;
   resetKey: string;
 }) {
@@ -43,6 +45,9 @@ export function Zoom({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+  useEffect(() => {
+    if (!full) onExit();
+  }, [full, onExit]);
   useEffect(() => {
     if (!full) return;
     const prev = document.body.style.overflow;

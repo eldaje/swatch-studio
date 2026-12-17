@@ -415,25 +415,30 @@ test("finish and remix previews are reversible and portable", async ({
     page.getByRole("button", { name, exact: true }).click();
   const bg = page.locator(".art [data-id=back] rect");
   await click("Texture Explorer");
-  await expect(page.locator(".explore button")).toHaveCount(4);
+  await expect(page.locator(".materials button")).toHaveCount(10);
   await expect(bg).toHaveAttribute("fill", "#ffffff");
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Paper", exact: true })
     .click();
+  await click("Apply textures");
   await page.reload();
-  await expect(page.locator(".art [data-material=Paper]")).toHaveCount(2);
+  await expect(page.locator(".art [data-material=Paper]")).toHaveCount(1);
   await click("Remix");
   await page.screenshot({
     path: "test-results/remix-" + info.project.name + ".png",
   });
   await click("Forest Green / Warm Cream");
-  await expect(bg).toHaveAttribute("fill", "#1A3628");
+  await expect(bg).toHaveAttribute("fill", /^url[(]#grain/);
+  await expect(
+    page.locator(".art pattern[data-material=Paper] rect"),
+  ).toHaveAttribute("fill", "#1A3628");
   await click("Texture Explorer");
   await page.screenshot({
     path: "test-results/texture-" + info.project.name + ".png",
   });
   await click("Oak wood");
+  await click("Apply textures");
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   await click("Export");
   const wait = page.waitForEvent("download");
@@ -441,7 +446,7 @@ test("finish and remix previews are reversible and portable", async ({
   await (await wait).saveAs("test-results/oak-" + info.project.name + ".png");
   await page.getByTitle("Close").click();
   await page.getByTitle("Undo").click();
-  await expect(page.locator(".art [data-material=Paper]")).toHaveCount(2);
+  await expect(page.locator(".art [data-material=Paper]")).toHaveCount(1);
   await click("Restore defaults");
   await expect(bg).toHaveAttribute("fill", "#ffffff");
 });
@@ -740,4 +745,152 @@ test("align vertically and match another object's width", async ({
   await page.screenshot({
     path: "test-results/scale-" + info.project.name + ".png",
   });
+});
+test("surface grain protects badge pixels and full screen can hide it temporarily", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Front");
+  async function proof() {
+    await click("Menu");
+    await click("Export");
+    const wait = page.waitForEvent("download");
+    await click("Front PNG");
+    const bytes = readFileSync(await (await wait).path());
+    await page.getByTitle("Close").click();
+    return bytes.toString("base64");
+  }
+  const original = await proof();
+  await click("Texture Explorer");
+  await click("Oak wood");
+  await page.getByLabel("Texture strength").fill("61");
+  await page.getByLabel(/Apply to all backgrounds/).check();
+  await page.screenshot({
+    path: "test-results/grain-" + info.project.name + ".png",
+  });
+  await click("Apply textures");
+  const oak = await proof();
+  const result = await page.evaluate(
+    async (images) => {
+      const ctx = document.createElement("canvas").getContext("2d")!;
+      ctx.canvas.width = 600;
+      ctx.canvas.height = 1050;
+      const [a, b] = await Promise.all(
+        images.map(async (src) => {
+          const image = new Image();
+          image.src = "data:image/png;base64," + src;
+          await image.decode();
+          ctx.drawImage(image, 0, 0);
+          return new Uint32Array(ctx.getImageData(0, 0, 600, 1050).data.buffer);
+        }),
+      );
+      let inside = 0,
+        outside = 0;
+      for (let i = 0; i < a.length; i++)
+        if (a[i] !== b[i]) {
+          if (Math.hypot((i % 600) - 300, Math.floor(i / 600) - 525) < 170)
+            inside++;
+          else outside++;
+        }
+      return { inside, outside };
+    },
+    [original, oak],
+  );
+  expect(result.inside).toBe(0);
+  expect(result.outside).toBeGreaterThan(100000);
+  await click("Full screen");
+  await page.screenshot({
+    path: "test-results/tray-grain-" + info.project.name + ".png",
+  });
+  await click("Preview textures");
+  await expect(page.locator(".art pattern")).toHaveCount(0);
+  await click("Exit full screen");
+  await expect(page.locator(".art pattern")).toHaveCount(1);
+  await click("Texture Explorer");
+  await page
+    .getByLabel("Texture layer")
+    .selectOption({ label: "Badge center · Plain" });
+  await click("Paper");
+  await click("Apply textures");
+  await page.reload();
+  await click("Front");
+  await expect(page.locator(".art pattern")).toHaveCount(2);
+  await click("Back");
+  await expect(
+    page.locator('.art [data-material="Oak wood"] g'),
+  ).toHaveAttribute("opacity", "0.61");
+});
+test("five design samples, editable contours, approved gradient stops and vector export", async ({
+  page,
+}, info) => {
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await page.goto("/");
+  page.on("dialog", (dialog) => dialog.accept());
+  for (const name of [
+    "Atlas sphere",
+    "Atlas facets",
+    "Cylyndyr",
+    "Dryvmynd",
+    "Hyvmynd",
+  ]) {
+    await click("Menu");
+    await click("Settings");
+    await page.getByText("Sample library").click();
+    await expect(page.locator(".sampleShelf button")).toHaveCount(5);
+    if (name === "Hyvmynd")
+      await page.screenshot({
+        path: "test-results/samples-" + info.project.name + ".png",
+      });
+    await click(name);
+    await expect(page.locator("h1")).toHaveText(name);
+    expect(await page.locator(".art path[data-id]").count()).toBeGreaterThan(8);
+    await expect(page.locator(".art svg")).toHaveAttribute(
+      "viewBox",
+      name.startsWith("Atlas") ? "0 0 800 800" : "0 0 512 530",
+    );
+  }
+  await click("Show contours");
+  await page.screenshot({
+    path: "test-results/contours-" + info.project.name + ".png",
+  });
+  await click("Hide contours");
+  await click("Terracotta Ink");
+  await expect(page.locator(".art pattern").first()).toBeAttached();
+  await page.getByText("Gradient stops").click();
+  await page.getByLabel("End color").selectOption("#1A3628");
+  await page.getByLabel("Start stop").fill("27");
+  await expect(page.locator(".art stop").first()).toHaveAttribute(
+    "offset",
+    "27%",
+  );
+  await page.reload();
+  await expect(page.locator(".art stop").first()).toHaveAttribute(
+    "offset",
+    "27%",
+  );
+  await click("Menu");
+  await click("Export");
+  const wait = page.waitForEvent("download");
+  await click("Traced SVG");
+  const svg = readFileSync(await (await wait).path(), "utf8");
+  expect(svg).toContain("linearGradient");
+  expect(svg).not.toContain("<image");
+});
+test("raster tracing stays optional and reversible during setup", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByText("Setup").click();
+  await page
+    .locator("input[type=file]")
+    .first()
+    .setInputFiles("src/samples/atlas-facets.webp");
+  await page.getByText("Trace shapes", { exact: true }).click();
+  await expect(page.locator(".proof.contours path").first()).toBeAttached();
+  await page.getByText("Restore masks").click();
+  await expect(page.locator(".mask").first()).toBeVisible();
 });

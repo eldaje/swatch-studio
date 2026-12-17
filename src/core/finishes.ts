@@ -1,5 +1,6 @@
 import {
   apply,
+  surfaceField,
   group,
   options,
   pairs,
@@ -10,9 +11,9 @@ import {
 import { fingerprint } from "./library";
 
 export function finishes(d: Design, field: Field) {
+  if (field.ignore) return [];
   const members = group(d, field);
-  if (members.some((x) => x.lock || x.role !== "background" || !x.fill))
-    return [];
+  if (members.some((x) => x.lock || !surfaceField(x))) return [];
   return field.finishes.filter((v) =>
     members.every((x) => x.finishes.includes(v)),
   );
@@ -55,10 +56,21 @@ export function finishValues(
   d: Design,
   f: Field,
   finish: NonNullable<Values[string]["finish"]>,
+  strength = 40,
+  center = false,
 ) {
   const values = { ...d.values };
   if (!finishes(d, f).includes(finish)) return values;
-  for (const x of group(d, f)) values[x.id] = { ...values[x.id], finish };
+  if (center) {
+    if (f.id === "ring" && d.pages[f.page].includes('data-id="flora"'))
+      values[f.id] = {
+        ...values[f.id],
+        centerFinish: finish,
+        centerStrength: strength,
+      };
+  } else
+    for (const x of group(d, f))
+      values[x.id] = { ...values[x.id], finish, strength };
   return values;
 }
 

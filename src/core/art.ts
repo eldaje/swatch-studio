@@ -1,6 +1,8 @@
+import { tracePaint } from "./tracePaint";
+import { printJob } from "./print";
 import { position } from "./geometry";
 import { paintName } from "./paint";
-import { material } from "./finishes";
+import { textureFills, defaultStrength } from "./surfaces";
 import purify from "dompurify";
 import fine from "../configs/lofty-fine.json";
 import {
@@ -11,7 +13,7 @@ import {
   type Values,
 } from "./model";
 export const ns = "http://www.w3.org/2000/svg";
-const png = /^data:image\/(png|jpeg);base64,[\w+/=]+$/;
+const png = /^data:image\/(png|jpeg|webp);base64,[\w+/=]+$/;
 export function clean(source: string) {
   const doc = new DOMParser().parseFromString(source, "image/svg+xml");
   const root = doc.documentElement;
@@ -105,6 +107,8 @@ export function render(
   page: number,
   values: Values = d.values,
   scope = "",
+  textures = true,
+  vector = false,
 ) {
   const root = new DOMParser().parseFromString(
     d.pages[page],
@@ -234,36 +238,9 @@ export function render(
       root.append(img);
     }
   }
+  tracePaint(root, d, page, values, vector);
   position(root, d, page, values);
-  const background = d.fields.find(
-    (f) =>
-      f.page === page &&
-      f.role === "background" &&
-      !f.ignore &&
-      values[f.id]?.finish &&
-      values[f.id].finish !== "Plain",
-  );
-  const surface = background && values[background.id]?.finish;
-  if (surface) {
-    const [x, y, width, height] = root.getAttribute("viewBox")!.split(/[ ,]+/);
-    const img = root.ownerDocument.createElementNS(ns, "image");
-    for (const [k, v] of Object.entries({
-      x,
-      y,
-      width,
-      height,
-      "data-material": surface,
-      href: material(surface),
-      preserveAspectRatio: "xMidYMid slice",
-      "pointer-events": "none",
-      style: "mix-blend-mode:multiply;opacity:.65",
-    }))
-      img.setAttribute(k, v);
-    root.append(img);
-    const relief = img.cloneNode(false) as Element;
-    relief.setAttribute("style", "mix-blend-mode:soft-light;opacity:.82");
-    root.append(relief);
-  }
+  if (textures) textureFills(root, d, page, values, longEdge[d.type]);
   return root.outerHTML;
 }
 export function download(name: string, data: string) {
@@ -271,7 +248,11 @@ export function download(name: string, data: string) {
   link.download = name;
   link.href = data.startsWith("data:")
     ? data
-    : URL.createObjectURL(new Blob([data], { type: "application/json" }));
+    : URL.createObjectURL(
+        new Blob([data], {
+          type: name.endsWith(".svg") ? "image/svg+xml" : "application/json",
+        }),
+      );
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 5000);
 }
@@ -316,24 +297,31 @@ export async function exportPNG(
     (await rasterize(svg, type)).toDataURL(),
   );
 }
-export async function exportPDF(d: Design) {
+export async function buildPDF(d: Design, textures = true) {
   const { PDFDocument } = await import("pdf-lib");
   const pdf = await PDFDocument.create();
-  for (const [i, source] of d.pages.entries()) {
-    const canvas = await rasterize(render(d, i), d.type);
+  for (const [i, size] of printJob(d).pages.entries()) {
+    const canvas = await rasterize(
+      render(d, i, d.values, "", textures),
+      d.type,
+    );
     const png = await pdf.embedPng(canvas.toDataURL());
-    const [, , w, h] = source
-      .match(/viewBox="([^"]+)"/)![1]
-      .split(/[ ,]+/)
-      .map(Number);
-    const k = d.type === "Business card" ? 252 / Math.max(w, h) : 1;
-    const page = pdf.addPage([w * k, h * k]);
-    page.drawImage(png, { width: w * k, height: h * k });
+    const page = pdf.addPage([size.widthPt, size.heightPt]);
+    page.drawImage(png, { width: size.widthPt, height: size.heightPt });
   }
-  download(
-    d.title.replace(/\.[a-z0-9]+$/i, "") + ".pdf",
-    await pdf.saveAsBase64({ dataUri: true }),
+  return pdf.save();
+}
+export async function exportPDF(d: Design, textures = true) {
+  const bytes = await buildPDF(d, textures);
+  const url = URL.createObjectURL(
+    new Blob([new Uint8Array(bytes)], { type: "application/pdf" }),
   );
+  const a = document.createElement("a");
+  a.download =
+    d.title.replace(/\.[a-z0-9]+$/i, "") + (textures ? ".pdf" : "-ink.pdf");
+  a.href = url;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 export function spec(d: Design) {
   const rows: {
@@ -380,7 +368,39 @@ export function spec(d: Design) {
           option: property === "weight" ? "Line weight" : "Placement",
         });
     }
-    const value = d.values[f.id]?.finish;
+    const row = d.values[f.id];
+    if (row?.gradient)
+      rows.push({
+        page: f.page + 1,
+        field: f.name,
+        property: "gradient",
+        option: paintName(d, row.gradient.end),
+        value: JSON.stringify(row.gradient),
+      });
+    if (row?.centerFinish)
+      rows.push({
+        page: f.page + 1,
+        field: "Badge center",
+        property: "finish",
+        option: row.centerFinish,
+        value: row.centerFinish,
+      });
+    for (const center of [false, true]) {
+      const finish = center ? row?.centerFinish : row?.finish;
+      if (finish && finish !== "Plain") {
+        const value = String(
+          (center ? row.centerStrength : row.strength) ?? defaultStrength,
+        );
+        rows.push({
+          page: f.page + 1,
+          field: center ? "Badge center" : f.name,
+          property: "strength",
+          option: value + "%",
+          value,
+        });
+      }
+    }
+    const value = row?.finish;
     if (value)
       rows.push({
         page: f.page + 1,

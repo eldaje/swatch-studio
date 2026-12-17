@@ -97,6 +97,7 @@ const field = z.object({
       }),
     )
     .default([]),
+  traced: z.boolean().optional(),
   box: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),
 });
 export const props = [
@@ -120,6 +121,17 @@ const state = z.record(
       font: z.string().optional(),
       opacity: z.string().optional(),
       object: z.string().optional(),
+      gradient: z
+        .object({
+          end: hex,
+          startAt: z.number().int().min(0),
+          endAt: z.number().int().max(100),
+        })
+        .refine((v) => v.startAt < v.endAt)
+        .optional(),
+      strength: z.number().int().min(0).max(100).optional(),
+      centerFinish: z.enum(finishNames).optional(),
+      centerStrength: z.number().int().min(0).max(100).optional(),
       finish: z.preprocess(
         (v) => (obsolete(v) ? undefined : v),
         z.enum(finishNames).optional(),
@@ -211,6 +223,11 @@ export function options(d: Design, f: Field, p: Prop) {
         : [];
   }
 }
+export const surfaceField = (f: Field) =>
+  !!f.fill &&
+  !f.box &&
+  !f.traced &&
+  ["background", "ornament", "highlight"].includes(f.role);
 export function validate(input: unknown) {
   const d = schema.parse(input);
   if (
@@ -242,14 +259,20 @@ export function validate(input: unknown) {
       const f = d.fields.find((f) => f.id === key);
       if (
         !f ||
+        (row.gradient &&
+          (!f.traced || !options(d, f, "fill").includes(row.gradient.end))) ||
         (row.pose && (f.ignore || f.role === "background" || !!f.box)) ||
         (row.weight !== undefined &&
           (f.ignore || f.role !== "ornament" || !!f.box)) ||
+        (row.strength !== undefined && !row.finish) ||
+        (row.centerStrength !== undefined && !row.centerFinish) ||
+        (row.centerFinish &&
+          (key !== "ring" ||
+            !d.pages[f.page].includes('data-id="flora"') ||
+            f.ignore ||
+            !f.finishes.includes(row.centerFinish))) ||
         (row.finish &&
-          (f.ignore ||
-            f.role !== "background" ||
-            !f.fill ||
-            !f.finishes.includes(row.finish))) ||
+          (f.ignore || !surfaceField(f) || !f.finishes.includes(row.finish))) ||
         (row.wordmark && (key !== "mark" || !canSwitch(d, f.page))) ||
         props.some(
           (p) => row[p] !== undefined && !options(d, f, p).includes(row[p]!),

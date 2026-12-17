@@ -1,26 +1,29 @@
 # Swatch Studio — builder handoff
 
-**Updated 2026-12-17 · America/Denver · v9 in preview · v5 on the shared test site**
+**Updated 2026-12-17 · America/Denver · v10 ready for preview, v9 in preview · v5 on the shared test site**
 
-Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. Latest application commit is [c9184228](https://github.com/eldaje/swatch-studio/commit/c9184228d4eeb03343761d9518976de9dfb3ec6b). The latest push adds this handoff only. No merge or production promotion.
+Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. v10 includes the texture and tracing changes below. Preview verification is pending. No merge or production promotion.
 
 **Start here on every turn.** Edit this file in place with **every push**, including documentation and fixes. Keep the current snapshot short. Use Git history for older notes. Before pushing, replace stale status, priorities, checks and risks, then follow the release procedure below.
 
 ## Where work stopped
 
+- **v10 surfaces.** Set materials by vector layer and strength. All backgrounds links eligible sides when applying an edit. Keep the white badge, ring and ink separate by default. The full-screen layers toggle temporarily hides applied materials. Export offers a clean PDF and print manifest for future provider preflight. No ordering or quotes are connected.
+- **v10 samples and tracing.** Menu → Settings → Sample library loads five owner samples. The ribbon sheet is sliced locally into three designs. Trace shapes in Setup offers 3–16 clusters, grouped connected regions and reversible mask fallback. Show contours inspects paths. Edit both horizontal gradient stops and export a flat traced SVG. PNG/PDF preserve source relief.
 - **v9 finished.** Save beside the design title offers To library (named local version in Saves and Gallery) or To device (editable project JSON). Setup and Export moved into Menu. Settings leaves the artwork visible and separates Workspace, Canvas, Accent and Highlight.
 - **Object and color controls finished.** Double-tap or use Object controls. Move centers horizontally or vertically against the page or another field. Scale matches width or height proportionally within 20–300%, excluding stroke thickness. Used on front/back shows exact active inks, edited first, in the panel and full-screen tray. Duplicate hex values share a button. Locked and unapproved choices stay disabled.
 - **Partially done.** The supplied two-sided PDF maps to nine fields. General PDF and catalog detection, floral fidelity, edge contrast and physical iPhone verification still need work. No unfinished local code is needed to run the public branch.
 
 ## Next work, in proposed order
 
-1. **Verify on a real iPhone in Safari.** Test Files and Photos with HEIC, WebP, JPG, PNG, SVG and PDF. Check swipe versus pinch, double-tap, full screen, rotation, keyboard, the Settings sheet, both Save destinations and JSON reopen. Record device and OS. A 390 px Chromium run covers layout only.
-2. **Improve intake and original fidelity.** Add anonymized fixtures for rotated trim boxes, clipped vectors, embedded fonts, scanned and mixed catalog pages. Preserve source colors and letter outlines. Verify automatic field names, type correction and undo. Compare both floral layers against the source PDF before changing the flat-ink approximation. Keep user-adjustable floral controls.
-3. **Improve touching-color checks.** Cover thin strokes, nested opacity and raster boundaries. Test untouched originals separately from edited colors. Current vector sampling uses a 640 px long edge and excludes raster masks.
-4. **Expand templates.** Add poster, gift card, price list, catalog page and invitation. Exercise each via normal intake. Existing choices include the card, letterhead, sign, social post, flyer, label, menu and thank-you card.
-5. **Add image-derived taste presets**, submitted for owner approval before use. Then integrate the taste quiz through the same palette interface.
-6. **Explore custom logo typography** beyond the two approved wordmarks. Keep font licensing and live-text eligibility explicit.
-7. **Plan basic/premium entitlements and paid add-ons.** These have no implementation yet. Agree on commercial scope and the storage/account boundary before introducing services.
+1. **Review trace fidelity** on all five designs against hand-labeled regions. Measure leakage into adjacent ribbon shadows. Improve curved edges, tiny letters, isolation of gradients and link groups across overlaps. Then check a print provider’s bleed, stock and file requirements before wiring a quote flow.
+2. **Verify on a real iPhone in Safari.** Test Files and Photos with HEIC, WebP, JPG, PNG, SVG and PDF. Check swipe versus pinch, double-tap, full screen, rotation, keyboard, the Settings sheet, both Save destinations and JSON reopen. Record device and OS. A 390 px Chromium run covers layout only.
+3. **Improve intake and original fidelity.** Add anonymized fixtures for rotated trim boxes, clipped vectors, embedded fonts, scanned and mixed catalog pages. Preserve source colors and letter outlines. Verify automatic field names, type correction and undo. Compare both floral layers against the source PDF before changing the flat-ink approximation. Keep user-adjustable floral controls.
+4. **Improve touching-color checks.** Cover thin strokes, nested opacity and raster boundaries. Test untouched originals separately from edited colors. Current vector sampling uses a 640 px long edge and excludes raster masks.
+5. **Expand templates.** Add poster, gift card, price list, catalog page and invitation. Exercise each via normal intake. Existing choices include the card, letterhead, sign, social post, flyer, label, menu and thank-you card.
+6. **Add image-derived taste presets**, submitted for owner approval before use. Then integrate the taste quiz through the same palette interface.
+7. **Explore custom logo typography** beyond the two approved wordmarks. Keep font licensing and live-text eligibility explicit.
+8. **Plan basic/premium entitlements and paid add-ons.** These have no implementation yet. Agree on commercial scope and the storage/account boundary before introducing services.
 
 ## Run and verify
 
@@ -47,7 +50,7 @@ npm run e2e
 
 Both builds must exist before Playwright. Web output is `dist/`. The DIY file is `dist-offline/swatch-studio.html`. Open it directly and check that no external requests occur. Screenshots go to `test-results/`. Run `npm run format` before staging changed TypeScript or CSS.
 
-**Last application checks** — [v9 CI run 50001006487](https://github.com/eldaje/swatch-studio/actions/runs/50001006487) passed lint, strict TypeScript, unit tests, both builds and Playwright. Local results were 10/10 Vitest and 32/32 Playwright across 1440 × 960 and 390 × 844 Chromium. Web, offline and client smoke checks saved and reopened a version and preserved the same #744B43 on both sides. No known failing automated tests. Physical iPhone Safari, full print fidelity and broad third-party catalog coverage remain unverified. This documentation push inherits those application results.
+**Last application checks** — v10 local lint, strict TypeScript, 12 Vitest cases, both builds and 38 Playwright cases passed on desktop and 390 px Chromium. A separate check loaded all five samples offline, verified full opaque pixel coverage of the traced paths, and checked the two-page clean PDF and print manifest on DIY and client files. This checks gaps, not object recognition accuracy. No known failing local checks. Physical Safari, press proofs and provider APIs remain untested. Remote CI pending.
 
 ## Deployments
 
@@ -92,6 +95,8 @@ npx vercel deploy dist --scope acs-c4a9 --yes --meta sourceSha="$(git rev-parse 
 | --- | --- |
 | `src/core/intake.ts`, `src/ui/Setup.tsx` | File picker, PDF.js conversion, trim detection, SVG grouping, raster masks and field review |
 | `src/core/model.ts`, `paint.ts`, `contact.ts` | Versioned Zod validation, approved options, locks, pairs, color names, transfer, opposite-side inks and contrast |
+| `src/core/trace.ts`, `tracePaint.ts`, `src/ui/Samples.tsx`, `Blend.tsx`, `src/samples/` | Local color segmentation, contour walks, grouped regions, approved stops and supplied studies |
+| `src/core/surfaces.ts`, `print.ts`, `src/ui/Textures.tsx` | Mirrored luminance tiles, per-layer strengths and optional provider contract |
 | `src/core/art.ts`, `geometry.ts`, `finishes.ts` | SVG sanitization, shared rendering, placement, material previews, Remix, PNG, PDF and specs |
 | `src/ui/Studio.tsx`, `Objects.tsx`, `Zoom.tsx`, `SideInks.tsx` | Quick Swap, Build a Combo, drafts, undo, save, gestures, alignment and color reuse |
 | `src/ui/Library.tsx`, `Templates.tsx`, `Explorer.tsx`, `src/style.css` | Menu, theme, gallery, template choices, previews and responsive styling |
@@ -112,4 +117,5 @@ npx vercel deploy dist --scope acs-c4a9 --yes --meta sourceSha="$(git rev-parse 
 
 - Browser storage is local to each origin and build. Preview URLs do not share saves. Use **Save → To device**, then **Menu → Setup → Open design** in the owner app. Large files can exceed quota. File URLs and private browsing can limit persistence.
 - General detection is heuristic. Complex clipping, gradients and fonts can change. Raster detection uses coarse color masks without OCR. PDF output contains rendered images, not editable paths.
+- Tracing caps the long edge at 800 px and keeps up to 80 substantial components. Tiny detached details may disappear. Neighboring segments absorb speckles. The Atlas sphere reaches the cap. Colors suggest groups, not physical identity. Gradients are manually assigned, horizontal and two-stop. Hidden paths and source layers cannot be inferred reliably. Keep tracing optional.
 - Original contrast readings are informational. Edge checks and material previews are estimates. Opposite-side hex values refer to underlying inks before opacity or texture blending. Scaling follows geometry, so different outline widths may extend beyond matched bounds.

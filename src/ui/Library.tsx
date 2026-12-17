@@ -1,3 +1,4 @@
+import { Samples } from "./Samples";
 import notices from "../core/notices.txt?raw";
 import { recent, forget, reopen } from "../core/uploads";
 import { colorName, paintName } from "../core/paint";
@@ -223,6 +224,7 @@ export function Library({
       )}
       {section === "Settings" && (
         <>
+          {owner && <Samples open={open} />}
           <b className="settingsTitle">Workspace colors</b>
           <div className="row themeTabs">
             {(["Workspace", "Canvas", "Accent", "Highlight"] as const).map(
@@ -261,6 +263,7 @@ export function Library({
             ))}
           </div>
           <button onClick={() => style({})}>Reset workspace</button>
+
           <details>
             <summary>Component licenses</summary>
             <pre style={{ whiteSpace: "pre-wrap" }}>{notices}</pre>

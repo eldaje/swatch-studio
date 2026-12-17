@@ -1324,3 +1324,181 @@ aside .otherSide button span {
 .liveSettings .themeTabs .on {
   box-shadow: inset 0 -4px var(--highlight);
 }
+[role="dialog"]:has(.surfaceEditor) {
+  width: min(550px, 96vw);
+  padding: 16px 18px;
+}
+.surfaceEditor h2 {
+  margin: 8px 0 18px;
+}
+.materialProof {
+  position: relative;
+  background: #edeef3;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+}
+.materialProof svg {
+  display: block;
+  margin: auto;
+  overflow: hidden;
+  width: auto;
+  max-width: 100%;
+  height: min(29dvh, 258px);
+  filter: drop-shadow(0 3px 5px #0002);
+}
+.materialProof > div {
+  width: 100%;
+}
+.materialProof button {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  font-size: 12px;
+  background: #fffffff5;
+  box-shadow: 0 1px 4px #0002;
+}
+.materialProof button[aria-pressed="true"] {
+  background: #302e41;
+  color: white;
+}
+.layerPick,
+.strength,
+.allSides {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+.layerPick {
+  margin-top: 4px;
+}
+.layerPick select,
+.strength input {
+  flex: 1;
+}
+.allSides {
+  min-height: 34px;
+  font-size: 13px;
+}
+.materials {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  margin-block: 8px;
+}
+.materials button {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  font-size: 11px;
+  line-height: 1.15;
+  gap: 5px;
+  justify-content: start;
+  color: #514961;
+}
+.materials i {
+  border-radius: 5px;
+  height: 45px;
+  width: 100%;
+  border: 1px solid #0002;
+}
+.materials button[aria-pressed="true"] {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+  background: #f0edfa;
+}
+.strength input[type="range"] {
+  padding: 0;
+  height: 36px;
+  accent-color: var(--accent);
+}
+.strength output {
+  font-variant-numeric: tabular-nums;
+  width: 42px;
+  text-align: right;
+}
+.surfaceEditor > .row {
+  justify-content: flex-end;
+}
+.textureSwitch {
+  padding: 5px;
+  flex: none;
+}
+.textureSwitch[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink, white);
+}
+@media (max-width: 540px) {
+  [role="dialog"]:has(.surfaceEditor) {
+    padding: 12px;
+  }
+  .materials i {
+    height: 34px;
+  }
+  .materials button {
+    font-size: 10px;
+    overflow-wrap: anywhere;
+  }
+  .layerPick select {
+    font-size: 14px;
+  }
+  .materialProof button {
+    min-height: 32px;
+    padding: 7px;
+  }
+}
+.sampleShelf summary,
+.blend summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding: 12px 0;
+}
+.sampleShelf > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.sampleShelf button {
+  flex-direction: column;
+  font-size: 12px;
+  padding: 4px;
+  gap: 6px;
+}
+.sampleShelf span {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 6px;
+}
+.contours path[data-id],
+.art.interactive path[data-id^="shape"].active {
+  stroke: var(--highlight, #693dee);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.blend label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0;
+}
+.blend select,
+.blend input {
+  min-width: 0;
+  flex: 1;
+}
+.liveSettings .sampleShelf {
+  margin: 0 0 8px;
+  border-bottom: 1px solid #8883;
+}
+.liveSettings [role="dialog"]:has(.sampleShelf[open]) {
+  max-height: 80dvh;
+}
+.sampleShelf summary {
+  padding-top: 7px;
+}
+.sampleShelf[open] {
+  padding-bottom: 10px;
+}

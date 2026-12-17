@@ -147,3 +147,48 @@ it("prioritizes edited inks, groups matching hex values and skips hidden objects
   expect(back.some((x) => x.hex === "#C8B7B1")).toBe(false);
   expect(sideInks(d, 0).some((x) => x.hex === "#111A2C")).toBe(true);
 });
+import { printJob } from "../src/core/print";
+it("keeps surface strengths separate and rejects texture on lettering", () => {
+  const d = card(),
+    ring = d.fields.find((x) => x.id === "ring")!;
+  d.values = finishValues(d, ring, "Paper", 18);
+  d.values = finishValues(d, ring, "Oak wood", 54, true);
+  expect(validate(JSON.parse(JSON.stringify(d))).values).toEqual(d.values);
+  const job = printJob(d);
+  expect(job.pages[0]).toMatchObject({
+    widthPt: 144,
+    heightPt: 252,
+    materials: [
+      { part: "fill", strength: 18 },
+      { part: "center", strength: 54 },
+    ],
+  });
+  expect(job.simulatedTextures).toBe(false);
+  expect(() =>
+    validate({ ...d, values: { ring: { finish: "Paper", strength: 101 } } }),
+  ).toThrow();
+  expect(() =>
+    validate({ ...d, values: { name: { finish: "Paper" } } }),
+  ).toThrow();
+  ring.lock = true;
+  expect(finishValues(d, ring, "Plain")).toEqual(d.values);
+});
+import { regions } from "../src/core/trace";
+it("traces holes and disconnected matching regions without grouping unrelated inks", () => {
+  const data = new Uint8ClampedArray(12 * 8 * 4);
+  for (let y = 0; y < 8; y++)
+    for (let x = 0; x < 12; x++) {
+      const red =
+        (x <= 6 && y <= 6 && (x <= 1 || x >= 5 || y <= 1 || y >= 5)) ||
+        (x >= 9 && x < 12 && y >= 1 && y < 5);
+      data.set(
+        red ? [235, 24, 24, 255] : [255, 255, 255, 255],
+        4 * (y * 12 + x),
+      );
+    }
+  const parts = regions(data, 12, 8, 3);
+  const red = parts.filter((p) => p.fill === "#EB1818");
+  expect(red.length).toBe(2);
+  expect(red[0].group).toBe(red[1].group);
+  expect(red.some((p) => p.path.split("M").length === 3)).toBe(true);
+});

@@ -1,6 +1,7 @@
+import { trace } from "../core/trace";
 import { remember } from "../core/uploads";
 import { colorName, paintName } from "../core/paint";
-import { finishNames } from "../core/model";
+import { finishNames, surfaceField } from "../core/model";
 import { useState } from "react";
 import {
   roles,
@@ -27,6 +28,8 @@ export function Setup({
     [raw, R] = useState(""),
     [error, E] = useState(""),
     [page, P] = useState(0);
+  const [detail, detailLevel] = useState(9);
+  const [beforeTrace, restoreMasks] = useState<Design>();
   const [uploaded, U] = useState(false),
     [previous, undoType] = useState<string[]>([]);
   const svg = d.pages[page];
@@ -55,6 +58,7 @@ export function Setup({
     }
   }
   function load(x: Design) {
+    restoreMasks(undefined);
     P(0);
     U(true);
     undoType([]);
@@ -165,6 +169,49 @@ export function Setup({
         One or more SVG pages, PDF, PNG, JPG, WebP, HEIC or project JSON ·
         processed on this device
       </p>
+      {(d.raster || beforeTrace) && (
+        <div className="row">
+          <label>
+            Color clusters{" "}
+            <select
+              value={detail}
+              onChange={(e) => detailLevel(+e.target.value)}
+            >
+              {[3, 5, 7, 9, 12, 16].map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+            </select>
+          </label>
+          <button
+            onClick={() =>
+              run(async () => {
+                const source = beforeTrace ?? d;
+                const traced = await trace(source.raster!, d.title, detail);
+                restoreMasks(source);
+                set({ ...traced, palette: d.palette });
+              })
+            }
+          >
+            Trace shapes
+          </button>
+          {beforeTrace && (
+            <button
+              onClick={() => {
+                set(beforeTrace);
+                restoreMasks(undefined);
+              }}
+            >
+              Restore masks
+            </button>
+          )}
+        </div>
+      )}
+      {d.fields.some((x) => x.traced) && (
+        <p>
+          {d.fields.length} traced regions. Similar colors share a group. Clear
+          or rename groups below to refine them.
+        </p>
+      )}
       <input
         aria-label="Title"
         value={d.title}
@@ -206,7 +253,7 @@ export function Setup({
               </button>
             ))}
           </div>
-          <div className="proof">
+          <div className={d.fields[0]?.traced ? "proof contours" : "proof"}>
             <div dangerouslySetInnerHTML={{ __html: render(d, page, {}) }} />
             {d.fields
               .filter((f) => f.page === page && f.box && d.raster)
@@ -302,7 +349,7 @@ export function Setup({
               {f.stroke &&
                 " · Outline " + paintName(d, f.stroke) + " " + f.stroke}
             </summary>
-            {f.role === "background" && f.fill && (
+            {surfaceField(f) && (
               <fieldset>
                 <legend>Approved materials</legend>
                 {finishNames.map((name) => (
