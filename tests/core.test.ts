@@ -221,3 +221,58 @@ it("previews each shoe on the design without widening locked or client lists", (
     expect(protectedValues.flora).toBeUndefined();
   }
 });
+
+import { wand, paint, refine, describe } from "../src/core/selection";
+import { layout } from "../src/core/layout";
+it("keeps the wand connected, adjusts tolerance and preserves holes", () => {
+  const data = new Uint8ClampedArray(4 * 25).fill(255);
+  const g = { width: 5, height: 5, data };
+  for (let y = 0; y < 5; y++) data[4 * (y * 5 + 2)] = 0;
+  data[0] = 245;
+  const p = { x: 0, y: 1 };
+  expect(wand(g, p, 0).reduce((a, b) => a + b)).toBe(9);
+  expect(wand(g, p, 11).reduce((a, b) => a + b)).toBe(10);
+  expect(wand(g, p, 11, true).reduce((a, b) => a + b)).toBe(20);
+  const bits = wand(g, p, 255);
+  paint(bits, g, { x: 2.5, y: 2.5 }, { x: 2.5, y: 2.5 }, 0.6, 0);
+  expect(describe(bits, g).path.split("M")).toHaveLength(3);
+  expect(refine(bits, 5, "Fill gaps")[12]).toBe(1);
+  expect(refine(bits, 5, "Border")[6]).toBe(1);
+  expect(refine(bits, 5, "Contract")[6]).toBe(0);
+  expect(refine(bits, 5, "Expand")[12]).toBe(1);
+});
+it("separates repeated panels, reverse lettering and a thin outline from the canvas", () => {
+  const w = 300,
+    h = 650,
+    data = new Uint8ClampedArray(w * h * 4).fill(255);
+  function rect(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    ink: number,
+  ) {
+    for (let j = y; j < y + height; j++)
+      for (let i = x; i < x + width; i++)
+        data.set([ink, ink, ink, 255], 4 * (j * w + i));
+  }
+  rect(0, 0, w, 40, 30);
+  rect(190, 70, 90, 40, 30);
+  rect(20, 300, 260, 40, 30);
+  rect(110, 311, 50, 15, 255);
+  rect(20, 355, 260, 40, 30);
+  rect(22, 357, 256, 36, 255);
+  rect(20, 468, 260, 182, 230);
+  const names = layout({ width: w, height: h, data }).map((x) => x.name);
+  expect(names).toEqual(
+    expect.arrayContaining([
+      "Page background",
+      "Top banner",
+      "Filled button",
+      "Filled button 2",
+      "Button label",
+      "Outlined button",
+      "Card",
+    ]),
+  );
+});

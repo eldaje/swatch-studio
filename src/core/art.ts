@@ -97,6 +97,10 @@ export function prepare(d: Design) {
     const nodes = [
       ...pages[f.page].querySelectorAll('[data-id="' + f.id + '"]'),
     ];
+    if (f.repair?.manual && !f.box) {
+      if (nodes.length) throw Error("Duplicate repair mapping");
+      continue;
+    }
     if (!nodes.length || (f.font && nodes.some((n) => n.localName !== "text")))
       throw Error("Invalid artwork mapping");
   }
@@ -116,6 +120,38 @@ export function render(
   ).documentElement;
   for (const f of d.fields.filter((f) => f.page === page && !f.ignore)) {
     const row = values[f.id] ?? {};
+    if (f.repair && !f.box) {
+      const repair = f.repair;
+      const [x, y, w, h] = root
+        .getAttribute("viewBox")!
+        .split(/[ ,]+/)
+        .map(Number);
+      const path = repair.manual
+        ? root.ownerDocument.createElementNS(ns, "path")
+        : root.querySelector('[data-id="' + f.id + '"]')!;
+      path.setAttribute("d", repair.path);
+      path.setAttribute("fill-rule", "evenodd");
+      if (repair.manual) {
+        path.setAttribute("data-id", f.id);
+        path.setAttribute("fill", f.fill!);
+        path.setAttribute("fill-opacity", !f.traced && row.fill ? "1" : "0");
+        path.setAttribute("pointer-events", "fill");
+        if (!f.traced)
+          path.setAttribute(
+            "transform",
+            "translate(" +
+              x +
+              " " +
+              y +
+              ") scale(" +
+              w / repair.width +
+              " " +
+              h / repair.height +
+              ")",
+          );
+        root.append(path);
+      }
+    }
     if (
       values.mark?.wordmark === "Fine script" &&
       (f.id === "mark" || f.id === "line")
@@ -147,6 +183,18 @@ export function render(
           '<feFlood flood-color="' +
           row.fill +
           '"/><feComposite in2="SourceAlpha" operator="in"/>';
+        if (f.repair?.shade && f.fill) {
+          const rgb = (s: string) =>
+            [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255);
+          const [r, g, b] = rgb(f.fill),
+            light = 0.25 * r + 0.55 * g + 0.2 * b;
+          const matrix = rgb(row.fill)
+            .flatMap((v) => [0.25, 0.55, 0.2, 0, v - light])
+            .concat([0, 0, 0, 1, 0]);
+          filter.setAttribute("color-interpolation-filters", "sRGB");
+          filter.innerHTML =
+            '<feColorMatrix type="matrix" values="' + matrix.join(" ") + '"/>';
+        }
         root.prepend(filter);
         el.setAttribute("filter", "url(#" + filter.id + ")");
       }
@@ -262,6 +310,7 @@ const longEdge: Record<Design["type"], number> = {
   Letterhead: 3300,
   Flyer: 3300,
   Sign: 4096,
+  "Mobile / web": 0,
   "Social post": 1080,
   "Label/packaging": 1800,
   Menu: 3600,

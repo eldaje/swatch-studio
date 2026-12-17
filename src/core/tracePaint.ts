@@ -75,7 +75,7 @@ export function tracePaint(
       }
       defs.append(gradient);
       if (!vector) node.setAttribute("fill-opacity", "0.82");
-    } else if (vector) continue;
+    } else if (vector || (f.repair && !f.repair.shade && row.fill)) continue;
     else {
       const rgb = (hex: string) =>
         [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);

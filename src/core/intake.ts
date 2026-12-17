@@ -1,9 +1,11 @@
+import { layout } from "./layout";
 import { schema, card, type Design, type Field } from "./model";
 import { colorName } from "./paint";
 import { clean, ns } from "./art";
 import worker from "pdfjs-dist/build/pdf.worker.min.js?raw";
 export function guess(w: number, h: number) {
   const r = Math.max(w, h) / Math.min(w, h);
+  if (h > w * 1.85) return "Mobile / web";
   return Math.abs(r - 1.75) <= 0.1 ||
     (Math.min(w, h) <= 230 && r >= 1.48 && r <= 1.85)
     ? "Business card"
@@ -152,7 +154,7 @@ export async function readFile(file: File) {
     r.readAsDataURL(file);
   });
 }
-async function raster(file: File) {
+async function raster(file: File, inspect = true) {
   const img = new Image();
   img.src = await readFile(file);
   try {
@@ -182,12 +184,54 @@ async function raster(file: File) {
     await img.decode();
   }
   const c = document.createElement("canvas"),
-    s = Math.min(1, 1400 / Math.max(img.width, img.height));
+    limit = inspect && img.height > 1.85 * img.width ? 1900 : 1400,
+    s = Math.min(1, limit / Math.max(img.width, img.height));
   const w = (c.width = Math.round(img.width * s)),
     h = (c.height = Math.round(img.height * s));
   const ctx = c.getContext("2d")!;
   ctx.drawImage(img, 0, 0, w, h);
-  const data = ctx.getImageData(0, 0, w, h).data;
+  const grid = ctx.getImageData(0, 0, w, h);
+  const parts = inspect ? layout(grid) : [];
+  if (parts.length) {
+    const paths = parts
+      .map(
+        (p) =>
+          '<path data-id="' +
+          p.id +
+          '" fill="' +
+          p.fill +
+          '" fill-opacity="0" fill-rule="evenodd" d="' +
+          p.path +
+          '"/>',
+      )
+      .join("");
+    return schema.parse({
+      version: 1,
+      title: file.name,
+      type: "Other",
+      layout: true,
+      fields: parts,
+      target: parts.find((p) => p.name === "Filled button")?.id ?? parts[0].id,
+      pages: [
+        '<svg xmlns="' +
+          ns +
+          '" viewBox="0 0 ' +
+          w +
+          " " +
+          h +
+          '"><image width="' +
+          w +
+          '" height="' +
+          h +
+          '" href="' +
+          c.toDataURL() +
+          '"/>' +
+          paths +
+          "</svg>",
+      ],
+    });
+  }
+  const data = grid.data;
   const bins = new Map<
     number,
     { n: number; x: number; y: number; r: number; b: number; fill: string }
@@ -249,19 +293,46 @@ export async function masks(d: Design, url: string) {
   ctx.drawImage(img, 0, 0);
   const pixels = ctx.getImageData(0, 0, w, h);
   let body = "";
-  for (const f of [...d.fields].reverse()) {
+  // Allocate protected masks before repairs, then run the original bin pass.
+  const priority = (f: Field) =>
+    f.lock ||
+    f.allowed ||
+    (f.group && d.fields.some((x) => x.group === f.group && x.lock))
+      ? 2
+      : f.repair
+        ? 1
+        : 0;
+  for (const f of [...d.fields]
+    .reverse()
+    .sort((a, b) => priority(b) - priority(a))) {
     const [x, y, b, t] = f.box!,
       rgb = f
         .fill!.slice(1)
         .match(/../g)!
         .map((s) => parseInt(s, 16));
     const layer = ctx.createImageData(w, h);
-    for (let j = Math.max(0, Math.round(y)); j < Math.min(h, y + t); j++)
-      for (let i = Math.max(0, Math.round(x)); i < Math.min(w, x + b); i++) {
+    let clip: Uint8ClampedArray | undefined;
+    if (f.repair) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fill(new Path2D(f.repair.path), "evenodd");
+      clip = ctx.getImageData(0, 0, w, h).data;
+    }
+    for (
+      let j = clip ? 0 : Math.max(0, Math.round(y));
+      j < (clip ? h : Math.min(h, y + t));
+      j++
+    )
+      for (
+        let i = clip ? 0 : Math.max(0, Math.round(x));
+        i < (clip ? w : Math.min(w, x + b));
+        i++
+      ) {
         const k = (j * w + i) * 4;
         if (
           pixels.data[k + 3] &&
-          rgb.every((v, l) => v >> 5 === pixels.data[k + l] >> 5)
+          (clip
+            ? clip[k + 3]
+            : rgb.every((v, l) => v >> 5 === pixels.data[k + l] >> 5))
         ) {
           layer.data.set(pixels.data.subarray(k, k + 4), k);
           pixels.data[k + 3] = 0;
@@ -405,6 +476,7 @@ export async function intake(file: File) {
         );
         const scan = await raster(
           new File([blob], "scan.png", { type: "image/png" }),
+          false,
         );
         scans.set(i - 1, scan);
         pages.push(scan.pages[0]);

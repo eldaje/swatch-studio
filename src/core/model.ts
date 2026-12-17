@@ -29,6 +29,7 @@ export const roles = [
 export const types = [
   "Business card",
   "Sign",
+  "Mobile / web",
   "Letterhead",
   "Flyer",
   "Social post",
@@ -97,6 +98,20 @@ const field = z.object({
       }),
     )
     .default([]),
+  repair: z
+    .object({
+      path: z
+        .string()
+        .min(1)
+        .max(1500000)
+        .regex(/^M[M0-9 HVZ]+Z$/),
+      width: z.number().int().min(1).max(1900),
+      height: z.number().int().min(1).max(1900),
+      manual: z.boolean(),
+      shade: z.boolean(),
+    })
+    .strict()
+    .optional(),
   traced: z.boolean().optional(),
   traceReference: hex.optional(),
   traceSpan: z.tuple([z.number().min(0), z.number().min(0)]).optional(),
@@ -158,6 +173,7 @@ export const schema = z.object({
   type: z.enum(types),
   target: z.string(),
   pages: z.string().array(),
+  layout: z.boolean().optional(),
   raster: z
     .string()
     .regex(/^data:image\/png;base64,[\w+\/=]+$/)
@@ -228,6 +244,7 @@ export function options(d: Design, f: Field, p: Prop) {
 export const surfaceField = (f: Field) =>
   !!f.fill &&
   !f.box &&
+  !f.repair &&
   !f.traced &&
   ["background", "ornament", "highlight"].includes(f.role);
 export function validate(input: unknown) {
@@ -246,7 +263,12 @@ export function validate(input: unknown) {
       f.baseOpacity = 0.42;
   }
   if (
-    d.fields.some((f) => !d.pages[f.page]) ||
+    d.fields.some(
+      (f) =>
+        !d.pages[f.page] ||
+        (f.repair &&
+          (!f.fill || f.font || (!f.box && !f.traced && !f.repair.manual))),
+    ) ||
     new Set(d.fields.map((f) => f.id)).size !== d.fields.length ||
     (d.pages.length && !d.fields.some((f) => !f.ignore && f.id === d.target))
   )
