@@ -56,3 +56,21 @@ it("maps pairs by role and skips locks", () => {
 });
 it("computes relative luminance", () =>
   expect(contrast("#000000", "#FFFFFF")).toBe(21));
+import { readCSV, fingerprint } from "../src/core/library";
+it("validates CSV batches and quoted color names", () => {
+  expect(
+    readCSV('Color Name,Hex Code\r\n"Green, dark",1a3628\nSnow,#ffffff'),
+  ).toEqual([
+    { name: "Green, dark", hex: "#1A3628" },
+    { name: "Snow", hex: "#FFFFFF" },
+  ]);
+  expect(() => readCSV("Sky,#ABDEF0\nBad,hello")).toThrow("Row 2");
+});
+it("hashes stable fields and values independent of edit order", () => {
+  const v = { fill: "#FFFFFF" },
+    w = { stroke: "#744B43" };
+  expect(fingerprint({ mark: v, line: w })).toBe(
+    fingerprint({ line: w, mark: v }),
+  );
+  expect(fingerprint({ mark: v })).not.toBe(fingerprint({ line: v }));
+});

@@ -99,6 +99,18 @@ export const schema = z.object({
   values: state.default({}),
   alternate: state.optional(),
   active: z.enum(["A", "B"]).default("A"),
+  history: z
+    .array(
+      z.object({
+        values: state,
+        field: id,
+        label: z.string(),
+        draft: z.enum(["A", "B"]),
+        time: z.number(),
+      }),
+    )
+    .max(100)
+    .default([]),
   saved: z.array(z.object({ name: z.string(), values: state })).default([]),
   favorites: hex.array().default([]),
 });
@@ -147,6 +159,7 @@ export function validate(input: unknown) {
   for (const values of [
     d.values,
     d.alternate ?? {},
+    ...d.history.map((c) => c.values),
     ...d.saved.map((c) => c.values),
   ])
     for (const [key, row] of Object.entries(values)) {

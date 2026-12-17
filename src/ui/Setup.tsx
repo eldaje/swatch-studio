@@ -92,7 +92,13 @@ export function Setup({
       ...d,
       palette,
       ...(replace
-        ? { values: {}, alternate: undefined, saved: [], favorites: [] }
+        ? {
+            values: {},
+            alternate: undefined,
+            history: [],
+            saved: [],
+            favorites: [],
+          }
         : {}),
     });
     R("");

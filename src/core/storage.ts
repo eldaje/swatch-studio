@@ -24,3 +24,35 @@ export const localStore = {
     }
   },
 };
+
+import { hash } from "./library";
+import { prepare } from "./art";
+export const projectID = (d: Design) => hash(d.title + JSON.stringify(d.pages));
+export function archive(d: Design) {
+  try {
+    localStorage.setItem(key + ".project." + projectID(d), JSON.stringify(d));
+    return true;
+  } catch {
+    return false;
+  }
+}
+export function projects(current: Design) {
+  const list = [current];
+  let keys: string[];
+  try {
+    keys = Object.keys(localStorage);
+  } catch {
+    return list;
+  }
+  for (const k of keys) {
+    if (!k.startsWith(key + ".project.") || k.endsWith(projectID(current)))
+      continue;
+    try {
+      list.push(prepare(validate(JSON.parse(localStorage.getItem(k)!))));
+    } catch {
+      continue;
+    }
+  }
+  return list;
+}
+export const themeKey = key + ".theme";
