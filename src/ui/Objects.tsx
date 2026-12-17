@@ -4,6 +4,7 @@ import {
   RotateCcw,
   Check,
   Move,
+  WandSparkles,
   Scaling,
   Lock,
   Unlock,
@@ -15,6 +16,7 @@ import { useRef, useState, useLayoutEffect, type RefObject } from "react";
 import { origin, bounds, movable, type Pose } from "../core/geometry";
 import type { Design, Field, Values } from "../core/model";
 export function Objects({
+  repair,
   previewValues,
   art,
   d,
@@ -26,6 +28,7 @@ export function Objects({
   color,
   change,
 }: {
+  repair?: () => void;
   previewValues: (v: Values | undefined) => void;
   art: RefObject<HTMLDivElement | null>;
   d: Design;
@@ -294,6 +297,12 @@ export function Objects({
               <Palette />
               Color
             </button>
+            {repair && (
+              <button className="repairAction" onClick={repair}>
+                <WandSparkles />
+                Repair
+              </button>
+            )}
             <button
               onClick={() => {
                 lock();

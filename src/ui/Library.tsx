@@ -18,6 +18,7 @@ import { render, download } from "../core/art";
 import { Templates } from "./Templates";
 import {
   History,
+  WandSparkles,
   Folder,
   Images,
   PanelsTopLeft,
@@ -109,6 +110,12 @@ export function Library({
             <Download />
             Export
           </button>
+          {owner && (
+            <button onClick={() => navigate("repair")}>
+              <WandSparkles />
+              Field repair
+            </button>
+          )}
           {sections.map((s, i) => {
             const Icon = [
               History,

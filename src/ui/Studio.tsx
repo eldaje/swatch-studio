@@ -1,3 +1,4 @@
+import { Repair } from "./Repair";
 import { DesignPresets } from "./DesignPresets";
 import { currentTheme, type Theme } from "./Theme";
 import { Regions } from "./Regions";
@@ -607,6 +608,16 @@ function Studio() {
                       previewValues={preview}
                       key={f.id}
                       art={art}
+                      repair={
+                        owner
+                          ? () => {
+                              show("");
+                              if (document.fullscreenElement)
+                                void document.exitFullscreen().catch(() => {});
+                              M("repair");
+                            }
+                          : undefined
+                      }
                       mode={mode}
                       show={show}
                       f={f}
@@ -720,6 +731,19 @@ function Studio() {
                       node.closest("[data-id]")?.getAttribute("data-id") ??
                       (node.hasAttribute("data-badge") ? "ring" : "");
                     const item = fields.find((x) => x.id === hit);
+                    if (
+                      !item &&
+                      owner &&
+                      !taps.current.id &&
+                      taps.current.time > 0 &&
+                      performance.now() - taps.current.time < 400
+                    ) {
+                      taps.current.time = 0;
+                      if (document.fullscreenElement)
+                        void document.exitFullscreen().catch(() => {});
+                      M("repair");
+                      return;
+                    }
                     const twice =
                       item &&
                       hit === taps.current.id &&
@@ -1241,6 +1265,24 @@ function Studio() {
                   say(
                     "Design preset applied. Undo restores your previous palette and colors.",
                   );
+                }}
+              />
+            ) : modal === "repair" && owner ? (
+              <Repair
+                d={d}
+                f={f}
+                apply={(next) => {
+                  B([...past.slice(-59), { project: d }]);
+                  N([]);
+                  set(next);
+                  M("");
+                  S("fill");
+                  show("");
+                  arrange([]);
+                  outlineView(false);
+                  H(false);
+                  F(false);
+                  say("Field saved. Choose an approved color to preview it.");
                 }}
               />
             ) : modal === "regions" ? (

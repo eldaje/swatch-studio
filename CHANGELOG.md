@@ -1,6 +1,8 @@
 # Changelog
 
 ## 1.0.0 — Unreleased
+- Detect individual layout elements and text blocks on flat screenshots. Mobile / web is a correctable type suggestion. Highlight one field during intake.
+- Added owner field repair with connected or page-wide color selection, brush, erase, lasso, polygon, edge controls, zoom, undo, and project persistence.
 - Consolidated editor actions, moved Object controls to the field heading, aligned palette rows and simplified menu and export layouts. Settings now scrolls as one sheet with its own navigation row.
 - Apply five shoe palettes to editable artwork from Presets. Preview, compare, invert and undo across sides or pages. Workspace themes remain in Settings.
 - Added five footwear-inspired studio themes, a unified panel layout, a neutral stage and local Outfit and IBM Plex Mono fonts. Existing custom canvas colors remain available.

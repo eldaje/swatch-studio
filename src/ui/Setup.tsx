@@ -28,6 +28,7 @@ export function Setup({
     [raw, R] = useState(""),
     [error, E] = useState(""),
     [page, P] = useState(0);
+  const [focus, highlight] = useState("");
   const [detail, detailLevel] = useState(9);
   const [beforeTrace, restoreMasks] = useState<Design>();
   const [uploaded, U] = useState(false),
@@ -59,6 +60,7 @@ export function Setup({
   }
   function load(x: Design) {
     restoreMasks(undefined);
+    highlight("");
     P(0);
     U(true);
     undoType([]);
@@ -169,7 +171,7 @@ export function Setup({
         One or more SVG pages, PDF, PNG, JPG, WebP, HEIC or project JSON ·
         processed on this device
       </p>
-      {(d.raster || beforeTrace) && (
+      {(d.raster || d.layout || beforeTrace) && (
         <div className="row">
           <label>
             Color clusters{" "}
@@ -186,7 +188,13 @@ export function Setup({
             onClick={() =>
               run(async () => {
                 const source = beforeTrace ?? d;
-                const traced = await trace(source.raster!, d.title, detail);
+                const url =
+                  source.raster ??
+                  new DOMParser()
+                    .parseFromString(source.pages[0], "image/svg+xml")
+                    .querySelector("image")!
+                    .getAttribute("href")!;
+                const traced = await trace(url, d.title, detail);
                 restoreMasks(source);
                 set({ ...traced, palette: d.palette });
               })
@@ -206,7 +214,7 @@ export function Setup({
           )}
         </div>
       )}
-      {d.fields.some((x) => x.traced) && (
+      {!d.layout && d.fields.some((x) => x.traced) && (
         <p>
           {d.fields.length} traced regions. Similar colors share a group. Clear
           or rename groups below to refine them.
@@ -246,17 +254,58 @@ export function Setup({
             {type} · {w} × {h} · {d.pages.length}{" "}
             {type === "Business card" ? "side(s)" : "page(s)"}
           </p>
-          <div className="row">
-            {d.pages.map((_, i) => (
-              <button key={i} onClick={() => P(i)}>
-                View {i + 1}
-              </button>
-            ))}
-          </div>
-          <div className={d.fields[0]?.traced ? "proof contours" : "proof"}>
-            <div dangerouslySetInnerHTML={{ __html: render(d, page, {}) }} />
+          {d.layout ? (
+            <label>
+              {d.fields.length} elements · Tap the preview or choose a field
+              <select
+                aria-label="Preview detected field"
+                value={focus}
+                onChange={(e) => highlight(e.target.value)}
+              >
+                <option value="">Original layout</option>
+                {d.fields.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <div className="row">
+              {d.pages.map((_, i) => (
+                <button key={i} onClick={() => P(i)}>
+                  View {i + 1}
+                </button>
+              ))}
+            </div>
+          )}
+          <div
+            className={
+              d.layout
+                ? "proof layoutPreview"
+                : d.fields[0]?.traced
+                  ? "proof contours"
+                  : "proof"
+            }
+          >
+            {d.layout && focus && (
+              <style>
+                {'.layoutPreview path[data-id="' +
+                  focus +
+                  '"]{fill:#cc2277;fill-opacity:.65;stroke:#962161;stroke-width:.4;vector-effect:non-scaling-stroke}'}
+              </style>
+            )}
+            <div
+              onClick={(e) => {
+                if (d.layout) {
+                  const id = (e.target as Element).getAttribute("data-id");
+                  if (id && d.fields.some((x) => x.id === id)) highlight(id);
+                }
+              }}
+              dangerouslySetInnerHTML={{ __html: render(d, page, {}) }}
+            />
             {d.fields
-              .filter((f) => f.page === page && f.box && d.raster)
+              .filter((f) => f.page === page && f.box && !f.repair && d.raster)
               .map((f) => {
                 const [x, y, b, t] = f.box!;
                 return (
@@ -438,6 +487,7 @@ export function Setup({
             </label>
             {d.raster &&
               f.box &&
+              !f.repair &&
               f.box.map((n, j) => (
                 <label key={j}>
                   {["X", "Y", "Width", "Height"][j]}
@@ -506,6 +556,7 @@ export function Setup({
             run(async () => {
               const next = d.raster ? await masks(d, d.raster) : d;
               const target =
+                d.fields.find((f) => d.layout && !f.ignore && f.id === focus) ??
                 d.fields.find((f) => !f.ignore && f.id === d.target) ??
                 d.fields.find((f) => !f.ignore)!;
               const result = prepare(

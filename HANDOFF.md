@@ -1,13 +1,16 @@
 # Swatch Studio — builder handoff
 
-**Updated 2026-12-17 · America/Denver · v14 in preview · v5 on the shared test site**
+**Updated 2026-12-17 · America/Denver · v15 ready for review · v5 on the shared test site**
 
-Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v14 application commit](https://github.com/eldaje/swatch-studio/commit/294ab55e0fc543df547250c63467e4936a774cec) is deployed to preview. This push records the deployment. No merge or production promotion.
+Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v14 application commit](https://github.com/eldaje/swatch-studio/commit/294ab55e0fc543df547250c63467e4936a774cec) is deployed to preview. This push prepares v15. No merge or production promotion.
 
 **Start here on every turn.** Edit this file in place with **every push**, including documentation and fixes. Keep the current snapshot short. Use Git history for older notes. Before pushing, replace stale status, priorities, checks and risks, then follow the release procedure below.
 
 ## Where work stopped
 
+- **v15 layout detection and field repair.** General raster intake separates flat surfaces, hollow controls, labels and text blocks before falling back to bin masks. Tall portraits suggest Mobile / web. The private original produced 22 fields at 780 × 1688. The earlier annotated capture also includes browser controls and dashed overlays. Never use those as the artwork reference. No filename matching or original image in Git.
+- **Repair behavior.** Menu → Field repair or Object controls → Repair. Owner only. Refine automatic traced or raster regions, or add manual selections. Keep changes reversible, avoid broadening client approvals and store geometry separately from swatch values. Geometry applies across versions. Existing projects keep their old fields until reimported from the original image. See README for limits and the optional reference test.
+- **Next detection work.** Validate compressed screenshots, alternate fonts, split columns, gradients and overlapping shapes. Add better edge snapping, feathered masks and semantic material recognition. Check physical iPhone touch and memory. SVG/PDF additions are independent overlays. No OCR or AI model in this release.
 - **v14 UI polish.** Editor actions share one strip and Object controls sits beside the field heading. The desktop preview stays in reach while scrolling the inspector. Menu, Save and Export share spacing. Settings has one scroll area with navigation above the tabs. Preserve separate field reset and draft restore, full-screen swipes, accessible names and 44 px touch targets. No model, client configuration, art renderer or file format changes. Check real iOS Safari sticky positioning and short landscape screens next.
 - **v13 artwork presets.** Presets next to Save previews all five shoe palettes on editable designs. Compare to current, invert, apply to active page or all and undo as one edit. Owner Apply adds the displayed inks to the project. Clients need preapproved inks. Keep surface materials independent. Locked groups and groups crossing a single-page selection stay intact. For documents over two pages only the current page is shown. Review contrast on midtone backgrounds. Check the detected roles if a generic upload maps poorly.
 - **v12 studio themes.** Settings selects five shoe presets plus Custom workspace. New installations start on Chron Solarsoft. Old custom preferences retain their own workspace. Named themes keep the stage neutral. Choosing Canvas switches to Custom. Selection and per-theme overrides persist in local storage. All builds use local OFL fonts.
@@ -55,7 +58,7 @@ npm run e2e
 
 Both builds must exist before Playwright. Web output is `dist/`. The DIY file is `dist-offline/swatch-studio.html`. Open it directly and check that no external requests occur. Screenshots go to `test-results/`. Run `npm run format` before staging changed TypeScript or CSS.
 
-**Last application checks** — v14 lint, strict TypeScript, 14 unit tests, web and offline builds and 46 Playwright tests passed locally on desktop and 390 px Chromium. Checked 14 views at 320, 390, 768, 860 and 1366 px for overflow and compared desktop and phone renders. New regression coverage checks mode labels and Settings scrolling. Private web smoke tests passed for Save, reopen, letterhead, Atlas and PNG. Both offline variants applied KD and exported PNG. Physical Safari and press proofs remain untested. Vercel READY, HTTP 200 and matching JS entry. [Application CI 50158225271](https://github.com/eldaje/swatch-studio/actions/runs/50158225271) passed all stages.
+**Last application checks** — v15 lint, strict TypeScript, 16 unit tests, both builds and 52 Chromium tests passed locally. The original screenshot passed all 20 point checks on desktop and 390 px phone. Verified matching exported PNGs, JSON reopen, the saved comparison, owner repairs, and the offline client. CI uses generated artwork. The private original stays outside the repo. Native Safari, overlays on complex SVGs and press proofs still need review. CI and preview pending.
 
 ## Deployments
 
@@ -103,6 +106,8 @@ npx vercel deploy dist --scope acs-c4a9 --yes --meta sourceSha="$(git rev-parse 
 
 | Path | Responsibility |
 | --- | --- |
+| `src/core/layout.ts`, `tests/layout.spec.ts` | Connected regions, nested surfaces and labels, layout probes |
+| `src/core/repair.ts`, `src/core/selection.ts`, `src/ui/Repair.tsx` | Selection math, owner editor, reversible field geometry |
 | `src/core/intake.ts`, `src/ui/Setup.tsx` | File picker, PDF.js conversion, trim detection, SVG grouping, raster masks and field review |
 | `src/core/model.ts`, `paint.ts`, `contact.ts` | Versioned Zod validation, approved options, locks, pairs, color names, transfer, opposite-side inks and contrast |
 | `src/core/shoes.ts`, `src/ui/DesignPresets.tsx` | Shared shoe inks, role recipes, approval filtering and artwork preview |

@@ -1103,3 +1103,60 @@ test("mode labels fit and workspace settings scroll as one panel", async ({
   await click("Highlight");
   await click("Close");
 });
+
+test("create, refine and reopen a selection without changing source artwork", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Object controls");
+  await click("Repair");
+  const canvas = page.getByLabel("Selection canvas");
+  await canvas.click({ position: { x: 9, y: 9 } });
+  await click("Erase");
+  await canvas.click({ position: { x: 15, y: 15 } });
+  await click("Undo selection");
+  await click("Redo selection");
+  await click("Brush");
+  await canvas.click({ position: { x: 15, y: 15 } });
+  await page.getByText("Field options", { exact: true }).click();
+  await page.getByLabel("Optional field name").fill("Custom ink");
+  await page.screenshot({
+    path: "test-results/repair-" + info.project.name + ".png",
+  });
+  await click("Create field");
+  const field = page.getByLabel("Field", { exact: true });
+  await expect(field).toHaveValue("repair1");
+  await click("Terracotta Ink");
+  const region = page.locator('.art [data-id="repair1"]');
+  await expect(region).toHaveAttribute("fill", "#744B43");
+  await page.getByTitle("Undo", { exact: true }).click();
+  await page.getByTitle("Undo", { exact: true }).click();
+  await expect(region).toHaveCount(0);
+  await page.getByTitle("Redo", { exact: true }).click();
+  await page.getByTitle("Redo", { exact: true }).click();
+  await page.reload();
+  await expect(region).toHaveAttribute("fill", "#744B43");
+  await click("Menu");
+  await click("Field repair");
+  await expect(page.getByLabel("Repair destination")).toHaveValue("current");
+  await click("Clear");
+  await click("Wand");
+  await canvas.click({ position: { x: 9, y: 9 } });
+  await click("Update field");
+  await expect(region).toHaveAttribute("fill", "#744B43");
+  await click("Save");
+  const wait = page.waitForEvent("download");
+  await click("To device");
+  const buffer = readFileSync(await (await wait).path());
+  await click("Menu");
+  await click("Setup");
+  await page.locator("input[type=file]").first().setInputFiles({
+    name: "repair.json",
+    mimeType: "application/json",
+    buffer,
+  });
+  await page.getByRole("button", { name: /Confirm .*fields/ }).click();
+  await expect(region).toHaveAttribute("fill", "#744B43");
+});
