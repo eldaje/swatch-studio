@@ -661,3 +661,164 @@ textarea,
   padding: 6px 4%;
   border-top: 1px solid var(--line);
 }
+:root {
+  background: var(--workspace, #f9f9fb);
+}
+.bar > div > h1,
+.bar > div > small {
+  color: var(--workspace-ink);
+}
+.stage {
+  background-color: var(--canvas, #f0eff6);
+  background-image: radial-gradient(#88879a38 0.9px, transparent 1px);
+}
+.stage .hint,
+.zoomTools output {
+  color: var(--canvas-ink, #686578);
+}
+.primary,
+.on {
+  color: var(--accent-ink, white);
+}
+nav .on,
+.tabs .tab,
+.markChoice button[aria-pressed="true"] {
+  color: #5034aa;
+}
+.tray {
+  background: white;
+  margin: 0 auto;
+  padding: 7px 12px;
+  width: min(100%, 780px);
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+.tray select {
+  padding: 6px;
+  flex: 1;
+  min-width: 0;
+  text-transform: capitalize;
+}
+.tray .row {
+  flex-wrap: nowrap;
+}
+.tray code {
+  max-width: 26%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trayScroll {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  touch-action: pan-x;
+  padding: 7px 4px 4px;
+}
+.trayScroll button {
+  min-width: 34px;
+  min-height: 34px;
+  flex: none;
+}
+.trayScroll [aria-pressed="true"] {
+  outline: 2px solid #5034aa;
+  outline-offset: 1px;
+}
+.stage:has(.tray) .hint {
+  display: none;
+}
+.stage:has(.tray) .zoomTools {
+  padding: 7px;
+}
+.menuGrid,
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.menuGrid button {
+  min-height: 72px;
+  flex-direction: column;
+}
+.menuGrid svg {
+  color: #6041ce;
+}
+.logEntry,
+.saves button {
+  width: 100%;
+  margin-top: 7px;
+  justify-content: flex-start;
+  text-align: left;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.logEntry small {
+  margin-left: auto;
+}
+.tiles {
+  margin-top: 12px;
+}
+.tiles button {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+  background: #f6f5fa;
+}
+.tiles svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  max-width: 190px;
+}
+.tiles button > div {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  gap: 8px;
+}
+.siteColors {
+  max-height: 43vh;
+  grid-template-columns: repeat(auto-fill, minmax(35px, 1fr));
+  margin-bottom: 12px;
+}
+[role="dialog"] h3 {
+  margin-top: 15px;
+}
+@media (max-width: 540px) {
+  header button {
+    padding: 7px;
+  }
+  header strong {
+    font-size: 15px;
+  }
+  header strong svg.lucide {
+    display: none;
+  }
+  header {
+    padding: 0 7px;
+  }
+  .tiles button {
+    padding: 6px;
+  }
+}
+@media (max-height: 480px) {
+  .tray {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 3px;
+  }
+  .tray .row {
+    width: 40%;
+  }
+  .trayScroll {
+    flex: 1;
+  }
+  .tray code {
+    display: none;
+  }
+  .stage:has(.tray) .zoomTools {
+    padding: 2px;
+  }
+}

@@ -15,10 +15,12 @@ const midpoint = (a: Point, b: Point) => ({
 });
 export function Zoom({
   children,
+  tray,
   onSwipe,
   resetKey,
 }: {
   children: ReactNode;
+  tray: ReactNode;
   onSwipe: (delta: number) => void;
   resetKey: string;
 }) {
@@ -173,6 +175,7 @@ export function Zoom({
           {children}
         </div>
       </div>
+      {full && tray}
       <div className="zoomTools" data-full={full}>
         <button
           aria-label="Zoom out"

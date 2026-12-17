@@ -1,3 +1,9 @@
+import type { Design } from "../core/model";
+import { Menu } from "lucide-react";
+import { Library, sections, type Theme } from "./Library";
+import { themeKey, archive, projectID } from "../core/storage";
+import { record, versionTitle } from "../core/library";
+import { contrast } from "../core/model";
 import { Zoom } from "./Zoom";
 import { useState, useMemo, useEffect, useRef } from "react";
 import {
@@ -63,6 +69,61 @@ function Studio() {
     [selected, Q] = useState<number[]>([]),
     [includeCurrent, showCurrent] = useState(true),
     [comparePage, showPage] = useState(0);
+  const [theme, style] = useState<Theme>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(themeKey) ?? "{}") ?? {};
+    } catch {
+      return {};
+    }
+  });
+  const owner = !("version" in custom && "target" in custom && custom.target);
+  useEffect(() => {
+    try {
+      localStorage.setItem(themeKey, JSON.stringify(theme));
+    } catch {
+      T(false);
+    }
+    const root = document.documentElement.style;
+    for (const key of ["Workspace", "Canvas", "Accent"] as const) {
+      const value = theme[key],
+        name = "--" + key.toLowerCase();
+      if (value && /^#[0-9A-F]{6}$/i.test(value)) {
+        root.setProperty(name, value);
+        root.setProperty(
+          name + "-ink",
+          contrast(value, "#FFFFFF") >= 4.5 ? "white" : "#171521",
+        );
+      } else {
+        root.removeProperty(name);
+        root.removeProperty(name + "-ink");
+      }
+    }
+  }, [theme]);
+  function openProject(x: Design) {
+    if (projectID(d) !== projectID(x) && !archive(d)) {
+      alert("Storage full. Export your project before switching.");
+      return;
+    }
+    set(x);
+    S("fill");
+    B([]);
+    N([]);
+    Q([]);
+    A(0);
+    H(false);
+    F(false);
+    M("");
+  }
+  function save() {
+    const name = prompt("Name this combo", versionTitle(d, d.values));
+    if (name?.trim()) {
+      set({
+        ...d,
+        saved: [...d.saved, { name: name.trim(), values: d.values }],
+      });
+      M("");
+    }
+  }
   const f = d.fields.find((x) => x.id === d.target)!,
     page = f.page,
     fields = d.fields.filter((x) => !x.ignore && x.page === page);
@@ -122,7 +183,7 @@ function Studio() {
   function change(values: Values) {
     B([...past.slice(-59), d.values]);
     N([]);
-    set({ ...d, values });
+    set(record(d, values));
   }
   function cycle(delta: number) {
     if (list.length)
@@ -223,6 +284,9 @@ function Studio() {
   return (
     <>
       <header>
+        <button aria-label="Menu" onClick={() => M("Menu")}>
+          <Menu />
+        </button>
         <strong>
           <SwatchBook /> Swatch Studio
         </strong>
@@ -354,6 +418,53 @@ function Studio() {
                 </div>
               )}
               <Zoom
+                tray={
+                  <div className="tray">
+                    <div className="row">
+                      <select
+                        aria-label="Tray field"
+                        value={f.id}
+                        onChange={(e) =>
+                          choose(fields.find((x) => x.id === e.target.value)!)
+                        }
+                      >
+                        {fields.map((x) => (
+                          <option key={x.id} value={x.id}>
+                            {x.name}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        aria-label="Tray property"
+                        value={p}
+                        onChange={(e) => S(e.target.value as Prop)}
+                      >
+                        {properties(f).map((k) => (
+                          <option key={k} value={k}>
+                            {k === "stroke" && outline(f) ? "Outline" : k}
+                          </option>
+                        ))}
+                      </select>
+                      <code>{current}</code>
+                    </div>
+                    <div className="trayScroll">
+                      {!list.length && "No matches"}
+                      {list.map((v) => (
+                        <button
+                          key={v}
+                          disabled={locked}
+                          aria-label={title(v)}
+                          title={title(v) + " " + v}
+                          aria-pressed={v === current}
+                          style={paint ? { background: v } : undefined}
+                          onClick={() => change(swap(d, f, p, v))}
+                        >
+                          {!paint && v}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                }
                 resetKey={page + "-" + width + "-" + height}
                 onSwipe={(delta) => {
                   if (!combo) cycle(delta);
@@ -414,18 +525,7 @@ function Studio() {
                     <Shuffle />
                     Shuffle
                   </button>
-                  <button
-                    className="primary"
-                    onClick={() => {
-                      const name = prompt("Name this combo");
-                      if (name) {
-                        set({
-                          ...d,
-                          saved: [...d.saved, { name, values: d.values }],
-                        });
-                      }
-                    }}
-                  >
+                  <button className="primary" onClick={save}>
                     <Bookmark />
                     Save combo
                   </button>
@@ -657,22 +757,21 @@ function Studio() {
             <button className="close" title="Close" onClick={() => M("")}>
               <X />
             </button>
-            {modal === "setup" ? (
-              <Setup
-                current={d}
-                done={(x) => {
-                  set(x);
-                  S("fill");
-                  B([]);
-                  N([]);
-                  Q([]);
-
-                  A(0);
-                  H(false);
-                  F(false);
-                  M("");
-                }}
+            {sections.includes(modal) || modal === "Menu" ? (
+              <Library
+                d={d}
+                section={modal}
+                navigate={M}
+                open={openProject}
+                change={change}
+                save={save}
+                owner={owner}
+                theme={theme}
+                style={style}
+                update={set}
               />
+            ) : modal === "setup" ? (
+              <Setup current={d} done={openProject} />
             ) : modal === "export" ? (
               <>
                 <h2>Export design</h2>

@@ -1,0 +1,276 @@
+import { useState } from "react";
+import { colors, type Design, type Values } from "../core/model";
+import { projectID, projects } from "../core/storage";
+import { versionTitle, readCSV } from "../core/library";
+import { render, download } from "../core/art";
+import { Templates } from "./Templates";
+import {
+  History,
+  Folder,
+  Images,
+  PanelsTopLeft,
+  Settings,
+  FileSpreadsheet,
+} from "lucide-react";
+export const sections = [
+  "History",
+  "Saves",
+  "Gallery",
+  "Templates",
+  "Settings",
+  "Import colors",
+];
+export type Theme = Partial<Record<"Workspace" | "Canvas" | "Accent", string>>;
+export function Library({
+  d,
+  section,
+  navigate,
+  open,
+  change,
+  save,
+  owner,
+  theme,
+  style,
+  update,
+}: {
+  d: Design;
+  section: string;
+  navigate: (s: string) => void;
+  open: (x: Design) => void;
+  change: (v: Values) => void;
+  save: () => void;
+  owner: boolean;
+  theme: Theme;
+  style: (t: Theme) => void;
+  update: (x: Design) => void;
+}) {
+  const [raw, R] = useState(""),
+    [note, N] = useState(""),
+    [part, P] = useState<keyof Theme>("Canvas");
+  const [collection] = useState(() => projects(d));
+  const palette = colors(d);
+  const entries = collection.flatMap((x) =>
+    [
+      ...(section === "Gallery"
+        ? [
+            { name: "Current · " + x.active, values: x.values },
+            ...(x.alternate
+              ? [
+                  {
+                    name: "Draft " + (x.active === "A" ? "B" : "A"),
+                    values: x.alternate,
+                  },
+                ]
+              : []),
+          ]
+        : []),
+      ...x.saved,
+    ].map((s) => ({ ...s, x })),
+  );
+  function restore(x: Design, v: Values) {
+    if (x === d) {
+      change(v);
+      navigate("");
+    } else open({ ...x, values: v });
+  }
+  return (
+    <>
+      {section !== "Menu" && (
+        <button onClick={() => navigate("Menu")}>‹ Menu</button>
+      )}
+      <h2>{section}</h2>
+      {section === "Menu" && (
+        <div className="menuGrid">
+          {sections.map((s, i) => {
+            const Icon = [
+              History,
+              Folder,
+              Images,
+              PanelsTopLeft,
+              Settings,
+              FileSpreadsheet,
+            ][i];
+            return !owner && [3, 5].includes(i) ? null : (
+              <button key={s} onClick={() => navigate(s)}>
+                <Icon />
+                {s}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {section === "History" && (
+        <>
+          <p>
+            {d.title} · Tap a change to restore it in draft {d.active}.
+          </p>
+          {!d.history.length && <p>Changes will appear here.</p>}
+          {d.history.map((item, i) => (
+            <button
+              className="logEntry"
+              key={i}
+              onClick={() => restore(d, item.values)}
+            >
+              <code>{versionTitle(d, item.values)}</code>
+              <span>{item.label}</span>
+              <small>
+                {item.draft} ·{" "}
+                {new Date(item.time).toLocaleTimeString([], {
+                  hour: "numeric",
+                  minute: "2-digit",
+                })}
+              </small>
+            </button>
+          ))}
+        </>
+      )}
+      {["Saves", "Gallery"].includes(section) && (
+        <>
+          <button className="primary" onClick={save}>
+            Save current version
+          </button>
+          {!entries.length && <p>Your named versions will appear here.</p>}
+          <div className={section === "Gallery" ? "tiles" : "saves"}>
+            {entries.map(({ name, x, values }, i) => (
+              <button key={i} onClick={() => restore(x, values)}>
+                {section === "Gallery" && (
+                  <div className="proofs">
+                    {x.pages.map((_, j) => (
+                      <div
+                        key={j}
+                        dangerouslySetInnerHTML={{
+                          __html: render(x, j, values, "g" + i + "p" + j),
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+                <span>{name}</span>
+                <small>{x.title}</small>
+                <code>{versionTitle(x, values)}</code>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {section === "Templates" && owner && (
+        <Templates
+          open={(x) =>
+            open(
+              collection.find((a) => projectID(a) === projectID(x)) ?? {
+                ...x,
+                palette: d.palette,
+                fonts: d.fonts,
+              },
+            )
+          }
+        />
+      )}
+      {section === "Settings" && (
+        <>
+          <p>
+            Workspace colors stay on this device and have no effect on exported
+            artwork.
+          </p>
+          <div className="row">
+            {(["Workspace", "Canvas", "Accent"] as const).map((k) => (
+              <button
+                key={k}
+                className={part === k ? "on" : ""}
+                onClick={() => P(k)}
+              >
+                {k}
+              </button>
+            ))}
+          </div>
+          <h3>
+            {part} · {theme[part] ?? "Default"}
+          </h3>
+          <div className="colors siteColors">
+            {palette.map(({ name, hex }, i) => (
+              <button
+                key={i}
+                aria-label={name}
+                title={name + " " + hex}
+                style={{ background: hex }}
+                className={theme[part] === hex ? "chosen" : ""}
+                onClick={() => style({ ...theme, [part]: hex })}
+              />
+            ))}
+          </div>
+          <button onClick={() => style({})}>Reset workspace</button>
+        </>
+      )}
+      {section === "Import colors" && owner && (
+        <>
+          <p>
+            Upload a two-column CSV or paste rows. The header is optional.
+            Duplicate hex codes are skipped.
+          </p>
+          <button
+            onClick={() =>
+              download(
+                "colors.csv",
+                "Color Name,Hex Code\\nPine,#1A3628\\nCream,#E6DEC3".replaceAll(
+                  "\\n",
+                  "\n",
+                ),
+              )
+            }
+          >
+            Sample CSV
+          </button>
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            aria-label="CSV file"
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              if (f) {
+                R(await f.text());
+                N("");
+              }
+            }}
+          />
+          <textarea
+            rows={6}
+            aria-label="CSV rows"
+            placeholder={"Color Name,Hex Code\nPlum,#412338"}
+            value={raw}
+            onChange={(e) => {
+              R(e.target.value);
+              N("");
+            }}
+          />
+          <button
+            className="primary"
+            onClick={() => {
+              try {
+                const batch = readCSV(raw).filter(
+                  (c) => !palette.some((x) => x.hex.toUpperCase() === c.hex),
+                );
+                update({
+                  ...d,
+                  palette: {
+                    ...d.palette,
+                    "Identity sheet": [
+                      ...d.palette["Identity sheet"],
+                      ...batch,
+                    ],
+                  },
+                });
+                N(batch.length + " colors added to " + d.title);
+                R("");
+              } catch (e) {
+                N(String(e));
+              }
+            }}
+          >
+            Import CSV
+          </button>
+          <p role="status">{note}</p>
+        </>
+      )}
+    </>
+  );
+}
