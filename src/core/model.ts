@@ -34,6 +34,7 @@ export const types = [
   "Social post",
   "Label/packaging",
   "Menu",
+  "Catalog",
   "Other",
 ] as const;
 const id = z
@@ -79,6 +80,7 @@ const field = z.object({
   fill: hex.optional(),
   stroke: hex.optional(),
   font: z.string().optional(),
+  baseOpacity: z.number().min(0).max(1).optional(),
   large: z.boolean().optional(),
   group: z.string().optional(),
   ignore: z.boolean().optional(),
@@ -122,6 +124,16 @@ const state = z.record(
         (v) => (obsolete(v) ? undefined : v),
         z.enum(finishNames).optional(),
       ),
+      weight: z.number().min(0).max(3).optional(),
+      pose: z
+        .object({
+          x: z.number().finite(),
+          y: z.number().finite(),
+          scale: z.number().min(0.2).max(3),
+          angle: z.number().min(-180).max(180),
+        })
+        .strict()
+        .optional(),
       wordmark: z.enum(["Signature", "Fine script"]).optional(),
     })
     .strict(),
@@ -138,6 +150,7 @@ export const schema = z.object({
     .optional(),
   fields: field.array(),
   palette: palette.default(base),
+  sourceColors: hex.array().default([]),
   fonts: z
     .array(z.string().regex(/^[\w -]+$/))
     .default(["Georgia", "Arial", "Courier New"]),
@@ -193,12 +206,26 @@ export function options(d: Design, f: Field, p: Prop) {
       )
         ? colors(d)
             .map((c) => c.hex)
+            .concat(d.sourceColors)
             .filter((h) => !f.allowed || f.allowed.includes(h))
         : [];
   }
 }
 export function validate(input: unknown) {
   const d = schema.parse(input);
+  if (
+    d.title === "Lofty Piercing" &&
+    d.pages[0]?.includes('data-id="flora"') &&
+    JSON.stringify(d.palette) === JSON.stringify(base)
+  )
+    d.sourceColors = lofty.sourceColors;
+  if (d.title === "Lofty Piercing" && d.pages[0]?.includes('data-id="flora"'))
+    d.title = "Studio card";
+  for (const f of d.fields) {
+    if (f.id === "line" && f.name === "PIERCING") f.name = "Piercing";
+    if (f.id === "flowers" && d.pages[f.page]?.includes('data-id="flowers"'))
+      f.baseOpacity = 0.42;
+  }
   if (
     d.fields.some((f) => !d.pages[f.page]) ||
     new Set(d.fields.map((f) => f.id)).size !== d.fields.length ||
@@ -215,6 +242,9 @@ export function validate(input: unknown) {
       const f = d.fields.find((f) => f.id === key);
       if (
         !f ||
+        (row.pose && (f.ignore || f.role === "background" || !!f.box)) ||
+        (row.weight !== undefined &&
+          (f.ignore || f.role !== "ornament" || !!f.box)) ||
         (row.finish &&
           (f.ignore ||
             f.role !== "background" ||
@@ -289,7 +319,7 @@ export function ratio(d: Design, f: Field, h: string, p?: Prop) {
         : bg
           ? (d.values[bg.id]?.fill ?? bg.fill ?? "#FFFFFF")
           : "#FFFFFF",
-    Number(d.values[f.id]?.opacity ?? 1),
+    Number(d.values[f.id]?.opacity ?? f.baseOpacity ?? 1),
   );
 }
 

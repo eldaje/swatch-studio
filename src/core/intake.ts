@@ -1,9 +1,11 @@
 import { schema, card, type Design, type Field } from "./model";
+import { colorName } from "./paint";
 import { clean, ns } from "./art";
 import worker from "pdfjs-dist/build/pdf.worker.min.js?raw";
 export function guess(w: number, h: number) {
   const r = Math.max(w, h) / Math.min(w, h);
-  return Math.abs(r - 1.75) < 0.06
+  return Math.abs(r - 1.75) <= 0.1 ||
+    (Math.min(w, h) <= 230 && r >= 1.48 && r <= 1.85)
     ? "Business card"
     : r < 1.08
       ? "Social post"
@@ -31,6 +33,24 @@ export function detect(sources: string[], title: string) {
   const ctx = document.createElement("canvas").getContext("2d")!;
   const pages = sources.map((source, page) => {
     const svg = clean(source);
+    svg.querySelectorAll("defs,clipPath").forEach((n) => n.remove());
+    if (
+      (svg.querySelector('[data-id="flora"]') &&
+        svg.querySelector('[data-id="mark"]')) ||
+      (svg.querySelector('[data-id="flowers"]') &&
+        svg.querySelector('[data-id="contacts"]'))
+    ) {
+      const mapped = card().fields.filter((f) =>
+        svg.querySelector('[data-id="' + f.id + '"]'),
+      );
+      if (mapped.every((f) => !fields.some((x) => x.id === f.id))) {
+        fields.push(...mapped.map((f) => ({ ...f, page })));
+        return svg.outerHTML;
+      }
+    }
+    svg
+      .querySelectorAll("[data-id]")
+      .forEach((n) => n.removeAttribute("data-id"));
     const groups = new Map<string, string>();
     const [, , w, h] = svg.viewBox.baseVal.width
       ? [0, 0, svg.viewBox.baseVal.width, svg.viewBox.baseVal.height]
@@ -54,8 +74,15 @@ export function detect(sources: string[], title: string) {
         el.localName === "text"
           ? (read("font-family") ?? "sans-serif")
           : undefined;
+      const x = parseFloat(
+        read("x") ??
+          read("cx") ??
+          el.querySelector("tspan")?.getAttribute("x") ??
+          "0",
+      );
       const y = parseFloat(
         read("y") ??
+          el.querySelector("tspan")?.getAttribute("y") ??
           read("cy") ??
           el.getAttribute("d")?.match(/[Mm]\s*[-.\d]+[ ,]+([-.\d]+)/)?.[1] ??
           "0",
@@ -68,7 +95,10 @@ export function detect(sources: string[], title: string) {
         fill,
         stroke,
         font,
-        Math.floor((y / h) * 5),
+        Math.floor((y / h) * 12),
+        Math.floor((x / w) * 4),
+        el.parentElement?.closest("[transform]")?.getAttribute("transform"),
+        font ? fields.length : "",
         bg,
         el.localName === "image" ? fields.length : "",
       ].join("/");
@@ -88,7 +118,13 @@ export function detect(sources: string[], title: string) {
             ? "Background"
             : font
               ? el.textContent?.slice(0, 28) || "Text"
-              : "Artwork " + groups.size,
+              : (el.localName === "image"
+                  ? "Image"
+                  : colorName(fill ?? stroke ?? "") +
+                    " " +
+                    (stroke && !fill ? "line" : "shape")) +
+                " " +
+                groups.size,
         });
       }
       el.setAttribute("data-id", id);
@@ -102,7 +138,10 @@ export function detect(sources: string[], title: string) {
     pages,
     fields,
     type: "Other",
-    target: fields[0].id,
+    sourceColors: fields.some((x) => x.id === "flora")
+      ? card().sourceColors
+      : [],
+    target: fields.find((f) => f.id === "name")?.id ?? fields[0].id,
   });
 }
 export async function readFile(file: File) {
@@ -116,7 +155,32 @@ export async function readFile(file: File) {
 async function raster(file: File) {
   const img = new Image();
   img.src = await readFile(file);
-  await img.decode();
+  try {
+    await img.decode();
+  } catch (e) {
+    if (!/\.hei[cf]$/i.test(file.name) && !/^image\/hei[cf]/.test(file.type))
+      throw e;
+    const { default: decode } = await import("heic-decode");
+    const result = await decode({
+      buffer: new Uint8Array(await file.arrayBuffer()),
+    });
+    const raw = document.createElement("canvas");
+    raw.width = result.width;
+    raw.height = result.height;
+    raw
+      .getContext("2d")!
+      .putImageData(
+        new ImageData(
+          new Uint8ClampedArray(result.data),
+          raw.width,
+          raw.height,
+        ),
+        0,
+        0,
+      );
+    img.src = raw.toDataURL();
+    await img.decode();
+  }
   const c = document.createElement("canvas"),
     s = Math.min(1, 1400 / Math.max(img.width, img.height));
   const w = (c.width = Math.round(img.width * s)),
@@ -242,14 +306,20 @@ export async function intake(file: File) {
   if (/\.svg$/i.test(file.name)) return detect([await file.text()], file.name);
   if (!/\.pdf$/i.test(file.name)) return raster(file);
   const data = await file.arrayBuffer();
-  if (
+  const known =
     crypto.subtle &&
     [...new Uint8Array(await crypto.subtle.digest("SHA-256", data))]
       .map((x) => x.toString(16).padStart(2, "0"))
       .join("") ===
-      "fc95f4683841ccfab4045c39f5f0ae13b9bcfeb970944ce26b47d1b87665ea61"
-  )
-    return card();
+      "fc95f4683841ccfab4045c39f5f0ae13b9bcfeb970944ce26b47d1b87665ea61";
+  const { PDFDocument } = await import("pdf-lib");
+  const boxes = await PDFDocument.load(data.slice(0))
+    .then((doc) =>
+      doc
+        .getPages()
+        .map((p) => ({ trim: p.getTrimBox(), crop: p.getCropBox() })),
+    )
+    .catch(() => []);
   const pdf = await import("pdfjs-dist");
   pdf.GlobalWorkerOptions.workerSrc = URL.createObjectURL(
     new Blob([worker], { type: "text/javascript" }),
@@ -259,7 +329,8 @@ export async function intake(file: File) {
     isEvalSupported: false,
     useWorkerFetch: false,
   }).promise;
-  const pages = [];
+  const pages: string[] = [];
+  const scans = new Map<number, Design>();
   try {
     for (let i = 1; i <= doc.numPages; i++) {
       const p = await doc.getPage(i);
@@ -277,6 +348,81 @@ export async function intake(file: File) {
         p.getViewport({ scale: 1 }),
       );
       svg.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns", ns);
+      if (known && i === 2) {
+        // Preserve the uploaded contact outlines even in the public demo build.
+        const design = card();
+        const back = clean(design.pages[1]);
+        const contacts = back.querySelector('[data-id="contacts"]')!;
+        const glyphs = [...svg.querySelectorAll('path[fill="#3d4c00"]')];
+        if (glyphs.length !== 42) throw Error("Could not map contact lines");
+        contacts.removeAttribute("transform");
+        contacts.replaceChildren(
+          ...glyphs.map((g) => {
+            const node = document.createElementNS(ns, "path");
+            node.setAttribute("d", g.getAttribute("d")!);
+            node.setAttribute("fill", "#3d4c00");
+            node.setAttribute(
+              "transform",
+              "matrix(1 0 0 -1 0 318) " +
+                (g.parentElement?.getAttribute("transform") ?? ""),
+            );
+            return node;
+          }),
+        );
+        design.pages[1] = clean(back.outerHTML).outerHTML;
+        design.title = file.name;
+        return design;
+      }
+      const box = boxes[i - 1];
+      if (box && !p.rotate) {
+        const { trim, crop } = box;
+        svg.setAttribute(
+          "viewBox",
+          [
+            trim.x - crop.x,
+            crop.y + crop.height - trim.y - trim.height,
+            trim.width,
+            trim.height,
+          ].join(" "),
+        );
+      }
+      svg.querySelectorAll("defs").forEach((el) => el.remove());
+      if (
+        svg.querySelector("image") &&
+        !svg.querySelector("path,text,rect,polygon,circle,line")
+      ) {
+        const canvas = document.createElement("canvas");
+        const unit = p.getViewport({ scale: 1 });
+        const viewport = p.getViewport({
+          scale: Math.min(2, 1200 / Math.max(unit.width, unit.height)),
+        });
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        await p.render({ canvasContext: canvas.getContext("2d")!, viewport })
+          .promise;
+        const blob = await new Promise<Blob>((ok, fail) =>
+          canvas.toBlob((b) => (b ? ok(b) : fail(Error("Cannot read page")))),
+        );
+        const scan = await raster(
+          new File([blob], "scan.png", { type: "image/png" }),
+        );
+        scans.set(i - 1, scan);
+        pages.push(scan.pages[0]);
+        continue;
+      }
+      for (const image of svg.querySelectorAll("image")) {
+        const href =
+          image.getAttributeNS("http://www.w3.org/1999/xlink", "href") ??
+          image.getAttribute("href");
+        if (href?.startsWith("blob:")) {
+          const blob = await (await fetch(href)).blob();
+          image.setAttribute(
+            "href",
+            await readFile(new File([blob], "image", { type: blob.type })),
+          );
+          URL.revokeObjectURL(href);
+        }
+      }
       pages.push(
         new XMLSerializer()
           .serializeToString(svg)
@@ -288,5 +434,38 @@ export async function intake(file: File) {
     await doc.destroy();
     URL.revokeObjectURL(pdf.GlobalWorkerOptions.workerSrc);
   }
-  return detect(pages, file.name);
+  const design = detect(pages, file.name);
+  for (const [page, scan] of scans) {
+    design.fields = design.fields.filter((f) => f.page !== page);
+    const svg = clean(scan.pages[0]);
+    for (const f of scan.fields) {
+      const id = "scan" + page + f.id;
+      svg
+        .querySelector('[data-id="' + f.id + '"]')!
+        .setAttribute("data-id", id);
+      design.fields.push({ ...f, id, page });
+    }
+    const box = boxes[page]?.crop;
+    if (box) {
+      const root = document.createElementNS(ns, "g");
+      root.setAttribute(
+        "transform",
+        "scale(" +
+          box.width / svg.viewBox.baseVal.width +
+          " " +
+          box.height / svg.viewBox.baseVal.height +
+          ")",
+      );
+      root.append(...svg.children);
+      svg.append(root);
+      svg.setAttribute("viewBox", "0 0 " + box.width + " " + box.height);
+    }
+    design.pages[page] = svg.outerHTML;
+  }
+  if (scans.size) {
+    design.fields.sort((a, b) => a.page - b.page);
+    design.target = design.fields[0].id;
+  }
+  if (pages.length > 2 || /catalog/i.test(file.name)) design.type = "Catalog";
+  return design;
 }

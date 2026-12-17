@@ -1,7 +1,8 @@
 {
   "version": 1,
-  "title": "Lofty Piercing",
+  "title": "Studio card",
   "type": "Business card",
+  "sourceColors": ["#3D4C00", "#1E2300", "#191D00", "#FFFFFF"],
   "target": "name",
   "pages": ["front", "back"],
   "fields": [
@@ -41,7 +42,7 @@
     },
     {
       "id": "line",
-      "name": "PIERCING",
+      "name": "Piercing",
       "page": 0,
       "role": "lettering",
       "fill": "#A59D00",

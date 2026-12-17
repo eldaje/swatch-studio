@@ -1,10 +1,11 @@
+import { position } from "./geometry";
+import { paintName } from "./paint";
 import { material } from "./finishes";
 import purify from "dompurify";
 import fine from "../configs/lofty-fine.json";
 import {
   originalPaint,
   canSwitch,
-  colors,
   props,
   type Design,
   type Values,
@@ -146,7 +147,26 @@ export function render(
         el.setAttribute("filter", "url(#" + filter.id + ")");
       }
       if (row.object === "Hide") el.setAttribute("display", "none");
-      if (row.opacity) el.setAttribute("opacity", row.opacity);
+      if (row.opacity) {
+        if (f.baseOpacity !== undefined)
+          el.querySelector("[opacity]")?.removeAttribute("opacity");
+        el.setAttribute("opacity", row.opacity);
+      }
+      if (row.weight && f.role === "ornament" && !f.box) {
+        const stroke = row.stroke ?? f.stroke ?? row.fill ?? f.fill;
+        if (stroke)
+          for (const n of [
+            el,
+            ...el.querySelectorAll(
+              "path,circle,line,polyline,rect,polygon,ellipse",
+            ),
+          ]) {
+            if (n.localName === "g") continue;
+            n.setAttribute("stroke", stroke);
+            n.setAttribute("stroke-width", String(row.weight));
+            n.setAttribute("stroke-linejoin", "round");
+          }
+      }
       if (row.font && el.localName === "text")
         el.setAttribute("font-family", row.font);
       for (const p of ["fill", "stroke"] as const)
@@ -165,6 +185,8 @@ export function render(
       const center = nodes[0]?.nextElementSibling;
       if (center?.localName === "path") {
         center.setAttribute("data-badge", "center");
+        if (row.object === "Hide") center.setAttribute("display", "none");
+        if (row.opacity) center.setAttribute("opacity", row.opacity);
         if (row.center) center.setAttribute("fill", row.center);
         if (row.inner) {
           const edge = center.cloneNode(false) as Element;
@@ -212,6 +234,7 @@ export function render(
       root.append(img);
     }
   }
+  position(root, d, page, values);
   const background = d.fields.find(
     (f) =>
       f.page === page &&
@@ -261,13 +284,10 @@ const longEdge: Record<Design["type"], number> = {
   "Social post": 1080,
   "Label/packaging": 1800,
   Menu: 3600,
+  Catalog: 3300,
   Other: 0,
 };
-export async function exportPNG(
-  svg: string,
-  page: number,
-  type: Design["type"],
-) {
+async function rasterize(svg: string, type: Design["type"]) {
   const img = new Image();
   const root = new DOMParser().parseFromString(
     svg,
@@ -284,7 +304,36 @@ export async function exportPNG(
     "data:image/svg+xml;charset=utf-8," + encodeURIComponent(root.outerHTML);
   await img.decode();
   canvas.getContext("2d")!.drawImage(img, 0, 0);
-  download("page-" + (page + 1) + ".png", canvas.toDataURL());
+  return canvas;
+}
+export async function exportPNG(
+  svg: string,
+  page: number,
+  type: Design["type"],
+) {
+  download(
+    "page-" + (page + 1) + ".png",
+    (await rasterize(svg, type)).toDataURL(),
+  );
+}
+export async function exportPDF(d: Design) {
+  const { PDFDocument } = await import("pdf-lib");
+  const pdf = await PDFDocument.create();
+  for (const [i, source] of d.pages.entries()) {
+    const canvas = await rasterize(render(d, i), d.type);
+    const png = await pdf.embedPng(canvas.toDataURL());
+    const [, , w, h] = source
+      .match(/viewBox="([^"]+)"/)![1]
+      .split(/[ ,]+/)
+      .map(Number);
+    const k = d.type === "Business card" ? 252 / Math.max(w, h) : 1;
+    const page = pdf.addPage([w * k, h * k]);
+    page.drawImage(png, { width: w * k, height: h * k });
+  }
+  download(
+    d.title.replace(/\.[a-z0-9]+$/i, "") + ".pdf",
+    await pdf.saveAsBase64({ dataUri: true }),
+  );
 }
 export function spec(d: Design) {
   const rows: {
@@ -300,7 +349,7 @@ export function spec(d: Design) {
         const value =
           d.values[f.id]?.[property] ??
           (property === "opacity"
-            ? "1"
+            ? String(f.baseOpacity ?? 1)
             : property === "object"
               ? "Show"
               : property === "font"
@@ -312,7 +361,7 @@ export function spec(d: Design) {
                 page: f.page + 1,
                 field: f.name,
                 property,
-                option: colors(d).find((c) => c.hex === value)?.name ?? value,
+                option: paintName(d, value),
                 value,
               },
             ]
@@ -320,6 +369,17 @@ export function spec(d: Design) {
       }),
     );
   for (const f of d.fields) {
+    for (const property of ["weight", "pose"] as const) {
+      const component = d.values[f.id]?.[property];
+      if (component !== undefined)
+        rows.push({
+          page: f.page + 1,
+          field: f.name,
+          property,
+          value: JSON.stringify(component),
+          option: property === "weight" ? "Line weight" : "Placement",
+        });
+    }
     const value = d.values[f.id]?.finish;
     if (value)
       rows.push({

@@ -110,3 +110,22 @@ it("migrates old texture defaults and saves without expanding custom subsets", (
   expect(next.saved[0].values.back.fill).toBe("#744B43");
   expect(next.values.back.finish).toBeUndefined();
 });
+import { transfer, reversePair, paintName } from "../src/core/paint";
+it("matches side roles, inverts original ink and respects approvals", () => {
+  const d = card();
+  expect(paintName(d, "#A59D00")).toBe("Mustard gold");
+  expect(transfer(d, 0).back.fill).toBe("#3D4C00");
+  expect(transfer(d, 1).front.fill).toBe("#FFFFFF");
+  expect(transfer(d, 1, true).name.fill).toBe("#FFFFFF");
+  expect(apply(d, reversePair(pairs(d)[0])).front.fill).toBe("#E6DEC3");
+  d.fields[5].allowed = ["#744B43"];
+  expect(transfer(d, 0).back).toBeUndefined();
+  d.fields[2].lock = true;
+  expect(transfer(d, 0, true).ring).toBeUndefined();
+  expect(() =>
+    validate({
+      ...d,
+      values: { front: { pose: { x: 0, y: 1, scale: 1, angle: 0 } } },
+    }),
+  ).toThrow();
+});

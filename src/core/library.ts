@@ -1,3 +1,4 @@
+import { paintName } from "./paint";
 import type { Design, Values } from "./model";
 export function hash(s: string) {
   let h = 2166136261;
@@ -40,7 +41,17 @@ export function record(d: Design, values: Values) {
           : [
               {
                 field: f.id,
-                label: f.name + " · " + key + " · " + (row[prop] ?? "Default"),
+                label:
+                  f.name +
+                  " · " +
+                  key +
+                  " · " +
+                  (prop === "pose"
+                    ? "Placement"
+                    : typeof row[prop] === "string" &&
+                        String(row[prop]).startsWith("#")
+                      ? paintName(d, String(row[prop])) + " " + row[prop]
+                      : (row[prop] ?? "Default")),
               },
             ];
       },
