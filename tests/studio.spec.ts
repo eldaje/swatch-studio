@@ -181,3 +181,52 @@ test("portrait trim, tap a field and restore original", async ({ page }) => {
     "#3d4c00",
   );
 });
+test("outline, independent working drafts, comparison and restore", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const field = page.getByLabel("Field", { exact: true });
+  await field.selectOption({ label: "Name outline" });
+  await button("Terracotta Ink").click();
+  const outline = page.locator(".art [data-id=name] [stroke]").first();
+  await expect(outline).toHaveAttribute("stroke", "#744B43");
+  await expect(
+    page.locator('.art [data-id=name] [fill="#a59d00"]'),
+  ).toHaveCount(12);
+  await button("Try a copy").click();
+  await button("Deep Navy").click();
+  await page.reload();
+  await expect(outline).toHaveAttribute("stroke", "#111A2C");
+  await button("Compare").click();
+  await expect(
+    page.locator(".current [data-id=name] [stroke]").first(),
+  ).toHaveAttribute("stroke", "#111A2C");
+  await expect(
+    button("Draft A").locator("[data-id=name] [stroke]").first(),
+  ).toHaveAttribute("stroke", "#744B43");
+  await button("Draft A").click();
+  await button("Build a Combo").click();
+  page.once("dialog", (dlg) => dlg.accept("Ink"));
+  await button("Save combo").click();
+  await button("Apply pair").click();
+  await button("Restore defaults").click();
+  await expect(outline).toHaveAttribute("stroke", "#3d4c00");
+  await expect(page.locator(".art [data-id=back] rect")).toHaveAttribute(
+    "fill",
+    "#ffffff",
+  );
+  await button("Undo").click();
+  await expect(outline).toHaveAttribute("stroke", "#744B43");
+  await button("Compare (1)").click();
+  await expect(button("Ink")).toBeVisible();
+  await expect(button("Draft B")).toBeVisible();
+  await page.getByRole("dialog").getByText("Front", { exact: true }).click();
+  await expect(page.locator(".compare [data-id=mark]")).toHaveCount(3);
+  await page.screenshot({
+    path: resolve(
+      "test-results/compare-" + page.viewportSize()?.width + ".png",
+    ),
+  });
+});

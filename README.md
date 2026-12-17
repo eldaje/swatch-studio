@@ -29,7 +29,7 @@ Run both builds and `npx playwright install chromium` before browser tests. On L
 
 1. Open Setup. For a two-sided SVG design select both files together in page order. Auto-detect suggests a design type. Confirm after reviewing the pages, role, field name and groups. Type controls side labels, default artwork names and PNG resolution. Existing page count and proportions always come from the source. Long edges in pixels are 1050 for cards, 1080 for social, 1800 for labels, 3300 for letterhead and flyers, 3600 for menus and 4096 for signs. Other keeps source size up to 4096.
 2. Expand each candidate to edit its settings. Drag color masks and fine-tune their boxes for raster images. Give fields a matching group name to swap shared properties together. For live text use installed font family names separated by commas. Owner text entry is available on simple existing text nodes. Outlines and raster regions cannot use font swaps. Upload PNG or JPEG object alternatives. Variants fit within the original bounds.
-3. Quick Swap pins the chosen field. Tap a swatch, use arrows, or swipe the art. Set reference holds the current design for comparison until reload. Use the heart to save a favorite. Reset restores the target group. Build a Combo supports artwork selection, pair application, group locks, shuffle, undo and redo. Save named combinations, then select up to four for comparison. Click a thumbnail to restore.
+3. Quick Swap pins the chosen field. Tap a swatch, use arrows, or swipe the art. Set reference copies the current look into the other draft. Use the heart to save a favorite. Reset restores the target group. Build a Combo supports artwork selection, pair application, group locks, shuffle, undo and redo. Save named combinations, then select up to four for comparison. Click a saved thumbnail to apply it.
 4. Export a PNG for each page, a JSON specification or the complete editable project. PNG uses the same SVG as the preview without selection highlighting.
 
 ## Version 1 model
@@ -60,3 +60,11 @@ JSON can be an array of colors and pairs or a complete library like src/configs/
 - Undo history is session-only and covers artwork selections. Config changes start a fresh history. Test Safari and mobile file handling before commercial release.
 
 The public review sample substitutes outlined example contact lines. The private client build retains the supplied contact artwork.
+
+## Outlines, defaults and comparison
+
+Select Name outline or Wordmark outline in the field list, or choose Outline on a text or logo field with an existing stroke. The outline uses the approved stroke colors and preserves line width. A field without a stroke retains its original geometry.
+
+Try a copy starts draft B from A. Switch drafts to edit each independently. Both drafts persist in project JSON and local storage. Compare can show the current draft, the other draft, original defaults and saved combos in either mode. Uncheck Current to view four saved combos. Page switching inside Compare leaves the editor on the original page.
+
+Restore defaults clears all property overrides across all pages of the active draft, including locked fields. Undo can reverse the restore until you switch drafts. The other draft, named saves, locks, groups, favorites and owner approvals stay intact.

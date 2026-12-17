@@ -489,3 +489,75 @@ textarea,
   height: auto;
   aspect-ratio: auto;
 }
+.draftbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.draftbar strong {
+  font-size: 14px;
+  letter-spacing: 0;
+  color: var(--accent);
+}
+.draftbar button {
+  padding: 7px 10px;
+}
+.picks {
+  margin-top: 14px;
+}
+.picks label {
+  padding: 8px;
+  background: #f4f3fa;
+  border-radius: 6px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.compare {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.compare .current,
+.compare button {
+  border-radius: 9px;
+  padding: 8px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+.compare .current {
+  border: 2px solid var(--accent);
+  color: var(--accent);
+}
+.compare svg {
+  margin-bottom: 9px;
+  max-height: 32vh;
+}
+[role="dialog"]:has(.compare) {
+  width: min(1060px, 97vw);
+}
+@media (max-width: 600px) {
+  .draftbar {
+    padding: 8px;
+  }
+  .draftbar button {
+    font-size: 12px;
+    padding: 5px;
+  }
+  .draftbar svg {
+    display: none;
+  }
+  [role="dialog"]:has(.compare) {
+    padding: 12px;
+  }
+  .compare .current,
+  .compare button {
+    padding: 4px;
+  }
+}
+.compare svg {
+  width: min(100%, var(--preview-width));
+  margin-inline: auto;
+  height: auto;
+  max-height: none;
+}

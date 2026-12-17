@@ -58,7 +58,8 @@ function Studio() {
     [future, N] = useState<Values[]>([]),
     [stored, T] = useState(true),
     [selected, Q] = useState<number[]>([]),
-    [base, D] = useState<Values>({});
+    [includeCurrent, showCurrent] = useState(true),
+    [comparePage, showPage] = useState(0);
   const f = d.fields.find((x) => x.id === d.target)!,
     page = f.page,
     fields = d.fields.filter((x) => !x.ignore && x.page === page);
@@ -177,12 +178,40 @@ function Studio() {
       ? ["Front", "Back"][i]
       : "Page " + (i + 1);
   const locked = group(d, f).some((x) => x.lock);
-  const compare = combo
-    ? selected.map((i) => d.saved[i]).filter(Boolean)
-    : [
-        { name: "Reference", values: base },
-        { name: "Current", values: d.values },
-      ];
+  const outline = (x: Field) =>
+    !!x.stroke && (x.role === "lettering" || x.role === "logo" || !!x.font);
+  const other = d.active === "A" ? "B" : "A";
+  function switchDraft() {
+    set({
+      ...d,
+      active: other,
+      alternate: d.values,
+      values: d.alternate ?? d.values,
+    });
+    B([]);
+    N([]);
+    M("");
+  }
+  const [, , previewWidth, previewHeight] = (
+    d.pages[comparePage]?.match(/viewBox="([^"]+)"/)?.[1] ?? "0 0 1 1"
+  )
+    .split(/[ ,]+/)
+    .map(Number);
+  const versions = [
+    { name: "Defaults", values: {} },
+    ...(d.alternate ? [{ name: "Draft " + other, values: d.alternate }] : []),
+    ...d.saved,
+  ];
+  function openCompare() {
+    showPage(page);
+    showCurrent(true);
+    const first = d.alternate ? 1 : 0;
+    Q([
+      first,
+      ...d.saved.map((_, i) => versions.length - d.saved.length + i).slice(-2),
+    ]);
+    M("compare");
+  }
   return (
     <>
       <header>
@@ -280,6 +309,9 @@ function Studio() {
                 </button>
                 <button
                   title="Reset"
+                  aria-label={
+                    combo ? "Reset all fields" : "Reset selected field"
+                  }
                   onClick={() => {
                     const next = { ...d.values };
                     for (const x of combo ? d.fields : group(d, f))
@@ -300,7 +332,14 @@ function Studio() {
                     .closest("[data-id]")
                     ?.getAttribute("data-id");
                   const x = fields.find((x) => x.id === id);
-                  if (x) choose(x);
+                  if (x) {
+                    choose(x);
+                    if (
+                      outline(x) &&
+                      (e.target as Element).hasAttribute("stroke")
+                    )
+                      S("stroke");
+                  }
                 }}
                 dangerouslySetInnerHTML={{ __html: svg }}
               />
@@ -312,8 +351,22 @@ function Studio() {
                   "   ·   " + (page ? "3.5 × 2 in" : "2 × 3.5 in")}
               </div>
             </div>
+            <div className="draftbar">
+              <strong>Draft {d.active}</strong>
+              <button onClick={switchDraft}>
+                {d.alternate ? "Switch to " + other : "Try a copy"}
+              </button>
+              <span className="spacer" />
+              <button
+                disabled={!Object.keys(d.values).length}
+                onClick={() => change({})}
+              >
+                <RotateCcw />
+                Restore defaults
+              </button>
+            </div>
             <div className="row bottom">
-              <button onClick={() => M("compare")}>
+              <button onClick={openCompare}>
                 <Columns2 />
                 Compare{combo ? " (" + d.saved.length + ")" : ""}
               </button>
@@ -332,7 +385,6 @@ function Studio() {
                           ...d,
                           saved: [...d.saved, { name, values: d.values }],
                         });
-                        Q([...selected.slice(-3), d.saved.length]);
                       }
                     }}
                   >
@@ -343,11 +395,16 @@ function Studio() {
               ) : (
                 <button
                   onClick={() => {
-                    D(d.values);
+                    if (
+                      d.alternate &&
+                      !confirm("Replace draft " + other + " with this version?")
+                    )
+                      return;
+                    set({ ...d, alternate: d.values });
                     M("pinned");
                   }}
                 >
-                  Set reference
+                  {d.alternate ? "Replace draft " + other : "Set reference"}
                 </button>
               )}
             </div>
@@ -374,17 +431,24 @@ function Studio() {
             </div>
             <select
               aria-label="Field"
-              value={f.id}
-              onChange={(e) =>
-                choose(fields.find((x) => x.id === e.target.value)!)
-              }
+              value={f.id + (p === "stroke" && outline(f) ? ":outline" : "")}
+              onChange={(e) => {
+                const [id, part] = e.target.value.split(":");
+                choose(fields.find((x) => x.id === id)!);
+                if (part) S("stroke");
+              }}
             >
-              {fields.map((x) => (
+              {fields.flatMap((x) => [
                 <option key={x.id} value={x.id}>
                   {x.name}
                   {x.group ? " · " + x.group : ""}
-                </option>
-              ))}
+                </option>,
+                outline(x) && (
+                  <option key={x.id + ":outline"} value={x.id + ":outline"}>
+                    {x.name} outline
+                  </option>
+                ),
+              ])}
             </select>
             <div className="tabs">
               {props.map((k) => (
@@ -394,7 +458,7 @@ function Studio() {
                   className={p === k ? "tab" : ""}
                   onClick={() => S(k)}
                 >
-                  {k}
+                  {k === "stroke" && outline(f) ? "Outline" : k}
                 </button>
               ))}
             </div>
@@ -564,7 +628,7 @@ function Studio() {
                   B([]);
                   N([]);
                   Q([]);
-                  D({});
+
                   A(0);
                   H(false);
                   F(false);
@@ -598,49 +662,112 @@ function Studio() {
                 </div>
               </>
             ) : modal === "pinned" ? (
-              <h2>Reference saved for comparison</h2>
+              <h2>Reference saved as draft {other}</h2>
             ) : (
               <>
-                <h2>Compare · {side(page)}</h2>
-                {combo && (
-                  <>
-                    {!d.saved.length && <p>Save a combo first.</p>}
-                    {d.saved.map((x, i) => (
-                      <label key={i}>
-                        <input
-                          type="checkbox"
-                          checked={selected.includes(i)}
-                          onChange={() =>
-                            Q(
-                              selected.includes(i)
-                                ? selected.filter((n) => n !== i)
-                                : [...selected.slice(-3), i],
-                            )
-                          }
-                        />
-                        {x.name}
-                      </label>
-                    ))}
-                  </>
-                )}
-                <div className="compare">
-                  {compare.map((x, i) => (
+                <h2>Compare designs</h2>
+                <div className="row">
+                  {d.pages.map((_, i) => (
                     <button
                       key={i}
-                      onClick={() => {
-                        change(x.values);
-                        M("");
-                      }}
+                      className={comparePage === i ? "on" : ""}
+                      onClick={() => showPage(i)}
                     >
-                      <div
-                        dangerouslySetInnerHTML={{
-                          __html: render(d, page, x.values),
-                        }}
-                      />
-                      {x.name}
+                      {side(i)}
                     </button>
                   ))}
                 </div>
+                <p>Choose up to four versions. Tap a preview to use it.</p>
+                <div className="row picks">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={includeCurrent}
+                      onChange={() => {
+                        if (!includeCurrent) Q(selected.slice(-3));
+                        showCurrent(!includeCurrent);
+                      }}
+                    />
+                    Current · {d.active}
+                  </label>
+                  {versions.map((x, i) => (
+                    <label key={i}>
+                      <input
+                        type="checkbox"
+                        checked={selected.includes(i)}
+                        onChange={() =>
+                          Q(
+                            selected.includes(i)
+                              ? selected.filter((j) => j !== i)
+                              : [
+                                  ...selected.slice(includeCurrent ? -2 : -3),
+                                  i,
+                                ],
+                          )
+                        }
+                      />
+                      {x.name}
+                    </label>
+                  ))}
+                </div>
+                <div
+                  className="compare"
+                  style={
+                    {
+                      "--preview-width":
+                        (32 * previewWidth) / previewHeight + "vh",
+                    } as React.CSSProperties
+                  }
+                >
+                  {includeCurrent && (
+                    <div className="current">
+                      <div
+                        dangerouslySetInnerHTML={{
+                          __html: render(d, comparePage, d.values, "current"),
+                        }}
+                      />
+                      Current · {d.active}
+                    </div>
+                  )}
+                  {selected.map((i) => {
+                    const x = versions[i];
+                    if (!x) return null;
+                    return (
+                      <button
+                        key={i}
+                        title={
+                          d.alternate && i === 1
+                            ? "Switch drafts"
+                            : "Apply to current draft"
+                        }
+                        onClick={() => {
+                          if (d.alternate && i === 1) return switchDraft();
+                          change(x.values);
+                          M("");
+                        }}
+                      >
+                        <div
+                          dangerouslySetInnerHTML={{
+                            __html: render(
+                              d,
+                              comparePage,
+                              x.values,
+                              "preview" + i,
+                            ),
+                          }}
+                        />
+                        {x.name}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p>
+                  Tap a saved preview to apply it to draft {d.active}. Switch
+                  drafts to keep both versions editable.
+                </p>
+                {!d.alternate && (
+                  <button onClick={switchDraft}>Try a copy</button>
+                )}
               </>
             )}
           </div>
