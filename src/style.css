@@ -1502,3 +1502,58 @@ aside .otherSide button span {
 .sampleShelf[open] {
   padding-bottom: 10px;
 }
+.groupEdit h2 {
+  margin: 6px 0 10px;
+}
+.groupEdit p {
+  color: #605e71;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.groupEdit .row {
+  margin: 10px 0 0;
+}
+.groupProof {
+  max-height: 42dvh;
+  overflow: auto;
+  background: #f0eff5;
+  border-radius: 12px;
+  overscroll-behavior: contain;
+}
+.groupProof svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: pointer;
+}
+.groupProof > div {
+  margin: auto;
+}
+.groupEdit summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.groupEdit button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink, white);
+}
+.regionRows {
+  max-height: 24dvh;
+  overflow: auto;
+}
+.regionRows label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+}
+.regionRows i {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+}
+[role="dialog"]:has(.groupEdit) {
+  width: min(95vw, 460px);
+  padding: 14px;
+}

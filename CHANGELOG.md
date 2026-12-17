@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.0.0 — Unreleased
+- Refined trace grouping with edge and hue checks, named sample regions, shared shading and continuous group gradients. Added a zoomable group editor with undo and a five-design regression fixture.
 - Added five logo studies in Settings, optional image tracing, visible contours, grouped regions, two approved gradient stops and standalone traced SVG export.
 - Tiled materials inside selected surfaces. Added independent strengths, shared background settings, full-screen comparison, ink-only PDF and a print job manifest.
 - Moved Setup and Export into Menu. Added library and device save destinations, live theme previews, a system highlight, other-side ink reuse and reference alignment.

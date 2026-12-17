@@ -1,3 +1,4 @@
+import { labelSample } from "../core/sampleLabels";
 import { useState } from "react";
 import ribbons from "../samples/ribbons.webp?inline";
 import sphere from "../samples/atlas-sphere.jpeg?inline";
@@ -34,7 +35,11 @@ export function Samples({ open }: { open: (d: Design) => void }) {
               set(name);
               fail("");
               try {
-                open(prepare(validate(await trace(url, name, 10, i, cols))));
+                open(
+                  prepare(
+                    validate(labelSample(await trace(url, name, 10, i, cols))),
+                  ),
+                );
               } catch (e) {
                 fail(String(e).slice(0, 120));
               } finally {

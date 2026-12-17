@@ -1,13 +1,15 @@
 # Swatch Studio — builder handoff
 
-**Updated 2026-12-17 · America/Denver · v10 in preview · v5 on the shared test site**
+**Updated 2026-12-17 · America/Denver · v11 local review · v10 in preview · v5 on the shared test site**
 
-Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v10 application commit](https://github.com/eldaje/swatch-studio/commit/0c0236465494e79775568870d59eed0c8669dea2) is deployed to preview. This push records the deployment. No merge or production promotion.
+Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. v11 is awaiting preview verification. No merge or production promotion.
 
 **Start here on every turn.** Edit this file in place with **every push**, including documentation and fixes. Keep the current snapshot short. Use Git history for older notes. Before pushing, replace stale status, priorities, checks and risks, then follow the release procedure below.
 
 ## Where work stopped
 
+- **v11 tracing.** Strong brightness changes can divide two faces sharing one color. Proximity, hue and shade link smaller fragments to large faces. New traces retain shared lighting references and group gradient bounds. Edit group supports tap or checkbox selection, zoom, names, separation, undo and redo. Group changes preserve existing ink selections. Reopen a sample to use the new trace. Saved traces retain their mappings.
+- **Fidelity check.** 94 hand-picked points across five examples. At 10 clusters, same-piece pairs linked rose from 115/121 in v10 to 121/121 automatically. Incorrect cross-piece links dropped from 30/742 to 9/742. All nine were between two touching Cylyndyr copper bands. The sample-only correction separates them, leaving zero incorrect links at those points. This is a development fixture, not a general recognition score. Never select sample labels by uploaded filename.
 - **v10 surfaces.** Set materials by vector layer and strength. All backgrounds links eligible sides when applying an edit. Keep the white badge, ring and ink separate by default. The full-screen layers toggle temporarily hides applied materials. Export offers a clean PDF and print manifest for future provider preflight. No ordering or quotes are connected.
 - **v10 samples and tracing.** Menu → Settings → Sample library loads five owner samples. The ribbon sheet is sliced locally into three designs. Trace shapes in Setup offers 3–16 clusters, grouped connected regions and reversible mask fallback. Show contours inspects paths. Edit both horizontal gradient stops and export a flat traced SVG. PNG/PDF preserve source relief.
 - **v9 finished.** Save beside the design title offers To library (named local version in Saves and Gallery) or To device (editable project JSON). Setup and Export moved into Menu. Settings leaves the artwork visible and separates Workspace, Canvas, Accent and Highlight.
@@ -16,7 +18,7 @@ Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/st
 
 ## Next work, in proposed order
 
-1. **Review trace fidelity** on all five designs against hand-labeled regions. Measure leakage into adjacent ribbon shadows. Improve curved edges, tiny letters, isolation of gradients and link groups across overlaps. Then check a print provider’s bleed, stock and file requirements before wiring a quote flow.
+1. **Extend tracing tests to unseen artwork.** Add hand-drawn boundary masks and measure spill at the actual seams. Improve separation of similar touching ribbons, thin letters and narrow curves. Test whether an uploaded image recovers the Cylyndyr split without annotations. Confirm a print provider’s stock and bleed requirements before adding quotes.
 2. **Verify on a real iPhone in Safari.** Test Files and Photos with HEIC, WebP, JPG, PNG, SVG and PDF. Check swipe versus pinch, double-tap, full screen, rotation, keyboard, the Settings sheet, both Save destinations and JSON reopen. Record device and OS. A 390 px Chromium run covers layout only.
 3. **Improve intake and original fidelity.** Add anonymized fixtures for rotated trim boxes, clipped vectors, embedded fonts, scanned and mixed catalog pages. Preserve source colors and letter outlines. Verify automatic field names, type correction and undo. Compare both floral layers against the source PDF before changing the flat-ink approximation. Keep user-adjustable floral controls.
 4. **Improve touching-color checks.** Cover thin strokes, nested opacity and raster boundaries. Test untouched originals separately from edited colors. Current vector sampling uses a 640 px long edge and excludes raster masks.
@@ -50,7 +52,7 @@ npm run e2e
 
 Both builds must exist before Playwright. Web output is `dist/`. The DIY file is `dist-offline/swatch-studio.html`. Open it directly and check that no external requests occur. Screenshots go to `test-results/`. Run `npm run format` before staging changed TypeScript or CSS.
 
-**Last application checks** — v10 local lint, strict TypeScript, 12 Vitest cases, both builds and 38 Playwright cases passed on desktop and 390 px Chromium. A separate check loaded all five samples offline, verified full opaque pixel coverage of the traced paths, and checked the two-page clean PDF and print manifest on DIY and client files. This measures gaps only. Review object identity manually. The private web build passed save, reload, side switching, PNG export and Atlas tracing. Vercel reported READY and returned HTTP 200 with the expected JS entry. No known failing local checks. Physical Safari, press proofs and provider APIs remain untested. [Application CI 50074088900](https://github.com/eldaje/swatch-studio/actions/runs/50074088900) passed all stages.
+**Last application checks** — v11 local lint, strict TypeScript, 13 Vitest cases, web and offline builds and all 40 Playwright runs passed across desktop and 390 px Chromium. Earlier layout and test-loader failures were fixed before the clean run. DIY and client files exported two-page print PDFs and the job JSON. The DIY smoke test loaded all five samples offline with full opaque trace coverage. Web smoke checks covered Save, reload, both sides, PNG export and Cylyndyr ribbon isolation. No known local failures. Physical iPhone Safari and press proofs are untested. Remote CI pending.
 
 ## Deployments
 
@@ -96,6 +98,7 @@ npx vercel deploy dist --scope acs-c4a9 --yes --meta sourceSha="$(git rev-parse 
 | --- | --- |
 | `src/core/intake.ts`, `src/ui/Setup.tsx` | File picker, PDF.js conversion, trim detection, SVG grouping, raster masks and field review |
 | `src/core/model.ts`, `paint.ts`, `contact.ts` | Versioned Zod validation, approved options, locks, pairs, color names, transfer, opposite-side inks and contrast |
+| `src/ui/Regions.tsx`, `src/core/sampleLabels.ts`, `tests/ribbon-probes.json` | Manual grouping editor, annotated sample anchors and trace test coordinates |
 | `src/core/trace.ts`, `tracePaint.ts`, `src/ui/Samples.tsx`, `Blend.tsx`, `src/samples/` | Local color segmentation, contour walks, grouped regions, approved stops and supplied studies |
 | `src/core/surfaces.ts`, `print.ts`, `src/ui/Textures.tsx` | Mirrored luminance tiles, per-layer strengths and optional provider contract |
 | `src/core/art.ts`, `geometry.ts`, `finishes.ts` | SVG sanitization, shared rendering, placement, material previews, Remix, PNG, PDF and specs |

@@ -1,3 +1,4 @@
+import { Regions } from "./Regions";
 import { Blend } from "./Blend";
 import { neighbors, touching } from "../core/contact";
 import { SideInks } from "./SideInks";
@@ -292,10 +293,13 @@ function Studio() {
       .forEach((n) =>
         n.classList.toggle(
           "active",
-          combo && n.getAttribute("data-id") === f.id,
+          combo &&
+            (f.traced
+              ? group(d, f).some((x) => x.id === n.getAttribute("data-id"))
+              : n.getAttribute("data-id") === f.id),
         ),
       );
-  }, [f, combo, svg]);
+  }, [d, f, combo, svg]);
   function choose(x: Field) {
     show("");
     S(properties(x)[0]);
@@ -765,6 +769,17 @@ function Studio() {
               ) : (
                 <button onClick={() => M("texture")}>Texture Explorer</button>
               )}
+              {owner && f.traced && (
+                <button
+                  disabled={
+                    locked ||
+                    group(d, f).some((x) => !x.traced || x.page !== page)
+                  }
+                  onClick={() => M("regions")}
+                >
+                  Edit group
+                </button>
+              )}
               <button onClick={() => M("remix")}>Remix</button>
             </div>
             <div className="row bottom">
@@ -820,7 +835,14 @@ function Studio() {
                 </button>
               )}
               {f.group && (
-                <button onClick={() => patch({ group: "" })}>
+                <button
+                  disabled={locked}
+                  onClick={() => {
+                    B([...past.slice(-59), { project: d }]);
+                    N([]);
+                    patch({ group: "" });
+                  }}
+                >
                   Ungroup {f.group}
                 </button>
               )}
@@ -1161,7 +1183,19 @@ function Studio() {
             <button className="close" title="Close" onClick={() => M("")}>
               <X />
             </button>
-            {modal === "save" ? (
+            {modal === "regions" ? (
+              <Regions
+                d={d}
+                f={f}
+                apply={(next) => {
+                  B([...past.slice(-59), { project: d }]);
+                  N([]);
+                  set(next);
+                  M("");
+                  S("fill");
+                }}
+              />
+            ) : modal === "save" ? (
               <div className="saveSheet">
                 <h2>Save draft {d.active}</h2>
                 <label>

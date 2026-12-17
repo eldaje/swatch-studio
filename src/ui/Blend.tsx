@@ -30,8 +30,8 @@ export function Blend({
     <details className="blend">
       <summary>Gradient stops</summary>
       <p>
-        Choose the first color with the fill swatches. Each shape blends left to
-        right.
+        Choose the first color with the fill swatches. The blend runs left to
+        right across the selection.
       </p>
       <label>
         End color

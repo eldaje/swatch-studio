@@ -894,3 +894,79 @@ test("raster tracing stays optional and reversible during setup", async ({
   await page.getByText("Restore masks").click();
   await expect(page.locator(".mask").first()).toBeVisible();
 });
+const probeSets: Record<string, number[][][]> = JSON.parse(
+  readFileSync("tests/ribbon-probes.json", "utf8"),
+);
+test("sample groups keep labeled pieces together and allow reversible repairs", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  page.on("dialog", (dialog) => dialog.accept());
+  for (const [name, sets] of Object.entries(probeSets)) {
+    await click("Menu");
+    await click("Settings");
+    await page.getByText("Sample library").click();
+    await click(name);
+    await expect(page.locator("h1")).toHaveText(name);
+    const groups = await page.evaluate((rows) => {
+      const ctx = document.createElement("canvas").getContext("2d")!;
+      const svg = document.querySelector(".art svg")!;
+      const options = Array.from(
+        document.querySelectorAll<HTMLSelectElement>(
+          'select[aria-label="Field"] option',
+        ),
+      );
+      const paths = Array.from(svg.querySelectorAll("path[data-id]"), (n) => ({
+        path: new Path2D(n.getAttribute("d")!),
+        id: n.getAttribute("data-id")!,
+      }));
+      return rows.map((points) =>
+        points.map(([x, y]) => {
+          const hit = paths.find((p) =>
+            ctx.isPointInPath(p.path, x + 0.5, y + 0.5, "evenodd"),
+          )!;
+          const text = options.find(
+            (opt) => opt.value === hit.id,
+          )!.textContent!;
+          return text.match(/Region \d+$/)?.[0] ?? hit.id;
+        }),
+      );
+    }, sets);
+    for (const row of groups) expect(new Set(row).size, name).toBe(1);
+    expect(new Set(groups.map((row) => row[0])).size, name).toBe(groups.length);
+  }
+  await click("Edit group");
+  await click("Only this piece");
+  await page.locator(".groupProof svg").click({
+    position: await page.locator(".groupProof svg").evaluate((n) => ({
+      x: (n.getBoundingClientRect().width * 413) / 800,
+      y: (n.getBoundingClientRect().height * 235) / 800,
+    })),
+  });
+  await page.getByLabel("Group name").fill("Strap");
+  await page.screenshot({
+    path: "test-results/regions-" + info.project.name + ".png",
+  });
+  await click("Apply group");
+  const selected = page.locator('select[aria-label="Field"] option:checked');
+  await expect(selected).toContainText("Strap");
+  await page.getByTitle("Undo").click();
+  await expect(selected).not.toContainText("Strap");
+  await page.getByTitle("Redo").click();
+  await page.reload();
+  await expect(selected).toContainText("Strap");
+  await click("Terracotta Ink");
+  await expect(page.locator(".art pattern")).toHaveCount(2);
+  await page.getByText("Gradient stops").click();
+  await page.getByLabel("End color").selectOption("#1A3628");
+  const spans = await page
+    .locator(".art linearGradient")
+    .evaluateAll((nodes) =>
+      nodes.map((n) => n.getAttribute("x1") + " " + n.getAttribute("x2")),
+    );
+  expect(spans).toHaveLength(2);
+  expect(spans[0]).toEqual(spans[1]);
+  expect(spans[0]).not.toContain("null");
+});
