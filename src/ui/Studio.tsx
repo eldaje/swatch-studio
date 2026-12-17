@@ -1,3 +1,4 @@
+import { Explorer } from "./Explorer";
 import type { Design } from "../core/model";
 import { Menu } from "lucide-react";
 import { Library, sections, type Theme } from "./Library";
@@ -514,6 +515,10 @@ function Studio() {
                 Restore defaults
               </button>
             </div>
+            <div className="row experiments">
+              <button onClick={() => M("texture")}>Texture Explorer</button>
+              <button onClick={() => M("remix")}>Remix</button>
+            </div>
             <div className="row bottom">
               <button onClick={openCompare}>
                 <Columns2 />
@@ -757,7 +762,17 @@ function Studio() {
             <button className="close" title="Close" onClick={() => M("")}>
               <X />
             </button>
-            {sections.includes(modal) || modal === "Menu" ? (
+            {modal === "texture" || modal === "remix" ? (
+              <Explorer
+                d={d}
+                page={page}
+                texture={modal === "texture"}
+                choose={(values) => {
+                  change(values);
+                  M("");
+                }}
+              />
+            ) : sections.includes(modal) || modal === "Menu" ? (
               <Library
                 d={d}
                 section={modal}

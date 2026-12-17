@@ -822,3 +822,43 @@ nav .on,
     padding: 2px;
   }
 }
+.experiments {
+  padding: 10px 12px 0;
+}
+.experiments button {
+  flex: 1;
+  color: #5034aa;
+  background: #f5f2ff;
+}
+.explore {
+  margin-bottom: 12px;
+}
+.explore button[aria-pressed="true"] {
+  border-color: #6041ce;
+  box-shadow: inset 0 0 0 1px #6041ce;
+}
+.explore .proofs {
+  display: flex;
+  justify-content: center;
+}
+.explore .proofs > div {
+  min-width: 0;
+}
+.explore svg {
+  max-width: 135px;
+}
+@media (max-width: 540px) {
+  .explore .proofs {
+    display: grid;
+  }
+  .explore svg {
+    max-width: 94px;
+  }
+}
+.tiles .finishChip {
+  width: 100%;
+  height: 42px;
+  max-width: 100%;
+  border-radius: 6px;
+  border: 1px solid #0001;
+}

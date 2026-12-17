@@ -1,3 +1,4 @@
+import { finishNames } from "../core/model";
 import { useState } from "react";
 import {
   card,
@@ -271,6 +272,27 @@ export function Setup({
             <i style={{ background: f.fill ?? f.stroke }} /> {f.name} ·{" "}
             {f.ignore ? "Ignored" : f.role} · {f.page + 1}
           </summary>
+          {f.role === "background" && f.fill && !f.box && (
+            <fieldset>
+              <legend>Approved finishes</legend>
+              {finishNames.map((name) => (
+                <label key={name}>
+                  <input
+                    type="checkbox"
+                    checked={f.finishes.includes(name)}
+                    onChange={() =>
+                      update(f, {
+                        finishes: f.finishes.includes(name)
+                          ? f.finishes.filter((x) => x !== name)
+                          : [...f.finishes, name],
+                      })
+                    }
+                  />
+                  {name}
+                </label>
+              ))}
+            </fieldset>
+          )}
           <input
             aria-label="Field name"
             value={f.name}

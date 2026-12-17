@@ -81,3 +81,9 @@ Choose Front to reveal Signature and Fine script below the side buttons, includi
 - Templates opens the Lofty card, Northline letterhead, sign, social post, flyer, product label, café menu or thank-you card. New templates inherit the current palette and installed font list. Choose Setup to review fields.
 - Settings changes the workspace, canvas and accent colors using the approved palette. The theme stays out of the design and exports.
 - Import colors accepts a file or pasted CSV with Color Name and Hex Code columns. Headers and leading hash signs are optional. Use double quotes around names containing commas. Invalid rows block the whole import. Repeated hex values within a batch use the last supplied name. Existing colors are skipped. Client builds hide template switching and palette imports.
+
+## Texture Explorer and Remix
+
+Texture Explorer previews Plain, Linen, Pinstripe and Dotted on the current page's vector background. These are fixed SVG finishes, with coverage calculated from the original shape. Use Setup to restrict finishes for each background. All four are available on existing vector projects by default. Raster masks are excluded. Contrast estimates use the underlying solid color.
+
+Remix previews up to four approved pairs per batch. Each option shows the pages together. Choose a preview to apply it or close the window to discard the previews. Remix keeps existing finishes, artwork, font, opacity, locks and object selections. The Lofty subtitle takes dark ink on its white badge. Groups that would split across incompatible colors stay unchanged. Use Try a copy first to preserve a separate working draft.

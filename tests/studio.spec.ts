@@ -397,3 +397,43 @@ test("fullscreen tray, history, CSV, theme and saved gallery across projects", a
   await expect(page.locator("h1")).toHaveText("Lofty Piercing");
   await expect(page.locator(".choice code")).toHaveText("#744B43");
 });
+test("finish and remix previews are reversible and portable", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const bg = page.locator(".art [data-id=back] rect");
+  await click("Texture Explorer");
+  await expect(page.locator(".explore button")).toHaveCount(4);
+  await expect(bg).toHaveAttribute("fill", "#ffffff");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Linen", exact: true })
+    .click();
+  await page.reload();
+  await expect(bg).toHaveAttribute("fill", "url(#finish-back)");
+  await click("Remix");
+  await page.screenshot({
+    path: "test-results/remix-" + info.project.name + ".png",
+  });
+  await click("Forest Green / Warm Cream");
+  await expect(page.locator(".art pattern rect")).toHaveAttribute(
+    "fill",
+    "#1A3628",
+  );
+  await click("Texture Explorer");
+  await page.screenshot({
+    path: "test-results/texture-" + info.project.name + ".png",
+  });
+  await click("Dotted");
+  await click("Export");
+  const wait = page.waitForEvent("download");
+  await click("Back PNG");
+  await (await wait).saveAs("test-results/dots-" + info.project.name + ".png");
+  await page.getByTitle("Close").click();
+  await page.getByTitle("Undo").click();
+  await expect(page.locator(".art pattern path")).toHaveCount(2);
+  await click("Restore defaults");
+  await expect(bg).toHaveAttribute("fill", "#ffffff");
+});
