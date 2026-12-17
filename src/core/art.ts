@@ -1,0 +1,234 @@
+import purify from "dompurify";
+import { colors, props, type Design, type Values } from "./model";
+export const ns = "http://www.w3.org/2000/svg";
+const png = /^data:image\/(png|jpeg);base64,[\w+/=]+$/;
+export function clean(source: string) {
+  const doc = new DOMParser().parseFromString(source, "image/svg+xml");
+  const root = doc.documentElement;
+  if (root.localName !== "svg") throw Error("Invalid SVG");
+  for (const el of [root, ...root.querySelectorAll("*")]) {
+    for (const k of [
+      "fill",
+      "stroke",
+      "stroke-width",
+      "font-family",
+      "font-size",
+      "opacity",
+      "fill-rule",
+    ]) {
+      const style = (el as SVGElement).style?.getPropertyValue(k);
+      if (style) el.setAttribute(k, style);
+    }
+    for (const a of [...el.attributes]) {
+      if (
+        a.localName === "href" &&
+        png.test(a.value.replace(/\s/g, "")) &&
+        el.localName === "image"
+      ) {
+        el.setAttribute("href", a.value.replace(/\s/g, ""));
+        if (a.name !== "href") el.removeAttribute(a.name);
+      } else if (
+        a.localName === "href" ||
+        a.name === "style" ||
+        /url\s*\(|\\/i.test(a.value)
+      )
+        el.removeAttribute(a.name);
+    }
+  }
+  const safe = purify.sanitize(root.outerHTML, {
+    ALLOWED_TAGS: [
+      "svg",
+      "g",
+      "path",
+      "rect",
+      "ellipse",
+      "circle",
+      "polygon",
+      "polyline",
+      "line",
+      "text",
+      "tspan",
+      "image",
+      "title",
+    ],
+    FORBID_ATTR: ["style", "class", "id", "name"],
+    ADD_ATTR: ["data-id"],
+  });
+  const svg = new DOMParser().parseFromString(safe, "image/svg+xml")
+    .documentElement as unknown as SVGSVGElement;
+  if (svg.localName !== "svg") throw Error("Unsupported SVG");
+  if (!svg.hasAttribute("viewBox"))
+    svg.setAttribute(
+      "viewBox",
+      "0 0 " +
+        (parseFloat(svg.getAttribute("width") || "") || 600) +
+        " " +
+        (parseFloat(svg.getAttribute("height") || "") || 600),
+    );
+  const dims = svg.getAttribute("viewBox")!.trim().split(/[ ,]+/).map(Number);
+  if (
+    dims.length !== 4 ||
+    !dims.every(Number.isFinite) ||
+    dims[2] <= 0 ||
+    dims[3] <= 0
+  )
+    throw Error("Invalid page size");
+  svg.setAttribute("viewBox", dims.join(" "));
+  svg.setAttribute("xmlns", ns);
+  svg.removeAttribute("width");
+  svg.removeAttribute("height");
+  return svg;
+}
+export function prepare(d: Design) {
+  const pages = d.pages.map(clean);
+  for (const f of d.fields) {
+    const nodes = [
+      ...pages[f.page].querySelectorAll('[data-id="' + f.id + '"]'),
+    ];
+    if (!nodes.length || (f.font && nodes.some((n) => n.localName !== "text")))
+      throw Error("Invalid artwork mapping");
+  }
+  return { ...d, pages: pages.map((p) => p.outerHTML) };
+}
+export function render(d: Design, page: number, values: Values = d.values) {
+  const root = new DOMParser().parseFromString(
+    d.pages[page],
+    "image/svg+xml",
+  ).documentElement;
+  for (const f of d.fields.filter((f) => f.page === page && !f.ignore)) {
+    const row = values[f.id] ?? {};
+    const nodes = [...root.querySelectorAll('[data-id="' + f.id + '"]')];
+    for (const el of nodes) {
+      if (el.localName === "image" && f.box && row.fill) {
+        const filter = document.createElementNS(ns, "filter");
+        filter.id = "tint" + f.id;
+        filter.innerHTML =
+          '<feFlood flood-color="' +
+          row.fill +
+          '"/><feComposite in2="SourceAlpha" operator="in"/>';
+        root.prepend(filter);
+        el.setAttribute("filter", "url(#" + filter.id + ")");
+      }
+      if (row.object === "Hide") el.setAttribute("display", "none");
+      if (row.opacity) el.setAttribute("opacity", row.opacity);
+      if (row.font && el.localName === "text")
+        el.setAttribute("font-family", row.font);
+      for (const p of ["fill", "stroke"] as const)
+        if (row[p]) {
+          for (const child of [el, ...el.querySelectorAll("*")])
+            if (
+              child.getAttribute(p)?.toUpperCase() === f[p]?.toUpperCase() &&
+              f[p]
+            )
+              child.setAttribute(p, row[p]);
+          if (el.localName === "g" && !el.querySelector("[" + p + "]"))
+            el.setAttribute(p, row[p]);
+        }
+    }
+    const variant = f.variants.find((v) => v.name === row.object);
+    if (variant && nodes.length) {
+      const holder = document.createElement("div");
+      holder.style.cssText = "position:fixed;visibility:hidden;width:600px";
+      document.body.append(holder);
+      const svg = holder.appendChild(
+        document.importNode(root, true),
+      ) as unknown as SVGSVGElement;
+      const inverse = svg.getScreenCTM()!.inverse();
+      const rects = [...svg.querySelectorAll('[data-id="' + f.id + '"]')].map(
+        (n) => n.getBoundingClientRect(),
+      );
+      const a = new DOMPoint(
+        Math.min(...rects.map((r) => r.left)),
+        Math.min(...rects.map((r) => r.top)),
+      ).matrixTransform(inverse);
+      const b = new DOMPoint(
+        Math.max(...rects.map((r) => r.right)),
+        Math.max(...rects.map((r) => r.bottom)),
+      ).matrixTransform(inverse);
+      holder.remove();
+      nodes.forEach((n) => n.setAttribute("display", "none"));
+      const img = document.createElementNS(ns, "image");
+      for (const [k, v] of Object.entries({
+        x: a.x,
+        y: a.y,
+        width: b.x - a.x,
+        height: b.y - a.y,
+        href: variant.url,
+        "data-id": f.id,
+        opacity: row.opacity ?? 1,
+      }))
+        img.setAttribute(k, String(v));
+      root.append(img);
+    }
+  }
+  return root.outerHTML;
+}
+export function download(name: string, data: string) {
+  const link = document.createElement("a");
+  link.download = name;
+  link.href = data.startsWith("data:")
+    ? data
+    : URL.createObjectURL(new Blob([data], { type: "application/json" }));
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+}
+// Use the original aspect ratio even when the stock is nonstandard.
+const longEdge: Record<Design["type"], number> = {
+  "Business card": 1050,
+  Letterhead: 3300,
+  Flyer: 3300,
+  Sign: 4096,
+  "Social post": 1080,
+  "Label/packaging": 1800,
+  Menu: 3600,
+  Other: 0,
+};
+export async function exportPNG(
+  svg: string,
+  page: number,
+  type: Design["type"],
+) {
+  const img = new Image();
+  const root = new DOMParser().parseFromString(
+    svg,
+    "image/svg+xml",
+  ).documentElement;
+  const [, , w, h] = root.getAttribute("viewBox")!.split(/[ ,]+/).map(Number);
+  const canvas = document.createElement("canvas"),
+    scale = (longEdge[type] || Math.min(4096, Math.max(w, h))) / Math.max(w, h);
+  canvas.width = Math.round(w * scale);
+  canvas.height = Math.round(h * scale);
+  root.setAttribute("width", String(canvas.width));
+  root.setAttribute("height", String(canvas.height));
+  img.src =
+    "data:image/svg+xml;charset=utf-8," + encodeURIComponent(root.outerHTML);
+  await img.decode();
+  canvas.getContext("2d")!.drawImage(img, 0, 0);
+  download("page-" + (page + 1) + ".png", canvas.toDataURL());
+}
+export function spec(d: Design) {
+  return d.fields
+    .filter((f) => !f.ignore)
+    .flatMap((f) =>
+      props.flatMap((property) => {
+        const value =
+          d.values[f.id]?.[property] ??
+          (property === "opacity"
+            ? "1"
+            : property === "object"
+              ? "Show"
+              : f[property]);
+        return value
+          ? [
+              {
+                page: f.page + 1,
+                field: f.name,
+                property,
+                option: colors(d).find((c) => c.hex === value)?.name ?? value,
+                value,
+              },
+            ]
+          : [];
+      }),
+    );
+}
