@@ -1,0 +1,115 @@
+# Swatch Studio — builder handoff
+
+**Updated 2026-12-17 · America/Denver · v9 in preview · v5 on the shared test site**
+
+Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. Latest application commit is [c9184228](https://github.com/eldaje/swatch-studio/commit/c9184228d4eeb03343761d9518976de9dfb3ec6b). The latest push adds this handoff only. No merge or production promotion.
+
+**Start here on every turn.** Edit this file in place with **every push**, including documentation and fixes. Keep the current snapshot short. Use Git history for older notes. Before pushing, replace stale status, priorities, checks and risks, then follow the release procedure below.
+
+## Where work stopped
+
+- **v9 finished.** Save beside the design title offers To library (named local version in Saves and Gallery) or To device (editable project JSON). Setup and Export moved into Menu. Settings leaves the artwork visible and separates Workspace, Canvas, Accent and Highlight.
+- **Object and color controls finished.** Double-tap or use Object controls. Move centers horizontally or vertically against the page or another field. Scale matches width or height proportionally within 20–300%, excluding stroke thickness. Used on front/back shows exact active inks, edited first, in the panel and full-screen tray. Duplicate hex values share a button. Locked and unapproved choices stay disabled.
+- **Partially done.** The supplied two-sided PDF maps to nine fields. General PDF and catalog detection, floral fidelity, edge contrast and physical iPhone verification still need work. No unfinished local code is needed to run the public branch.
+
+## Next work, in proposed order
+
+1. **Verify on a real iPhone in Safari.** Test Files and Photos with HEIC, WebP, JPG, PNG, SVG and PDF. Check swipe versus pinch, double-tap, full screen, rotation, keyboard, the Settings sheet, both Save destinations and JSON reopen. Record device and OS. A 390 px Chromium run covers layout only.
+2. **Improve intake and original fidelity.** Add anonymized fixtures for rotated trim boxes, clipped vectors, embedded fonts, scanned and mixed catalog pages. Preserve source colors and letter outlines. Verify automatic field names, type correction and undo. Compare both floral layers against the source PDF before changing the flat-ink approximation. Keep user-adjustable floral controls.
+3. **Improve touching-color checks.** Cover thin strokes, nested opacity and raster boundaries. Test untouched originals separately from edited colors. Current vector sampling uses a 640 px long edge and excludes raster masks.
+4. **Expand templates.** Add poster, gift card, price list, catalog page and invitation. Exercise each via normal intake. Existing choices include the card, letterhead, sign, social post, flyer, label, menu and thank-you card.
+5. **Add image-derived taste presets**, submitted for owner approval before use. Then integrate the taste quiz through the same palette interface.
+6. **Explore custom logo typography** beyond the two approved wordmarks. Keep font licensing and live-text eligibility explicit.
+7. **Plan basic/premium entitlements and paid add-ons.** These have no implementation yet. Agree on commercial scope and the storage/account boundary before introducing services.
+
+## Run and verify
+
+Use Node 24 and npm from the repository root. For a fresh checkout, use the review branch. Once merged, use the current integration branch instead.
+
+```sh
+git clone --branch feature/studio https://github.com/eldaje/swatch-studio.git
+cd swatch-studio
+npm ci
+npx playwright install chromium
+npm run dev
+```
+
+Stop the development server or use a second terminal in the same directory. On Linux CI use `npx playwright install --with-deps chromium`. Use `CHROME=/absolute/path/to/chromium npm run e2e` for a compatible existing executable.
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run build:offline
+npm run e2e
+```
+
+Both builds must exist before Playwright. Web output is `dist/`. The DIY file is `dist-offline/swatch-studio.html`. Open it directly and check that no external requests occur. Screenshots go to `test-results/`. Run `npm run format` before staging changed TypeScript or CSS.
+
+**Last application checks** — [v9 CI run 50001006487](https://github.com/eldaje/swatch-studio/actions/runs/50001006487) passed lint, strict TypeScript, unit tests, both builds and Playwright. Local results were 10/10 Vitest and 32/32 Playwright across 1440 × 960 and 390 × 844 Chromium. Web, offline and client smoke checks saved and reopened a version and preserved the same #744B43 on both sides. No known failing automated tests. Physical iPhone Safari, full print fidelity and broad third-party catalog coverage remain unverified. This documentation push inherits those application results.
+
+## Deployments
+
+The test project is `acs-c4a9/swatch-studio-test`. **[Shared test URL](https://swatch-studio-test.vercel.app) still serves v5.** Use the v9 preview for the latest review. Protected links require Vercel access. Share temporary links privately and never commit access parameters.
+
+These were static uploads. The table matches served JS filenames to archived builds. Git SHAs identify the corresponding public code revision, not an exact Git checkout of the private artwork. The public repo substitutes sample contact lines. Dates are Mountain time.
+
+| Date | Version and environment | Public code | Verified JS entry | Changes |
+| --- | --- | --- | --- | --- |
+| 2026-12-17 | [v9 preview](https://swatch-studio-test-3nrt8a7r0-acs-c4a9.vercel.app) | [c9184228](https://github.com/eldaje/swatch-studio/commit/c9184228d4eeb03343761d9518976de9dfb3ec6b) | `index-spkNLeB-.js` | Save, theme preview, alignment, opposite-side inks |
+| 2026-12-16 | [v8 preview](https://swatch-studio-test-kkupz31m0-acs-c4a9.vercel.app) | [fbfc7ae3](https://github.com/eldaje/swatch-studio/commit/fbfc7ae3fbfac8c9c685bec85c8d090ce11c7600) | `index-CGE6eb4q.js` | Uploads, object tools, pairing, PDF export |
+| 2026-12-16 | [v5 active test deployment](https://swatch-studio-test-nzlcfulp5-acs-c4a9.vercel.app) | [bbaab07d](https://github.com/eldaje/swatch-studio/commit/bbaab07d4eb09d56c66b23252aba582a54ed1bea) | `index-DvGt1Zop.js` | Tray, gallery, history, CSV, settings |
+| 2026-12-16 | [v4 superseded](https://swatch-studio-test-nan3jt7e4-acs-c4a9.vercel.app) | [c71004b0](https://github.com/eldaje/swatch-studio/commit/c71004b021427c036cc8fd59edd43df9dd9ff3f0) | `index-Cq56U2KR.js` | Pinch, pan and full screen |
+| 2026-12-16 | [Initial build, superseded](https://swatch-studio-test-p16xnlslb-acs-c4a9.vercel.app) | Unverified. Predates the first public CI commit. | `index-96MV1zSf.js` | Initial studio |
+
+### Every push and deployment
+
+1. Check the branch and working tree. Edit this file alongside the change. Record checks passed, failed and skipped. Stage intended files explicitly. Check the full outgoing range, including staged changes.
+2. Commit and push. A push alone is not a deployment. Never rewrite shared history to add labels retrospectively.
+3. For an authorized preview, deploy the tested static output from a clean checkout with an authenticated Vercel CLI. These commands link the output directory to the existing project. Confirm the account and project before continuing. Do not use `--prod` for a preview.
+
+```sh
+git status --short --branch
+git add HANDOFF.md
+git diff --cached --check
+git diff --cached --name-only origin/feature/studio -- | grep -Fx HANDOFF.md
+git commit -m "docs: refresh builder handoff"  # use a descriptive subject for code changes
+git push origin HEAD:feature/studio
+
+# Only when a preview is requested, after the full checks above
+git rev-parse HEAD
+npx vercel link dist --project swatch-studio-test --scope acs-c4a9 --yes
+npx vercel deploy dist --scope acs-c4a9 --yes --meta sourceSha="$(git rev-parse HEAD)"
+```
+
+4. Verify READY, open the preview, compare the JS entry against `dist/index.html`, and smoke-test Save, side switching and export. Record its **source SHA**, clean URL, environment, date, artwork variant and checks in this file. The recording commit necessarily follows the deployed source. For a failed deploy, record the failure and keep the last good URL.
+5. **Tag each successful deployment in the commit subject** using `[deploy YYYY-MM-DD preview vN] item, item, item`. Use the actual Mountain date, environment, version and delivered items. Example only, `[deploy 2026-12-17 preview v9] save destinations, alignment, opposite-side inks`. Commit the updated handoff with that subject and push. This is a message convention, not a Git tag or a new deployment. Read the log with `git log --oneline --grep='^\[deploy '`. Do not create a second handoff file.
+
+## Code map
+
+| Path | Responsibility |
+| --- | --- |
+| `src/core/intake.ts`, `src/ui/Setup.tsx` | File picker, PDF.js conversion, trim detection, SVG grouping, raster masks and field review |
+| `src/core/model.ts`, `paint.ts`, `contact.ts` | Versioned Zod validation, approved options, locks, pairs, color names, transfer, opposite-side inks and contrast |
+| `src/core/art.ts`, `geometry.ts`, `finishes.ts` | SVG sanitization, shared rendering, placement, material previews, Remix, PNG, PDF and specs |
+| `src/ui/Studio.tsx`, `Objects.tsx`, `Zoom.tsx`, `SideInks.tsx` | Quick Swap, Build a Combo, drafts, undo, save, gestures, alignment and color reuse |
+| `src/ui/Library.tsx`, `Templates.tsx`, `Explorer.tsx`, `src/style.css` | Menu, theme, gallery, template choices, previews and responsive styling |
+| `src/core/storage.ts`, `uploads.ts`, `library.ts` | localStorage, IndexedDB originals, history hashes, CSV and project archives |
+| `src/configs/`, `public/samples/`, `src/materials/` | Card mapping, fine script, palettes, blank starter, client config, sample SVGs and nine local textures |
+| `tests/core.test.ts`, `tests/studio.spec.ts`, `playwright.config.ts`, `.github/workflows/` | Fixtures, acceptance tests, browser sizes and CI |
+
+## Decisions and fragile boundaries
+
+- **Original card.** Preserve nine IDs, stacking and source paints. Front is 144 × 252 pt. Back is 252 × 144 pt. The source PDF has printer marks. The known-file mapping uses a SHA-256 fingerprint and reconstructs the uploaded contact outlines locally. Never replace those with demo text on import.
+- **Front defaults.** `front` #3D4C00, `flora` #191D00, `ring` #A59D00 with #1E2300 outer stroke, white center and no inner border, `mark` #3D4C00 with #1E2300 outline, `line` #A59D00. Fine script changes the default subtitle to #3D4C00. Keep both wordmarks paired with their subtitles.
+- **Back defaults.** `back` #FFFFFF, `flowers` #C8B7B1 at 42%, `name` #A59D00 with #3D4C00 outline, `contacts` #3D4C00. Quick Swap starts on the name fill. Florals retain independent ink, line weight and opacity so the owner can adjust relief without changing the base design.
+- **Approval rules.** Keep all palette groups, names and exact hex values. Preserve the hex fixture. No free picker. Shuffle is gated to paint with at least two choices and only reorders swatches. It must never pick colors. Remix previews require an explicit selection. Honor locks, groups and allowlists. Restrict font swaps to live text. Only detected, unlocked foreground objects may move. Keep backgrounds and masks fixed.
+- **Compatibility.** Keep project JSON version 1 readable, including older saves and drafts. Migrate and test before changing schema, storage keys or export contracts. PNG and raster PDF must use the same renderer as the preview without editor overlays. Keep the JSON spec separate from the editable project. Preserve SVG sanitization and offline operation with zero external requests.
+- **Privacy.** General builds use an empty `src/configs/client.json`. For client builds use a disposable copy, insert a validated exported project there, build, and review every bundled sample. Never push private client artwork, uploads, credentials or share tokens. No analytics, server uploads, accounts, domain changes, merges or production promotions without explicit direction.
+
+## Known rough edges
+
+- Browser storage is local to each origin and build. Preview URLs do not share saves. Use **Save → To device**, then **Menu → Setup → Open design** in the owner app. Large files can exceed quota. File URLs and private browsing can limit persistence.
+- General detection is heuristic. Complex clipping, gradients and fonts can change. Raster detection uses coarse color masks without OCR. PDF output contains rendered images, not editable paths.
+- Original contrast readings are informational. Edge checks and material previews are estimates. Opposite-side hex values refer to underlying inks before opacity or texture blending. Scaling follows geometry, so different outline widths may extend beyond matched bounds.
