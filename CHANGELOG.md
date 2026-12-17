@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.0.0 — Unreleased
+- Added full-screen swatches, project history, saves, gallery, workspace settings, CSV import and six additional templates.
 
 - Added text outline targets, undoable full-draft restore and persistent A/B comparison alongside named saves.
 

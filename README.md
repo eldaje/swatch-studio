@@ -23,7 +23,7 @@ Run both builds and `npx playwright install chromium` before browser tests. On L
 - Hosted site. Use Vercel's Vite settings with build command `npm run build` and output folder `dist`. All samples are public in the output. Review artwork rights before distribution.
 - DIY download. Give buyers only the offline HTML and applicable license notices. Open it directly in a modern browser with JavaScript enabled. The demo card opens first. Use Setup to load an SVG, a multi-page PDF, PNG, JPG or previously exported project. A file previewer may not run JavaScript.
 - Client. In the owner interface, review artwork, approve fields and lists, pin the desired target and export Project JSON. Replace src/configs/client.json with the exported project, then run either build. The client interface hides Setup. Restore the file to an empty JSON object for the general edition. Build separately per client. The sample assets remain bundled. Never commit confidential designs.
-- Each mode and client config uses one browser storage slot. Export Project JSON before switching designs, moving devices or renaming offline files. Local storage may fail under file URLs, private browsing or large projects. The storage adapter is in src/core/storage.ts. Project files include artwork and saved combos.
+- Each mode and client config has separate browser storage. Export Project JSON before switching designs, moving devices or renaming offline files. Local storage may fail under file URLs, private browsing or large projects. The storage adapter is in src/core/storage.ts. Project files include artwork and saved combos.
 
 ## Using the studio
 
@@ -72,3 +72,12 @@ Restore defaults clears all property overrides across all pages of the active dr
 On the Lofty front, choose Signature (the original) or Fine script. This swaps the wordmark and matching PIERCING line together. Fine script uses paths traced from the supplied PNG and a straight subtitle. Explicit color overrides carry across styles. Restore defaults returns to Signature.
 
 Choose Front to reveal Signature and Fine script below the side buttons, including in full screen. Pinch the artwork with two fingers or use the plus and minus controls for 100% to 800% magnification. Drag while magnified and tap Fit to reset the view. At Fit, a horizontal swipe still cycles approved options in Quick Swap. Full screen uses an in-page fallback when native fullscreen is unavailable. Zoom and pan only affect the preview.
+
+## Studio menu
+
+- In full screen, scroll the compact tray beneath the preview. The field and property selectors use the same approvals, locks and filters as the editor.
+- History stores the last 100 artwork changes per project. Its eight-character identifier is derived from the design, field IDs, original colors and sorted overrides, including object choices. It is a display label, not a unique database key. Tap an entry to restore the snapshot into the active draft.
+- Saves lists named combos. Gallery shows current drafts and saved versions across projects on the device. Changing designs archives the previous project using its title and source pages. Export project JSON to back up that design and its history. Storage is browser-local and limited by available quota.
+- Templates opens the Lofty card, Northline letterhead, sign, social post, flyer, product label, café menu or thank-you card. New templates inherit the current palette and installed font list. Choose Setup to review fields.
+- Settings changes the workspace, canvas and accent colors using the approved palette. The theme stays out of the design and exports.
+- Import colors accepts a file or pasted CSV with Color Name and Hex Code columns. Headers and leading hash signs are optional. Use double quotes around names containing commas. Invalid rows block the whole import. Repeated hex values within a batch use the last supplied name. Existing colors are skipped. Client builds hide template switching and palette imports.

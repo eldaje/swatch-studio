@@ -338,3 +338,62 @@ test("pinch, pan and full screen preserve card and export", async ({
   const data = readFileSync((await (await pending).path())!);
   expect([data.readUInt32BE(16), data.readUInt32BE(20)]).toEqual([1050, 600]);
 });
+test("fullscreen tray, history, CSV, theme and saved gallery across projects", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  async function menu(s: string) {
+    await click("Menu");
+    await click(s);
+  }
+  await click("Full screen");
+  await page
+    .locator(".tray")
+    .getByRole("button", { name: "Terracotta Ink", exact: true })
+    .click();
+  await expect(page.locator(".tray code")).toHaveText("#744B43");
+  await page.screenshot({
+    path: "test-results/tray-" + info.project.name + ".png",
+  });
+  await click("Exit full screen");
+  await menu("History");
+  await expect(page.locator(".logEntry code").first()).toHaveText(
+    /^#[0-9A-F]{8}$/,
+  );
+  await click("Close");
+  await menu("Import colors");
+  await page.getByLabel("CSV file").setInputFiles({
+    name: "batch.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("Color Name,Hex Code\nLake,#14335A\nMist,DEDFF4"),
+  });
+  await click("Import CSV");
+  await expect(page.getByRole("dialog").getByRole("status")).toContainText(
+    "2 colors",
+  );
+  await click("Close");
+  await menu("Settings");
+  await page.getByRole("dialog").getByRole("button", { name: "Lake" }).click();
+  await click("Close");
+  await expect(page.locator(".stage")).toHaveCSS(
+    "background-color",
+    "rgb(20, 51, 90)",
+  );
+  await menu("Saves");
+  page.once("dialog", (dlg) => dlg.accept("Lake proof"));
+  await click("Save current version");
+  await menu("Templates");
+  await expect(page.locator(".tiles button")).toHaveCount(8);
+  await page.locator(".tiles button").filter({ hasText: "CEDAR" }).click();
+  await page.reload();
+  await expect(page.locator("h1")).toHaveText("CEDAR");
+  await menu("Gallery");
+  await page.screenshot({
+    path: "test-results/gallery-" + info.project.name + ".png",
+  });
+  await page.locator(".tiles button").filter({ hasText: "Lake proof" }).click();
+  await expect(page.locator("h1")).toHaveText("Lofty Piercing");
+  await expect(page.locator(".choice code")).toHaveText("#744B43");
+});
