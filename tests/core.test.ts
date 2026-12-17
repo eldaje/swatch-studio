@@ -129,3 +129,21 @@ it("matches side roles, inverts original ink and respects approvals", () => {
     }),
   ).toThrow();
 });
+import { sideInks } from "../src/core/paint";
+it("prioritizes edited inks, groups matching hex values and skips hidden objects", () => {
+  const d = card();
+  d.values = {
+    name: { fill: "#744B43" },
+    contacts: { fill: "#744B43" },
+    flowers: { object: "Hide" },
+    ring: { inner: "#111A2C" },
+  };
+  const back = sideInks(d, 1);
+  expect(back[0]).toEqual({
+    hex: "#744B43",
+    name: "Terracotta Ink",
+    fields: "Name, Contact lines",
+  });
+  expect(back.some((x) => x.hex === "#C8B7B1")).toBe(false);
+  expect(sideInks(d, 0).some((x) => x.hex === "#111A2C")).toBe(true);
+});

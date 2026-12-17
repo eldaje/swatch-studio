@@ -92,3 +92,48 @@ export function transfer(d: Design, page: number, invert = false) {
   }
   return values;
 }
+
+// Read the active draft each time either side changes. Keep exact ink values
+// even when two palette entries have the same display name.
+export function sideInks(d: Design, page: number) {
+  const inks = new Map<string, Set<string>>();
+  function add(value: string | undefined, label: string) {
+    if (!value) return;
+    const hex = value.toUpperCase();
+    const fields = inks.get(hex) ?? new Set<string>();
+    fields.add(label);
+    inks.set(hex, fields);
+  }
+  const changed = new Set<string>();
+  for (const f of d.fields) {
+    const row = d.values[f.id];
+    if (
+      f.page !== page ||
+      f.ignore ||
+      row?.object === "Hide" ||
+      Number(row?.opacity) === 0 ||
+      f.variants.some((v) => v.name === row?.object)
+    )
+      continue;
+    for (const v of [row?.fill, row?.stroke, row?.inner, row?.center])
+      if (v) changed.add(v.toUpperCase());
+    add(row?.fill ?? originalPaint(f, "fill", d.values), f.name);
+    if (!(
+      f.id === "mark" &&
+      d.values.mark?.wordmark === "Fine script" &&
+      !row?.stroke
+    ))
+      add(row?.stroke ?? f.stroke, f.name + " outline");
+    if (f.id === "ring") {
+      add(row?.center ?? "#FFFFFF", "Badge center");
+      add(row?.inner, "Inner border");
+    }
+  }
+  return [...inks]
+    .sort(([a], [b]) => Number(changed.has(b)) - Number(changed.has(a)))
+    .map(([hex, names]) => ({
+      hex,
+      fields: [...names].join(", "),
+      name: paintName(d, hex),
+    }));
+}
