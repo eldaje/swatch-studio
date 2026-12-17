@@ -1,4 +1,7 @@
-import { useState } from "react";
+import notices from "../core/notices.txt?raw";
+import { recent, forget, reopen } from "../core/uploads";
+import { colorName, paintName } from "../core/paint";
+import { useState, useEffect } from "react";
 import { colors, type Design, type Values } from "../core/model";
 import { projectID, projects } from "../core/storage";
 import { versionTitle, readCSV } from "../core/library";
@@ -19,6 +22,7 @@ export const sections = [
   "Templates",
   "Settings",
   "Import colors",
+  "My Uploads",
 ];
 export type Theme = Partial<Record<"Workspace" | "Canvas" | "Accent", string>>;
 export function Library({
@@ -48,7 +52,14 @@ export function Library({
     [note, N] = useState(""),
     [part, P] = useState<keyof Theme>("Canvas");
   const [collection] = useState(() => projects(d));
-  const palette = colors(d);
+  const [uploads, refresh] = useState<Awaited<ReturnType<typeof recent>>>([]);
+  useEffect(() => {
+    if (section === "My Uploads")
+      recent()
+        .then(refresh)
+        .catch(() => N("Device storage unavailable"));
+  }, [section]);
+  const palette = [...new Map(colors(d).map((c) => [c.hex, c])).values()];
   const entries = collection.flatMap((x) =>
     [
       ...(section === "Gallery"
@@ -89,8 +100,9 @@ export function Library({
               PanelsTopLeft,
               Settings,
               FileSpreadsheet,
+              Folder,
             ][i];
-            return !owner && [3, 5].includes(i) ? null : (
+            return !owner && [3, 5, 6].includes(i) ? null : (
               <button key={s} onClick={() => navigate(s)}>
                 <Icon />
                 {s}
@@ -98,6 +110,35 @@ export function Library({
             );
           })}
         </div>
+      )}
+      {section === "My Uploads" && owner && (
+        <>
+          <p>
+            Original imports on this device. Edited versions are in Gallery.
+          </p>
+          <button onClick={() => navigate("setup")}>Open design</button>
+          {!uploads.length && (
+            <p>{note || "Your confirmed uploads will appear here."}</p>
+          )}
+          {uploads.map((u) => (
+            <div className="row upload" key={u.id}>
+              <button onClick={() => open(reopen(u))}>
+                {u.title} · {u.design.type} · {u.design.pages.length} pages
+              </button>
+              <button
+                aria-label={"Remove " + u.title}
+                onClick={async () => {
+                  if (confirm("Remove this upload from this device?")) {
+                    await forget(u.id);
+                    refresh(await recent());
+                  }
+                }}
+              >
+                Remove
+              </button>
+            </div>
+          ))}
+        </>
       )}
       {section === "History" && (
         <>
@@ -184,14 +225,17 @@ export function Library({
             ))}
           </div>
           <h3>
-            {part} · {theme[part] ?? "Default"}
+            {part} ·{" "}
+            {theme[part]
+              ? paintName(d, theme[part]!) + " " + theme[part]
+              : "Default"}
           </h3>
           <div className="colors siteColors">
             {palette.map(({ name, hex }, i) => (
               <button
                 key={i}
-                aria-label={name}
-                title={name + " " + hex}
+                aria-label={colorName(hex, name)}
+                title={colorName(hex, name) + " " + hex}
                 style={{ background: hex }}
                 className={theme[part] === hex ? "chosen" : ""}
                 onClick={() => style({ ...theme, [part]: hex })}
@@ -199,6 +243,10 @@ export function Library({
             ))}
           </div>
           <button onClick={() => style({})}>Reset workspace</button>
+          <details>
+            <summary>Component licenses</summary>
+            <pre style={{ whiteSpace: "pre-wrap" }}>{notices}</pre>
+          </details>
         </>
       )}
       {section === "Import colors" && owner && (

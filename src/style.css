@@ -873,3 +873,192 @@ nav .on,
 .tiles .finishChip {
   height: 59px;
 }
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+.brand strong {
+  white-space: nowrap;
+}
+.brand h1 {
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.3px;
+  margin: 0;
+  color: #626073;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-left: 1px solid var(--line);
+  padding-left: 18px;
+}
+.tabs,
+.tray select {
+  text-transform: none;
+}
+.tabs button {
+  text-transform: none;
+  flex: 1;
+  background: #f2f1f6;
+  border-radius: 8px;
+}
+.tabs button::first-letter {
+  text-transform: uppercase;
+}
+.tabs {
+  gap: 4px;
+  border: 0;
+}
+.tabs .tab,
+nav .on,
+.weights [aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink, white);
+  border-color: transparent;
+}
+.note {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #514d68;
+  background: #f4f3fa;
+  padding: 9px 14px;
+  border-radius: 8px;
+}
+.weights,
+.transfer,
+.upload,
+.presets,
+.editObject {
+  margin-block: 10px;
+}
+.weights button,
+.transfer button {
+  padding-inline: 7px;
+  flex: 1;
+}
+.presets {
+  max-height: 245px;
+  overflow: auto;
+}
+.presets .row {
+  margin-block: 6px;
+  flex-wrap: nowrap;
+}
+.presets button:first-child {
+  flex: 1;
+  justify-content: flex-start;
+}
+.presets i {
+  width: 14px;
+  height: 18px;
+  flex: none;
+  border-radius: 4px;
+}
+.editObject {
+  width: 100%;
+}
+.guides {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  touch-action: none;
+  cursor: move;
+  z-index: 3;
+}
+.objectPanel {
+  padding: 9px;
+  background: white;
+  border-radius: 14px;
+  color: #262436;
+  font-size: 12px;
+  align-self: center;
+  max-width: 100%;
+  z-index: 4;
+}
+.objectPanel .row {
+  justify-content: center;
+  margin-bottom: 4px;
+  gap: 6px;
+}
+.objectPanel button {
+  padding: 7px;
+}
+.wheel {
+  appearance: none;
+  height: 44px;
+  flex: 1;
+  min-width: 90px;
+  background:
+    repeating-linear-gradient(90deg, #bbb8cb 0 1px, transparent 1px 6px)
+      center/100% 15px no-repeat,
+    #f2f1f6;
+  touch-action: none;
+}
+.wheel::-webkit-slider-thumb {
+  appearance: none;
+  width: 5px;
+  height: 32px;
+  background: var(--accent);
+  border-radius: 4px;
+}
+@media (max-width: 850px), (pointer: coarse) {
+  .brand {
+    display: block;
+  }
+  .brand h1 {
+    font-size: 13px;
+    padding: 0;
+    border: 0;
+    margin-top: 3px;
+  }
+  button,
+  .btn,
+  select,
+  .tools button,
+  .colors button,
+  .library button,
+  .trayScroll button,
+  .zoomTools button,
+  .stage .markChoice button,
+  .stage:has(.tray) .zoomTools button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .tray select {
+    min-width: 0;
+    font-size: 14px;
+  }
+  .colors {
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+    gap: 7px;
+    max-height: 165px;
+  }
+  .tabs button {
+    font-size: 12px;
+    padding: 6px 2px;
+  }
+  .tools {
+    max-height: 112px;
+    overflow: auto;
+  }
+  .stage:has(.objectPanel) .viewport {
+    min-height: 190px;
+  }
+  .bottom button {
+    padding: 6px;
+  }
+  .bottom {
+    gap: 4px;
+  }
+  header {
+    height: 66px;
+  }
+}
+.trayName {
+  display: block;
+  font-size: 12px;
+  color: #514d68;
+  padding: 5px 4px 0;
+}

@@ -1,9 +1,13 @@
+import { neighbors, touching } from "../core/contact";
+import { Objects } from "./Objects";
+import { paintName, reversePair, transfer } from "../core/paint";
+import { exportPDF } from "../core/art";
 import { Explorer } from "./Explorer";
 import type { Design } from "../core/model";
 import { Menu } from "lucide-react";
 import { Library, sections, type Theme } from "./Library";
 import { themeKey, archive, projectID } from "../core/storage";
-import { record, versionTitle } from "../core/library";
+import { record } from "../core/library";
 import { contrast } from "../core/model";
 import { Zoom } from "./Zoom";
 import { useState, useMemo, useEffect, useRef } from "react";
@@ -38,7 +42,6 @@ import {
   apply,
   props,
   swap,
-  colors,
   pairs,
   ratio,
   type Prop,
@@ -61,7 +64,9 @@ const properties = (f: Field) =>
       p === "object" ||
       (p === "inner" || p === "center" ? f.id === "ring" : f[p]),
   );
+type Action = { project: Design } | { values: Values };
 function Studio() {
+  const [near, contact] = useState<Field[]>([]);
   const [d, set] = useState(start),
     [combo, C] = useState(false),
     [modal, M] = useState(""),
@@ -69,8 +74,11 @@ function Studio() {
     [hide, H] = useState(false),
     [fav, F] = useState(false),
     [pair, A] = useState(0),
-    [past, B] = useState<Values[]>([]),
-    [future, N] = useState<Values[]>([]),
+    [ghost, preview] = useState<Values>(),
+    [mode, show] = useState(""),
+    [notice, say] = useState(""),
+    [past, B] = useState<Action[]>([]),
+    [future, N] = useState<Action[]>([]),
     [stored, T] = useState(true),
     [selected, Q] = useState<number[]>([]),
     [includeCurrent, showCurrent] = useState(true),
@@ -106,13 +114,18 @@ function Studio() {
     }
   }, [theme]);
   function openProject(x: Design) {
-    if (projectID(d) !== projectID(x) && !archive(d)) {
-      alert("Storage full. Export your project before switching.");
+    if (
+      projectID(d) !== projectID(x) &&
+      !archive(d) &&
+      !confirm("Storage is full. Continue without archiving this draft?")
+    )
       return;
-    }
     set(x);
     S("fill");
-    B([]);
+    B([{ project: d }]);
+    say("");
+    arrange([]);
+    show("");
     N([]);
     Q([]);
     A(0);
@@ -121,7 +134,10 @@ function Studio() {
     M("");
   }
   function save() {
-    const name = prompt("Name this combo", versionTitle(d, d.values));
+    const name = prompt(
+      "Save version",
+      d.title + " · " + new Date().toLocaleDateString(),
+    );
     if (name?.trim()) {
       set({
         ...d,
@@ -134,7 +150,8 @@ function Studio() {
     page = f.page,
     fields = d.fields.filter((x) => !x.ignore && x.page === page);
   const p = properties(f).includes(prop) ? prop : properties(f)[0];
-  const paint = ["fill", "stroke", "inner", "center"].includes(p);
+  const paint =
+    p === "fill" || p === "stroke" || p === "inner" || p === "center";
   const badge = f.id === "ring";
   const label = (key: Prop) =>
     badge
@@ -159,14 +176,13 @@ function Studio() {
   const current =
     d.values[f.id]?.[p] ??
     (p === "opacity"
-      ? "1"
+      ? String(f.baseOpacity ?? 1)
       : p === "object"
         ? "Show"
         : p === "font"
           ? f.font
           : (originalPaint(f, p, d.values) ?? d.values.ring?.fill ?? f.fill))!;
-  const palette = colors(d),
-    library = pairs(d),
+  const library = pairs(d),
     pairing = library[pair] ?? library[0];
   const choices = options(d, f, p).filter((v) =>
     group(d, f).every((x) => {
@@ -174,22 +190,66 @@ function Studio() {
       return !list.length || list.includes(v);
     }),
   );
-  const list = [...new Set(choices)].filter(
+  const filtered = [...new Set(choices)].filter(
     (v) =>
       !paint ||
       ((!hide || ratio(d, f, v, p) >= 3) && (!fav || d.favorites.includes(v))),
   );
+  const [order, arrange] = useState<string[]>([]);
+  const list = order.length
+    ? [
+        ...order.filter((v) => filtered.includes(v)),
+        ...filtered.filter((v) => !order.includes(v)),
+      ]
+    : filtered;
   const index = list.indexOf(current),
     liked = d.favorites.includes(current);
-  const title = (v: string) =>
-    palette.find((c) => c.hex === v)?.name ?? (paint ? "Original" : v);
+  const title = (v: string) => (paint ? paintName(d, v) : v);
+  function changedInk(field: Field) {
+    const bg = fields.find((x) => x.role === "background");
+    return [
+      field,
+      ...(["mark", "line"].includes(field.id)
+        ? fields.filter((x) => x.id === "ring")
+        : bg
+          ? [bg]
+          : []),
+    ].some((x) => {
+      const row = d.values[x.id];
+      return (
+        row &&
+        ((row.fill && row.fill !== originalPaint(x, "fill", d.values)) ||
+          (row.center && row.center !== "#FFFFFF") ||
+          (row.opacity && Number(row.opacity) !== (x.baseOpacity ?? 1)))
+      );
+    });
+  }
+  const original =
+    paint && current === originalPaint(f, p, d.values) && !changedInk(f);
+  const taps = useRef({ id: "", time: 0 });
   const art = useRef<HTMLDivElement>(null);
   const [, , width, height] = (
     d.pages[page].match(/viewBox="([^"]+)"/)?.[1] ?? "0 0 1 1"
   )
     .split(/[ ,]+/)
     .map(Number);
-  const svg = useMemo(() => render(d, page), [d, page]);
+  const svg = useMemo(() => render(d, page, ghost), [d, page, ghost]);
+  useEffect(() => {
+    let live = true;
+    contact([]);
+    if (!paint || ghost || f.box) return;
+    const timer = setTimeout(() => {
+      neighbors(svg, d, f)
+        .then((list) => {
+          if (live) contact(list);
+        })
+        .catch(() => {});
+    }, 180);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [svg, d, f, paint, ghost]);
   useEffect(() => {
     T(localStore.write(d));
   }, [d]);
@@ -204,16 +264,18 @@ function Studio() {
       );
   }, [f, combo, svg]);
   function choose(x: Field) {
+    show("");
     S(properties(x)[0]);
     set({ ...d, target: x.id });
   }
   function change(values: Values) {
-    B([...past.slice(-59), d.values]);
+    if (JSON.stringify(values) === JSON.stringify(d.values)) return;
+    B([...past.slice(-59), { values: d.values }]);
     N([]);
     set(record(d, values));
   }
   function cycle(delta: number) {
-    if (list.length)
+    if (!locked && list.length)
       change(
         swap(
           d,
@@ -233,7 +295,12 @@ function Studio() {
     function key(e: KeyboardEvent) {
       if (
         !modal &&
-        !(e.target instanceof HTMLSelectElement) &&
+        !mode &&
+        !(
+          e.target instanceof HTMLSelectElement ||
+          e.target instanceof HTMLInputElement ||
+          e.target instanceof HTMLTextAreaElement
+        ) &&
         ["ArrowLeft", "ArrowRight"].includes(e.key)
       )
         cycle(e.key === "ArrowLeft" ? -1 : 1);
@@ -251,23 +318,24 @@ function Studio() {
     });
   }
   function shuffle() {
-    let values = d.values;
-    const seen = new Set<string>();
-    for (const x of d.fields)
-      if (!x.ignore && !seen.has(x.group || x.id)) {
-        seen.add(x.group || x.id);
-        for (const k of properties(x)) {
-          const opts = options(d, x, k);
-          if (opts.length && (k !== "object" || x.variants.length))
-            values = swap(
-              { ...d, values },
-              x,
-              k,
-              opts[Math.floor(Math.random() * opts.length)],
-            );
-        }
-      }
-    change(values);
+    const result = [...list];
+    for (let i = result.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+    arrange(result);
+    say("Swatches reordered. Your design is unchanged.");
+  }
+  function copy(invert = false) {
+    const next = transfer(d, page, invert);
+    say(
+      JSON.stringify(next) === JSON.stringify(d.values)
+        ? "No compatible, unlocked colors to change."
+        : invert
+          ? "Swapped background and text colors on this side."
+          : "Copied matching approved colors to " + side(1 - page) + ".",
+    );
+    change(next);
   }
   const side = (i: number) =>
     d.type === "Business card" && i < 2
@@ -314,9 +382,12 @@ function Studio() {
         <button aria-label="Menu" onClick={() => M("Menu")}>
           <Menu />
         </button>
-        <strong>
-          <SwatchBook /> Swatch Studio
-        </strong>
+        <div className="brand">
+          <strong>
+            <SwatchBook /> Swatch Studio
+          </strong>
+          <h1>{d.title}</h1>
+        </div>
         <span className="spacer" />
         <small className="status">
           {stored ? "●  Saved locally" : "Storage full · export JSON"}
@@ -342,7 +413,6 @@ function Studio() {
               {d.type} / {d.pages.length}{" "}
               {d.type === "Business card" ? "sides" : "pages"}
             </small>
-            <h1>{d.title}</h1>
           </div>
           <nav>
             <button className={!combo ? "on" : ""} onClick={() => C(false)}>
@@ -381,8 +451,18 @@ function Studio() {
                   title="Undo"
                   disabled={!past.length}
                   onClick={() => {
-                    N([...future, d.values]);
-                    set({ ...d, values: past.at(-1)! });
+                    const last = past.at(-1)!;
+                    N([
+                      ...future,
+                      "project" in last ? { project: d } : { values: d.values },
+                    ]);
+                    show("");
+                    Q([]);
+                    set(
+                      "project" in last
+                        ? last.project
+                        : { ...d, values: last.values },
+                    );
                     B(past.slice(0, -1));
                   }}
                 >
@@ -392,8 +472,18 @@ function Studio() {
                   title="Redo"
                   disabled={!future.length}
                   onClick={() => {
-                    B([...past, d.values]);
-                    set({ ...d, values: future.at(-1)! });
+                    const last = future.at(-1)!;
+                    B([
+                      ...past,
+                      "project" in last ? { project: d } : { values: d.values },
+                    ]);
+                    show("");
+                    Q([]);
+                    set(
+                      "project" in last
+                        ? last.project
+                        : { ...d, values: last.values },
+                    );
                     N(future.slice(0, -1));
                   }}
                 >
@@ -445,6 +535,30 @@ function Studio() {
                 </div>
               )}
               <Zoom
+                editor={
+                  mode && (
+                    <Objects
+                      previewValues={preview}
+                      key={f.id}
+                      art={art}
+                      mode={mode}
+                      show={show}
+                      f={f}
+                      d={d}
+                      locked={locked}
+                      lock={() => patch({ lock: !locked })}
+                      color={() => {
+                        S(f.fill ? "fill" : "stroke");
+                        show("");
+                        if (!document.querySelector(".tray"))
+                          document
+                            .querySelector("aside")
+                            ?.scrollIntoView({ block: "start" });
+                      }}
+                      change={change}
+                    />
+                  )
+                }
                 tray={
                   <div className="tray">
                     <div className="row">
@@ -472,8 +586,13 @@ function Studio() {
                           </option>
                         ))}
                       </select>
-                      <code>{hiddenEdge ? "None" : current}</code>
+                      <code title={title(current)}>
+                        {hiddenEdge ? "None" : current}
+                      </code>
                     </div>
+                    {paint && !hiddenEdge && (
+                      <span className="trayName">{title(current)}</span>
+                    )}
                     <div className="trayScroll">
                       {p === "inner" && (
                         <button disabled={locked} onClick={removeEdge}>
@@ -499,7 +618,7 @@ function Studio() {
                 }
                 resetKey={page + "-" + width + "-" + height}
                 onSwipe={(delta) => {
-                  if (!combo) cycle(delta);
+                  if (!mode) cycle(delta);
                 }}
               >
                 <div
@@ -507,6 +626,22 @@ function Studio() {
                   style={{ "--ratio": width / height } as React.CSSProperties}
                   className={"art " + (combo ? "interactive" : "")}
                   onClick={(e) => {
+                    const node = e.target as Element;
+                    const hit =
+                      node.closest("[data-id]")?.getAttribute("data-id") ??
+                      (node.hasAttribute("data-badge") ? "ring" : "");
+                    const item = fields.find((x) => x.id === hit);
+                    const twice =
+                      item &&
+                      hit === taps.current.id &&
+                      performance.now() - taps.current.time < 400;
+                    taps.current = { id: hit, time: performance.now() };
+                    if (twice) {
+                      choose(item);
+                      show("Options");
+                      taps.current.time = 0;
+                      return;
+                    }
                     if (!combo) return;
                     const part = (e.target as Element).getAttribute(
                       "data-badge",
@@ -568,7 +703,11 @@ function Studio() {
               </button>
               {combo ? (
                 <>
-                  <button onClick={shuffle}>
+                  <button
+                    disabled={!paint || list.length < 2}
+                    title="Reorder swatches only"
+                    onClick={shuffle}
+                  >
                     <Shuffle />
                     Shuffle
                   </button>
@@ -593,6 +732,11 @@ function Studio() {
                 </button>
               )}
             </div>
+            {notice && (
+              <p className="note" role="status">
+                {notice}
+              </p>
+            )}
           </article>
           <aside>
             <div className="row">
@@ -674,6 +818,35 @@ function Studio() {
                 Remove inner border
               </button>
             )}
+            {f.role === "ornament" && !f.box && (
+              <div className="row weights">
+                <span>Line weight</span>
+                {[0, 0.15, 0.35, 0.7, 1].map((n) => (
+                  <button
+                    key={n}
+                    disabled={locked}
+                    aria-pressed={(d.values[f.id]?.weight ?? 0) === n}
+                    onClick={() =>
+                      change({
+                        ...d.values,
+                        [f.id]: { ...d.values[f.id], weight: n },
+                      })
+                    }
+                  >
+                    {n || "Original"}
+                  </button>
+                ))}
+              </div>
+            )}
+            <button
+              className="editObject"
+              onClick={() => {
+                show("Options");
+                art.current?.scrollIntoView({ block: "center" });
+              }}
+            >
+              Object controls
+            </button>
             {combo && pairing && (
               <div className="pair row">
                 <i style={{ background: pairing.dark.hex }} />
@@ -696,13 +869,59 @@ function Studio() {
                 </button>
               </div>
             )}
+            {combo && (
+              <>
+                <div className="row transfer">
+                  <button onClick={() => copy(true)}>Invert colors</button>
+                  {d.pages.length === 2 && (
+                    <button onClick={() => copy()}>
+                      Copy {side(page)} → {side(1 - page)}
+                    </button>
+                  )}
+                </div>
+                {!!library.length && (
+                  <details className="presets">
+                    <summary>Pairing presets · {library.length}</summary>
+                    {library.map((entry, i) => (
+                      <div className="row" key={i}>
+                        <button
+                          onClick={() => {
+                            A(i);
+                            change(apply(d, entry));
+                          }}
+                        >
+                          <i style={{ background: entry.dark.hex }} />
+                          <i
+                            style={{
+                              background: (entry.light ?? entry.accent)?.hex,
+                            }}
+                          />
+                          {entry.name}
+                        </button>
+                        <button
+                          aria-label={"Invert " + entry.name}
+                          onClick={() => {
+                            A(i);
+                            change(apply(d, reversePair(entry)));
+                          }}
+                        >
+                          Invert
+                        </button>
+                      </div>
+                    ))}
+                  </details>
+                )}
+              </>
+            )}
             {paint ? (
               <>
                 <div className="choice row">
                   <b style={{ background: current }} />
                   <div>
                     <h3>{hiddenEdge ? "No inner border" : title(current)}</h3>
-                    <code>{hiddenEdge ? "None" : current}</code>
+                    <code title={title(current)}>
+                      {hiddenEdge ? "None" : current}
+                    </code>
                   </div>
                   <span className="spacer" />
                   <button
@@ -721,10 +940,18 @@ function Studio() {
                 </div>
                 <div className="row">
                   <span
-                    className={ratio(d, f, current, p) < 3 ? "warn" : "ratio"}
+                    className={
+                      !original && ratio(d, f, current, p) < 3
+                        ? "warn"
+                        : "ratio"
+                    }
                   >
                     {ratio(d, f, current, p).toFixed(2)}:1{" "}
-                    {ratio(d, f, current, p) < 3 ? "· Too faint" : "contrast"}
+                    {original
+                      ? "· Original contrast"
+                      : ratio(d, f, current, p) < 3
+                        ? "· Too faint"
+                        : "contrast"}
                   </span>
                   <span className="spacer" />
                   <label>
@@ -804,10 +1031,28 @@ function Studio() {
                 <ChevronRight />
               </button>
             </div>
-            {!f.font && (
+            {near.map((g) => {
+              const r = touching(d, f, g);
+              const edited = [f, g].some((x) => {
+                const row = d.values[x.id];
+                return (
+                  row?.pose ||
+                  row?.weight ||
+                  (row?.fill && row.fill !== x.fill) ||
+                  (row?.stroke && row.stroke !== x.stroke)
+                );
+              });
+              return r < 3 ? (
+                <p key={g.id} className={edited ? "warn" : "note"}>
+                  {edited ? "Low contrast" : "Original contrast"} · {f.name}{" "}
+                  touches {g.name} · {r.toFixed(2)}:1
+                </p>
+              ) : null;
+            })}
+            {!f.font && (f.role === "lettering" || f.id === "mark") && (
               <p>
-                Outlined and raster text can change color only. Font is
-                unavailable.
+                Font changes require live text. This lettering uses outlines or
+                pixels.
               </p>
             )}
             {combo &&
@@ -816,12 +1061,23 @@ function Studio() {
                   (x) =>
                     x.role === "lettering" &&
                     x.fill &&
-                    ratio(d, x, d.values[x.id]?.fill ?? x.fill) <
-                      (x.large ? 3 : 4.5),
+                    ratio(
+                      d,
+                      x,
+                      d.values[x.id]?.fill ??
+                        originalPaint(x, "fill", d.values)!,
+                    ) < (x.large ? 3 : 4.5),
                 )
                 .map((x) => (
-                  <p className="warn" key={x.id}>
-                    {x.name} falls below {x.large ? 3 : 4.5}:1
+                  <p className={changedInk(x) ? "warn" : "note"} key={x.id}>
+                    {x.name} ·{" "}
+                    {ratio(
+                      d,
+                      x,
+                      d.values[x.id]?.fill ??
+                        originalPaint(x, "fill", d.values)!,
+                    ).toFixed(2)}
+                    :1 · Suggested {x.large ? 3 : 4.5}:1
                   </p>
                 ))}
           </aside>
@@ -870,6 +1126,7 @@ function Studio() {
                       {side(i)} PNG
                     </button>
                   ))}
+                  <button onClick={() => exportPDF(d)}>All pages PDF</button>
                   <button
                     onClick={() =>
                       download("spec.json", JSON.stringify(spec(d), null, 2))

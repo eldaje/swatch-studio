@@ -15,11 +15,13 @@ const midpoint = (a: Point, b: Point) => ({
 });
 export function Zoom({
   children,
+  editor,
   tray,
   onSwipe,
   resetKey,
 }: {
   children: ReactNode;
+  editor: ReactNode;
   tray: ReactNode;
   onSwipe: (delta: number) => void;
   resetKey: string;
@@ -107,7 +109,8 @@ export function Zoom({
       moved.current = true;
     }
     map.set(e.pointerId, point(e));
-    (e.target as Element).setPointerCapture(e.pointerId);
+    if (e.pointerType === "mouse")
+      (e.target as Element).setPointerCapture(e.pointerId);
   }
   function move(e: PointerEvent) {
     const map = pointers.current,
@@ -140,7 +143,7 @@ export function Zoom({
     ) {
       const end = point(e),
         dx = end.x - start.current.x;
-      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(end.y - start.current.y))
+      if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(end.y - start.current.y))
         onSwipe(dx < 0 ? 1 : -1);
     }
     start.current = null;
@@ -175,6 +178,7 @@ export function Zoom({
           {children}
         </div>
       </div>
+      {editor}
       {full && tray}
       <div className="zoomTools" data-full={full}>
         <button

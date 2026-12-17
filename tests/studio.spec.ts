@@ -58,7 +58,7 @@ test("letterhead stays staged until confirmation", async ({ page }) => {
     .first()
     .setInputFiles("public/samples/letterhead.svg");
   await expect(page.getByText(/Suggested type · Letterhead/)).toBeVisible();
-  await expect(page.locator("h1")).toHaveText("Lofty Piercing");
+  await expect(page.locator("h1")).toHaveText("Studio card");
   await page.getByText("Confirm Letterhead & fields").click();
   await page
     .getByLabel("Field", { exact: true })
@@ -130,7 +130,7 @@ test("file mode, project round trip, PNG pixels and PDF conversion", async ({
       buffer: readFileSync(project),
     });
   await expect(page.locator("input[aria-label=Title]")).toHaveValue(
-    "Lofty Piercing",
+    "Studio card",
   );
   await page.getByText("Confirm Business card & fields").click();
   await expect(page.locator(".art [data-id=back] rect")).toHaveAttribute(
@@ -394,7 +394,7 @@ test("fullscreen tray, history, CSV, theme and saved gallery across projects", a
     path: "test-results/gallery-" + info.project.name + ".png",
   });
   await page.locator(".tiles button").filter({ hasText: "Lake proof" }).click();
-  await expect(page.locator("h1")).toHaveText("Lofty Piercing");
+  await expect(page.locator("h1")).toHaveText("Studio card");
   await expect(page.locator(".choice code")).toHaveText("#744B43");
 });
 test("finish and remix previews are reversible and portable", async ({
@@ -476,4 +476,160 @@ test("badge edges and center are independent", async ({ page }, info) => {
     "fill",
     "#ffffff",
   );
+});
+import { PDFDocument } from "pdf-lib";
+test("trim, type correction, undo, My Uploads and two-sided PDF", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Export");
+  const wait = page.waitForEvent("download");
+  await click("All pages PDF");
+  const doc = await PDFDocument.load(readFileSync(await (await wait).path()));
+  expect(doc.getPages().map((p) => p.getSize())).toEqual([
+    { width: 144, height: 252 },
+    { width: 252, height: 144 },
+  ]);
+  const fixture = await PDFDocument.create();
+  const front = fixture.addPage([210, 318]);
+  front.setTrimBox(33, 33, 144, 252);
+  front.drawRectangle({ x: 60, y: 65, width: 50, height: 50 });
+  await click("Close");
+  await click("Setup");
+  await page
+    .locator("input[type=file]")
+    .first()
+    .setInputFiles({
+      name: "trim.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from(await fixture.save()),
+    });
+  await expect(page.getByText(/Suggested type · Business card/)).toBeVisible();
+  const type = page.getByLabel("Design type");
+  await type.selectOption("Flyer");
+  await click("Undo type change");
+  await click("Confirm Business card & fields");
+  await expect(page.locator("h1")).toHaveText("trim.pdf");
+  await click("Setup");
+  await type.selectOption("Flyer");
+  await click("Confirm Flyer & fields");
+  await click("Undo");
+  await expect(
+    page.getByRole("button", { name: "Front", exact: true }),
+  ).toBeVisible();
+  await click("Menu");
+  await click("My Uploads");
+  await expect(
+    page.getByRole("button", { name: /trim.pdf · Business card/ }),
+  ).toBeVisible();
+});
+test("swipe and shuffle, floral tools and isolated object transform", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const field = page.getByLabel("Field", { exact: true });
+  const art = page.locator(".art svg");
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setTouchEmulationEnabled", {
+    enabled: true,
+    maxTouchPoints: 5,
+  });
+  const b = (await art.boundingBox())!;
+  for (const [type, dx] of [
+    ["touchStart", 50],
+    ["touchMove", -50],
+    ["touchEnd", 0],
+  ] as const)
+    await cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: dx
+        ? [{ x: b.x + b.width / 2 + dx, y: b.y + b.height / 2 }]
+        : [],
+    });
+  await expect(page.locator(".choice code")).not.toHaveText("#A59D00");
+  await click("Build a Combo");
+  const original = await art.innerHTML();
+  await click("Shuffle");
+  expect(await art.innerHTML()).toEqual(original);
+  await field.selectOption("flowers");
+  await click("0.35");
+  await expect(art.locator("[data-id=flowers] path").first()).toHaveAttribute(
+    "stroke-width",
+    "0.35",
+  );
+  await expect(page.getByText(/Font changes require live text/)).toHaveCount(0);
+  const glyph = art.locator("[data-id=name] path").first();
+  await glyph.dispatchEvent("click");
+  await art.locator("[data-id=name] path").first().dispatchEvent("click");
+  await click("Move");
+  const guides = page.locator(".guides");
+  await guides.scrollIntoViewIfNeeded();
+  const r = (await guides.boundingBox())!;
+  const x = r.x + r.width / 2,
+    y = r.y + r.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 20, y - 10, { steps: 4 });
+  await page.mouse.up();
+  await expect(art.locator("[data-id=name]")).toHaveAttribute(
+    "transform",
+    /matrix/,
+  );
+  await expect(art.locator("[data-id=contacts]")).not.toHaveAttribute(
+    "transform",
+    /matrix/,
+  );
+  await page.getByLabel("Rotation wheel").press("ArrowRight");
+  await page.screenshot({
+    path: "test-results/object-" + info.project.name + ".png",
+  });
+  await click("Done");
+  await click("Undo");
+  await click("Undo");
+  await expect(art.locator("[data-id=name]")).not.toHaveAttribute(
+    "transform",
+    /matrix/,
+  );
+});
+test("touching vector objects report changed contrast and catalog pages get fields", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Setup");
+  await page
+    .locator("input[type=file]")
+    .first()
+    .setInputFiles({
+      name: "sides.svg",
+      mimeType: "image/svg+xml",
+      buffer: Buffer.from(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="50" height="100" fill="#aaaaaa"/><rect x="50" width="50" height="100" fill="#111a2c"/></svg>',
+      ),
+    });
+  await click("Confirm Social post & fields");
+  await click("Deep Navy");
+  await expect(page.getByText(/Low contrast · .*touches/)).toBeVisible();
+  await click("Setup");
+  const pdf = await PDFDocument.create();
+  for (let i = 0; i < 3; i++)
+    pdf
+      .addPage([300, 400])
+      .drawRectangle({ x: 5, y: 7, width: 50, height: 25 });
+  await page
+    .locator("input[type=file]")
+    .first()
+    .setInputFiles({
+      name: "catalog.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from(await pdf.save()),
+    });
+  await click("Confirm Catalog & fields");
+  await click("Page 3");
+  await expect(page.locator(".art [data-id]").first()).toBeVisible();
 });
