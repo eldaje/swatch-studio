@@ -1,0 +1,480 @@
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import {
+  MapPin,
+  Type,
+  Pencil,
+  MoveUpRight,
+  Circle,
+  Highlighter,
+  Eraser,
+  Undo2,
+  Redo2,
+  Eye,
+  EyeOff,
+  Trash2,
+} from "lucide-react";
+import type { Design } from "../core/model";
+import { saveSnapshot } from "../core/uploads";
+import { render } from "../core/art";
+import { emptyLayer, inks, notes, type Mark, type Layer } from "../core/marks";
+import { paper, annotatedPNG, markShape } from "../core/markup";
+import "./markup.css";
+const tools = {
+  Pin: MapPin,
+  Text: Type,
+  Draw: Pencil,
+  Arrow: MoveUpRight,
+  Circle,
+  Highlight: Highlighter,
+  Erase: Eraser,
+};
+type Tool = keyof typeof tools;
+type Event = PointerEvent<SVGSVGElement>;
+function position(e: Event) {
+  const b = e.currentTarget.getBoundingClientRect(),
+    unit = (n: number) => Math.min(1, Math.max(0, n));
+  return {
+    x: unit((e.clientX - b.left) / b.width),
+    y: unit((e.clientY - b.top) / b.height),
+  };
+}
+export function Markup({
+  d,
+  page,
+  update,
+}: {
+  d: Design;
+  page: number;
+  update: (x: Design) => void;
+}) {
+  const [zoom, magnify] = useState(1),
+    [pan, move] = useState(false);
+  const layer = d.markup ?? emptyLayer,
+    { items, visible, captions } = layer;
+  const here = items.filter((m) => m.page === page);
+  const [tool, pick] = useState<Tool>("Pin"),
+    [ink, color] = useState<Mark["ink"]>(inks[0]),
+    [size, width] = useState(8);
+  const [selected, select] = useState(""),
+    [past, back] = useState<Mark[][]>([]),
+    [future, next] = useState<Mark[][]>([]);
+  const [draft, preview] = useState<Mark>(),
+    active = useRef<Mark | undefined>(undefined);
+  const [status, say] = useState(""),
+    [copy, manual] = useState(""),
+    [output, show] = useState(false);
+  const [busy, wait] = useState(false);
+  const current = here.find((m) => m.id === selected);
+  const art = useMemo(
+    () => render(d, page),
+    [d.pages, d.values, d.fields, page],
+  );
+  const { W, H } = paper(art);
+  const lines = notes(items, page).join("\n");
+  function change(patch: Partial<Layer>) {
+    update({ ...d, markup: { ...layer, ...patch } });
+    say("");
+    manual("");
+  }
+  function checkpoint() {
+    back([...past.slice(-59), items]);
+    next([]);
+  }
+  function commit(list: Mark[]) {
+    checkpoint();
+    change({ items: list, visible: true });
+  }
+  function edit(patch: Partial<Mark>) {
+    change({
+      items: items.map((m) => (m === current ? { ...m, ...patch } : m)),
+    });
+  }
+  function history(redo: boolean) {
+    const source = redo ? future : past;
+    if (!source.length) return;
+    if (redo) {
+      back([...past, items]);
+      next(future.slice(0, -1));
+    } else {
+      next([...future, items]);
+      back(past.slice(0, -1));
+    }
+    select("");
+    change({ items: source.at(-1), visible: true });
+  }
+  function start(e: Event) {
+    if (pan || !visible || !e.isPrimary || e.button !== 0) return;
+    const id = (e.target as Element)
+      .closest("[data-mark]")
+      ?.getAttribute("data-mark");
+    const hit = here.find((m) => m.id === id);
+    select("");
+    if (tool === "Erase") {
+      if (hit) commit(items.filter((m) => m !== hit));
+      return;
+    }
+    if (hit && (tool === "Pin" || tool === "Text")) {
+      select(hit.id);
+      return;
+    }
+    if (items.length >= 2000) {
+      say("Project annotation limit reached.");
+      return;
+    }
+    const m: Mark = {
+      kind: tool,
+      page,
+      ink,
+      size,
+      points: [position(e)],
+      id: crypto.randomUUID(),
+      note: tool === "Text" ? "Text" : "",
+    };
+    if (tool === "Pin" || tool === "Text") {
+      if (tool === "Pin") {
+        m.number = 1 + Math.max(0, ...here.map((x) => x.number ?? 0));
+        if (m.number > 99999) {
+          say("Pin limit reached.");
+          return;
+        }
+      }
+      commit([...items, m]);
+      select(m.id);
+      return;
+    }
+    e.currentTarget.setPointerCapture(e.pointerId);
+    active.current = m;
+    preview(m);
+  }
+  function drag(e: Event, end = false) {
+    const m = active.current;
+    if (!m || !e.isPrimary) return;
+    const p = position(e);
+    const points =
+      m.kind === "Draw" ? [...m.points.slice(0, 19999), p] : [m.points[0], p];
+    const updated = { ...m, points };
+    if (end) {
+      commit([...items, updated]);
+      active.current = undefined;
+      preview(undefined);
+    } else {
+      active.current = updated;
+      preview(updated);
+    }
+  }
+  async function save() {
+    wait(true);
+    try {
+      await saveSnapshot(d, "Markup", page);
+      say("Saved to library · Menu → Saves");
+    } catch {
+      say("Could not save. Export the project JSON to keep your work.");
+    } finally {
+      wait(false);
+    }
+  }
+  if (output)
+    return (
+      <Output d={d} page={page} pins={!!lines} close={() => show(false)} />
+    );
+  return (
+    <div className="markEditor">
+      <div className="markRow">
+        <h2>Markup</h2>
+        <button
+          title={visible ? "Hide layer" : "Show layer"}
+          onClick={() => change({ visible: !visible })}
+        >
+          {visible ? <Eye /> : <EyeOff />}
+        </button>
+        <button
+          title="Undo markup"
+          disabled={!past.length}
+          onClick={() => history(false)}
+        >
+          <Undo2 />
+        </button>
+        <button
+          title="Redo markup"
+          disabled={!future.length}
+          onClick={() => history(true)}
+        >
+          <Redo2 />
+        </button>
+        <button
+          title="Clear page"
+          disabled={!here.length}
+          onClick={() => {
+            commit(items.filter((m) => m.page !== page));
+            select("");
+          }}
+        >
+          <Trash2 />
+        </button>
+      </div>
+      <div className="markRow nibs">
+        {Object.entries(tools).map(([name, Icon]) => (
+          <button
+            aria-pressed={!pan && tool === name}
+            key={name}
+            onClick={() => {
+              move(false);
+              pick(name as Tool);
+              select("");
+              if (!visible) change({ visible: true });
+            }}
+          >
+            <Icon />
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className="markRow inks">
+        {inks.map((c, i) => (
+          <button
+            key={c}
+            title={
+              ["Red", "Blue", "Yellow", "Mint", "Black", "White"][i] + " ink"
+            }
+            aria-pressed={ink === c}
+            onClick={() => color(c)}
+          >
+            <span style={{ background: c }} />
+          </button>
+        ))}
+        <input
+          aria-label="Stroke size"
+          type="range"
+          min="2"
+          max="32"
+          value={size}
+          onChange={(e) => width(+e.target.value)}
+        />
+        <b>{size}</b>
+      </div>
+      <div className="markStage">
+        <div
+          style={{
+            width:
+              "min(" + zoom * 100 + "cqw, " + (zoom * 100 * W) / H + "cqh)",
+            aspectRatio: String(W / H),
+          }}
+        >
+          <div className="markArt" dangerouslySetInnerHTML={{ __html: art }} />
+          <svg
+            style={{ touchAction: pan ? "auto" : "none" }}
+            aria-label="Annotation canvas"
+            viewBox={"0 0 " + W + " " + H}
+            onPointerDown={start}
+            onPointerMove={(e) => drag(e)}
+            onPointerUp={(e) => drag(e, true)}
+            onPointerCancel={() => {
+              active.current = undefined;
+              preview(undefined);
+            }}
+            dangerouslySetInnerHTML={{
+              __html: visible
+                ? (draft ? [...here, draft] : here)
+                    .map((m) => markShape(m, W, H, captions))
+                    .join("")
+                : "",
+            }}
+          />
+        </div>
+      </div>
+      {current && visible ? (
+        <div className="markRow noteRow">
+          <b>{current.number ? "#" + current.number : current.kind}</b>
+          {["Pin", "Text"].includes(current.kind) && (
+            <textarea
+              rows={2}
+              maxLength={1500}
+              placeholder="Add a note"
+              aria-label="Note"
+              value={current.note}
+              onFocus={(e) => {
+                checkpoint();
+                if (current.note === "Text") e.target.select();
+              }}
+              onChange={(e) => edit({ note: e.target.value })}
+            />
+          )}
+          <select
+            aria-label="Link field"
+            value={current.field ?? ""}
+            onChange={(e) => {
+              checkpoint();
+              edit({ field: e.target.value || undefined });
+            }}
+          >
+            <option value="">Link field</option>
+            {d.fields
+              .filter((f) => f.page === page && !f.ignore)
+              .map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+          </select>
+          <button onClick={() => select("")}>Done</button>
+        </div>
+      ) : (
+        <small>
+          {pan
+            ? "Scroll to position, then choose a tool."
+            : !visible
+              ? "Layer hidden · use the eye to show it"
+              : tool === "Erase"
+                ? "Tap a mark or its edge to erase it."
+                : tool === "Pin" || tool === "Text"
+                  ? "Tap to place or edit a mark."
+                  : "Drag across the design."}
+        </small>
+      )}
+      <div className="markRow">
+        <button
+          title="Zoom markup"
+          onClick={() => {
+            magnify(zoom === 4 ? 1 : zoom * 2);
+            move(zoom !== 4);
+          }}
+        >
+          {zoom}×
+        </button>
+        {zoom > 1 && (
+          <button
+            aria-pressed={pan}
+            className={pan ? "primary" : ""}
+            onClick={() => move(!pan)}
+          >
+            Pan
+          </button>
+        )}
+        <label>
+          <input
+            type="checkbox"
+            checked={captions}
+            onChange={() => change({ captions: !captions })}
+          />{" "}
+          Captions
+        </label>
+        <button
+          disabled={!lines}
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(lines);
+              say("Notes copied");
+            } catch {
+              manual(lines);
+              say("Select and copy the notes below.");
+            }
+          }}
+        >
+          Copy notes
+        </button>
+      </div>
+      {status && <output>{status}</output>}
+      {copy && (
+        <textarea readOnly value={copy} onFocus={(e) => e.target.select()} />
+      )}
+      <div className="markRow">
+        <button disabled={busy} onClick={save}>
+          Save to library
+        </button>
+        <button
+          className="primary"
+          disabled={!here.length}
+          onClick={() => show(true)}
+        >
+          Export image
+        </button>
+      </div>
+    </div>
+  );
+}
+function Output({
+  d,
+  page,
+  pins,
+  close,
+}: {
+  d: Design;
+  page: number;
+  pins: boolean;
+  close: () => void;
+}) {
+  const [legend, toggle] = useState(pins),
+    [file, set] = useState<File>(),
+    [error, say] = useState("");
+  useEffect(() => {
+    let stale = false;
+    set(undefined);
+    say("");
+    annotatedPNG(
+      { ...d, markup: { ...d.markup!, visible: true } },
+      page,
+      legend,
+    )
+      .then((f) => {
+        if (!stale) set(f);
+      })
+      .catch((err) => {
+        if (!stale) say(String(err));
+      });
+    return () => {
+      stale = true;
+    };
+  }, [d, page, legend]);
+  const url = useMemo(() => (file ? URL.createObjectURL(file) : ""), [file]);
+  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  return (
+    <div className="markEditor">
+      <div className="markRow">
+        <button onClick={close}>‹ Markup</button>
+        <h2>Export image</h2>
+      </div>
+      {pins && (
+        <label>
+          <input
+            type="checkbox"
+            checked={legend}
+            onChange={() => toggle(!legend)}
+          />{" "}
+          Numbered notes legend
+        </label>
+      )}
+      {error && <output>{error}</output>}
+      {file ? (
+        <>
+          <img alt="Annotated preview" src={url} />
+          <small>
+            On iPhone, choose Save Image in the share sheet or touch and hold
+            the preview.
+          </small>
+          <div className="markRow">
+            {navigator.canShare?.({ files: [file] }) && (
+              <button
+                className="primary"
+                onClick={async () => {
+                  try {
+                    await navigator.share({ files: [file] });
+                  } catch (e) {
+                    if ((e as Error).name !== "AbortError")
+                      say("Sharing unavailable. Download the PNG instead.");
+                  }
+                }}
+              >
+                Share / Photos
+              </button>
+            )}
+            <a className="btn" download={file.name} href={url}>
+              Download PNG
+            </a>
+          </div>
+        </>
+      ) : (
+        !error && <output>Preparing image…</output>
+      )}
+    </div>
+  );
+}

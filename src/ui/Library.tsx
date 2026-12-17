@@ -1,3 +1,6 @@
+import { Pencil } from "lucide-react";
+import { snapshots, removeSnapshot, type Sheet } from "../core/uploads";
+import { overlay } from "../core/markup";
 import {
   Switcher,
   switchTheme,
@@ -59,6 +62,13 @@ export function Library({
   style: (t: Theme) => void;
   update: (x: Design) => void;
 }) {
+  const [sheets, list] = useState<Sheet[]>([]);
+  useEffect(() => {
+    if (["Saves", "Gallery"].includes(section))
+      snapshots()
+        .then(list)
+        .catch(() => N("Library unavailable"));
+  }, [section]);
   const [raw, R] = useState(""),
     [note, N] = useState(""),
     [part, P] = useState<Part>("Canvas");
@@ -100,6 +110,10 @@ export function Library({
       {section !== "Settings" && <h2>{section}</h2>}
       {section === "Menu" && (
         <div className="menuGrid">
+          <button onClick={() => navigate("markup")}>
+            <Pencil />
+            Markup
+          </button>
           {owner && (
             <button onClick={() => navigate("setup")}>
               <Settings2 />
@@ -194,6 +208,62 @@ export function Library({
           <button className="primary" onClick={save}>
             Save current version
           </button>
+          {sheets.length > 0 && (
+            <>
+              <h3>Editable projects</h3>
+              <div className={section === "Gallery" ? "tiles" : "saves"}>
+                {sheets.map((sheet, i) => {
+                  try {
+                    const x = reopen(sheet);
+                    return (
+                      <div key={sheet.id}>
+                        <button
+                          style={{ width: "100%" }}
+                          onClick={() => open(x)}
+                        >
+                          {section === "Gallery" && (
+                            <div className="proofs">
+                              <div
+                                dangerouslySetInnerHTML={{
+                                  __html: overlay(
+                                    render(
+                                      x,
+                                      sheet.page,
+                                      x.values,
+                                      "sheet" + i,
+                                    ),
+                                    x,
+                                    sheet.page,
+                                  ),
+                                }}
+                              />
+                            </div>
+                          )}
+                          {sheet.title}
+                        </button>
+                        <button
+                          onClick={async () => {
+                            if (confirm("Delete this library copy?"))
+                              try {
+                                await removeSnapshot(sheet.id);
+                                list(await snapshots());
+                              } catch {
+                                N("Delete failed");
+                              }
+                          }}
+                        >
+                          Delete copy
+                        </button>
+                      </div>
+                    );
+                  } catch {
+                    return <p key={sheet.id}>Cannot open {sheet.title}</p>;
+                  }
+                })}
+              </div>
+              <h3>Versions</h3>
+            </>
+          )}
           {!entries.length && <p>Your named versions will appear here.</p>}
           <div className={section === "Gallery" ? "tiles" : "saves"}>
             {entries.map(({ name, x, values }, i) => (

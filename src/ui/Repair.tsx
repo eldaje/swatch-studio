@@ -1,3 +1,4 @@
+import { saveSnapshot } from "../core/uploads";
 import { useEffect, useState, useRef, type PointerEvent } from "react";
 import { roles, type Field, type Design } from "../core/model";
 import {
@@ -12,7 +13,11 @@ import { paint, refine, wand, type Point, type Mask } from "../core/selection";
 import { Undo2, Redo2, Minus, Plus } from "lucide-react";
 import "./repair.css";
 
-type Props = { d: Design; f: Field; apply: (d: Design) => void };
+type Props = {
+  d: Design;
+  f: Field;
+  apply: (d: Design, saved?: boolean) => void;
+};
 export function Repair(props: Props) {
   const [src, load] = useState<Source>();
   const [error, fail] = useState("");
@@ -248,7 +253,7 @@ function Editor({ d, f, apply, src }: Props & { src: Source }) {
       else draw(mask);
     } else if (tool !== "Pan") push(s.bits);
   }
-  async function save(restore = false) {
+  async function save(restore = false, toLibrary = false) {
     wait(true);
     try {
       const updated = restore
@@ -259,7 +264,8 @@ function Editor({ d, f, apply, src }: Props & { src: Source }) {
             ),
           })
         : await repairProject(d, f, src, mask, edit, shade, name, role);
-      apply(updated);
+      if (toLibrary) await saveSnapshot(updated, "Repair", f.page);
+      apply(updated, toLibrary);
     } catch (err) {
       fail(err instanceof Error ? err.message : "Unable to save selection.");
       wait(false);
@@ -512,13 +518,21 @@ function Editor({ d, f, apply, src }: Props & { src: Source }) {
           </button>
           <output>{count.toLocaleString()} px</output>
         </div>
-        <button
-          className="primary"
-          disabled={busy || !count || !!vertices.length}
-          onClick={() => save()}
-        >
-          {edit ? "Update field" : "Create field"}
-        </button>
+        <div className="row">
+          <button
+            disabled={busy || !count || !!vertices.length}
+            onClick={() => save(false, true)}
+          >
+            Save to library
+          </button>
+          <button
+            className="primary"
+            disabled={busy || !count || !!vertices.length}
+            onClick={() => save()}
+          >
+            {edit ? "Update field" : "Create field"}
+          </button>
+        </div>
       </div>
     </div>
   );

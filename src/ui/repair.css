@@ -164,3 +164,7 @@
 .layoutPreview path {
   cursor: pointer;
 }
+.repairFoot .row:last-child button {
+  flex: 1;
+  min-width: 0;
+}

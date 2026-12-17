@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.0.0 — Unreleased
+- Add independent markup, numbered notes, zoom, annotated PNG sharing and full editable library copies from Markup and Field repair.
 - Detect individual layout elements and text blocks on flat screenshots. Mobile / web is a correctable type suggestion. Highlight one field during intake.
 - Added owner field repair with connected or page-wide color selection, brush, erase, lasso, polygon, edge controls, zoom, undo, and project persistence.
 - Consolidated editor actions, moved Object controls to the field heading, aligned palette rows and simplified menu and export layouts. Settings now scrolls as one sheet with its own navigation row.

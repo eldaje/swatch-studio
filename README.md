@@ -42,6 +42,16 @@ Field options offers automatic naming, a role for new fields, and optional shadi
 
 The layout test uses a generated fixture in CI. To include the private 780 × 1688 reference and 20 coordinate checks locally, run `STUDIO_LAYOUT_PNG=/path/to/IMG_6090.png npm run e2e` after both builds. Keep the source image and downloaded project outside Git.
 
+## Markup and editable project copies
+
+Open Menu → Markup on the page you want to review. Tap for a pin or text box, or drag with Draw, Circle, Arrow or Highlight. Tap an existing mark with Pin or Text to edit its note or link a field. Choose ink and size before drawing. Tap the zoom value to cycle through 1×, 2× and 4×. At higher zoom scroll to position the page, then select a tool. Erase removes the touched mark. Clear affects the current page. Markup undo and redo last for the editor session.
+
+The eye toggles the full layer across pages. Captions toggles inline pin text. Copy notes gives the current page’s numbered list. Export image always includes the layer, with an optional legend for the full pin notes. On iPhone use Share / Photos → Save Image where supported, or hold the preview or download the PNG. The browser controls Photos access. Standard artwork exports stay clean.
+
+Save to library in Markup saves the full editable project. In Field repair it applies the selection and saves the resulting project. Find these dated copies under Menu → Saves or Gallery → Editable projects. Opening a copy replaces the working project. Save current work first. These copies use IndexedDB scoped to this origin and build. Browser data can be cleared, storage may fill and preview URLs change. For portability use Save → To device and reimport that JSON in Setup.
+
+The optional markup object has version 1, visible, captions and items. Each item stores an id, zero-based page, kind, normalized x/y points measured from top left, ink, size relative to a 1000-unit short edge, note and optional field ID. Pins have a positive number unique on their page. Notes are local plain text. No AI service receives them.
+
 ## Version 1 model
 
 The Zod definitions and approval checks live in src/core/model.ts. A project contains version 1, title, type, target field ID, pages (sanitized SVG strings with viewBox), fields, palette, fonts, values keyed by field ID, favorites and saved combos. Each field has a unique id matching data-id in the rendered SVG, zero-based page, name and role. Optional fill and stroke identify the original paint to replace. Optional font is valid only for live text. Use group, ignore, lock, large, allowed (hex subset), steps (opacity between 0 and 1), variants (name and embedded PNG/JPEG URL) and box for region metadata. Import validates current and saved choices. Keep ids stable. The blank starter is an empty scaffold. The Lofty preset resolves front and back tokens to the two sample SVGs in card(). Use exported projects for portable builds.

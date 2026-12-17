@@ -276,3 +276,38 @@ it("separates repeated panels, reverse lettering and a thin outline from the can
     ]),
   );
 });
+import { markup, notes, emptyLayer, type Mark } from "../src/core/marks";
+it("validates versioned, page-specific notes and rejects broken links", () => {
+  const pin: Mark = {
+    kind: "Pin",
+    page: 1,
+    id: "stable",
+    ink: "#005FF0",
+    number: 1,
+    points: [{ x: 0.2, y: 0.6 }],
+    size: 8,
+    note: "Center",
+    field: "name",
+  };
+  const layer = { ...emptyLayer, items: [pin] };
+  expect(validate({ ...card(), markup: layer }).markup).toEqual(layer);
+  expect(() =>
+    validate({ ...card(), markup: { ...layer, items: [{ ...pin, page: 0 }] } }),
+  ).toThrow();
+  for (const bad of [
+    { points: [] },
+    { id: "<svg>" },
+    { points: [{ x: -1, y: 2 }] },
+    { ink: "url(x)" },
+    { number: 0 },
+  ])
+    expect(
+      markup.safeParse({ ...layer, items: [{ ...pin, ...bad }] }).success,
+    ).toBe(false);
+  expect(
+    markup.safeParse({ ...layer, items: [pin, { ...pin, id: "b" }] }).success,
+  ).toBe(false);
+  expect(notes([pin, { ...pin, page: 0, note: "Front" }], 1)).toEqual([
+    "#1 Center",
+  ]);
+});

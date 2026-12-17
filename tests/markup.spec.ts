@@ -1,0 +1,143 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+test("editable markup, share, legend, clean PNG and library copies", async ({
+  page,
+}, info) => {
+  page.setDefaultTimeout(5000);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: (s: string) => sessionStorage.setItem("notes", s) },
+    });
+    Object.defineProperty(navigator, "canShare", { value: () => true });
+    Object.defineProperty(navigator, "share", {
+      value: ({ files }: { files: File[] }) =>
+        sessionStorage.setItem("shared", files[0].type),
+    });
+  });
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const download = async (name: string) => {
+    const pending = page.waitForEvent("download");
+    if (name === "To device") await click(name);
+    else await page.getByText(name, { exact: true }).click();
+    return readFileSync(await (await pending).path());
+  };
+  async function original() {
+    await click("Menu");
+    await click("Export");
+    const data = await download("Back PNG");
+    await page.keyboard.press("Escape");
+    return data;
+  }
+  const before = await original();
+  await click("Menu");
+  await click("Markup");
+  const canvas = page.getByLabel("Annotation canvas");
+  const marks = canvas.locator("[data-mark]");
+  const tap = async (x: number, y: number) => {
+    const b = (await canvas.boundingBox())!;
+    const position = { x: x * b.width, y: y * b.height };
+    if (info.project.name === "phone") await canvas.tap({ position });
+    else await canvas.click({ position });
+  };
+  await tap(0.13, 0.22);
+  await page.getByLabel("Note", { exact: true }).fill("Check spacing <1 mm");
+  await page.getByLabel("Link field").selectOption("name");
+  await click("Done");
+  await tap(0.66, 0.78);
+  await page.getByLabel("Note", { exact: true }).fill("Align edge");
+  await click("Done");
+  await click("Copy notes");
+  expect(await page.evaluate(() => sessionStorage.getItem("notes"))).toBe(
+    "#1 Check spacing <1 mm\n#2 Align edge",
+  );
+  await click("Text");
+  await tap(0.32, 0.43);
+  await page.getByLabel("Note", { exact: true }).fill("Section A");
+  await click("Done");
+  for (const [i, name] of ["Draw", "Circle", "Arrow", "Highlight"].entries()) {
+    await click(name);
+    const b = (await canvas.boundingBox())!;
+    await page.mouse.move(
+      b.x + b.width * (0.1 + i * 0.2),
+      b.y + b.height * 0.54,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      b.x + b.width * (0.22 + i * 0.2),
+      b.y + b.height * 0.68,
+      { steps: 6 },
+    );
+    await page.mouse.up();
+  }
+  await expect(marks).toHaveCount(7);
+  await click("Erase");
+  await tap(0.13, 0.22);
+  await expect(marks).toHaveCount(6);
+  await page.getByTitle("Undo markup").click();
+  await page.getByTitle("Redo markup").click();
+  await expect(marks).toHaveCount(6);
+  await page.getByTitle("Undo markup").click();
+  await page.getByTitle("Clear page").click();
+  await expect(marks).toHaveCount(0);
+  await page.getByTitle("Undo markup").click();
+  await click("Pin");
+  await page.screenshot({
+    path: "test-results/markup-" + info.project.name + ".png",
+  });
+  await page.getByTitle("Zoom markup").click();
+  await click("Pan");
+  await page.getByTitle("Zoom markup").click();
+  await page.getByTitle("Zoom markup").click();
+  await click("Save to library");
+  await expect(page.getByText(/Saved to library ·/)).toBeVisible();
+  await click("Export image");
+  await click("Share / Photos");
+  expect(await page.evaluate(() => sessionStorage.getItem("shared"))).toBe(
+    "image/png",
+  );
+  const legend = await download("Download PNG");
+  expect(legend.readUInt32BE(20)).toBeGreaterThan(before.readUInt32BE(20));
+  await page.getByLabel("Numbered notes legend").uncheck();
+  const flat = await download("Download PNG");
+  expect(flat.readUInt32BE(20)).toBe(before.readUInt32BE(20));
+  expect(flat.equals(before)).toBe(false);
+  await page.keyboard.press("Escape");
+  await click("Hide markup");
+  await expect(page.locator(".art [data-mark]")).toHaveCount(0);
+  await click("Show markup");
+  await expect(page.locator(".art [data-mark]")).toHaveCount(7);
+  expect((await original()).equals(before)).toBe(true);
+  await click("Save");
+  const data = await download("To device");
+  expect(JSON.parse(data.toString()).markup.items[0]).toMatchObject({
+    field: "name",
+    number: 1,
+    page: 1,
+  });
+  await click("Menu");
+  await click("Markup");
+  await page.getByTitle("Clear page").click();
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await click("Menu");
+  await click("Saves");
+  await page.getByText(/· Markup ·/).click();
+  await expect(page.locator(".art [data-mark]")).toHaveCount(7);
+  await click("Menu");
+  await click("Field repair");
+  await page.getByLabel("Selection canvas").click({ position: { x: 9, y: 9 } });
+  await click("Save to library");
+  await expect(page.getByLabel("Field", { exact: true })).toHaveValue(
+    "repair1",
+  );
+  await page.reload();
+  await click("Menu");
+  await click("Gallery");
+  await page.getByText(/· Repair ·/).click();
+  await expect(page.getByLabel("Field", { exact: true })).toHaveValue(
+    "repair1",
+  );
+  await expect(page.locator(".art [data-mark]")).toHaveCount(7);
+});

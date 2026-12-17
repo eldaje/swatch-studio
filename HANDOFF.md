@@ -1,12 +1,15 @@
 # Swatch Studio — builder handoff
 
-**Updated 2026-12-17 · America/Denver · v15 in preview · v5 on the shared test site**
+**Updated 2026-12-17 · America/Denver · v16 in review · v15 in preview · v5 on the shared test site**
 
-Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v15 application commit](https://github.com/eldaje/swatch-studio/commit/7bf0b9d74000ff90175b17ab558e24dce4c4836c) is deployed to preview. This push records the deployment. No merge or production promotion.
+Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v15 application commit](https://github.com/eldaje/swatch-studio/commit/7bf0b9d74000ff90175b17ab558e24dce4c4836c) is deployed to preview. v16 is awaiting preview verification. No merge or production promotion.
 
 **Start here on every turn.** Edit this file in place with **every push**, including documentation and fixes. Keep the current snapshot short. Use Git history for older notes. Before pushing, replace stale status, priorities, checks and risks, then follow the release procedure below.
 
 ## Where work stopped
+
+- **v16 schematic review.** Menu → Markup adds an independent page overlay, six inks, variable stroke, pins, captions, text, shapes, zoom, session undo, copy and optional legend PNG. Save to library here or in Field repair stores a dated full project under Saves and Gallery. Keep this separate from swatch-only versions so masks and notes survive. Regular PNG, PDF and spec must remain clean.
+- **Next for markup.** Verify Save Image and touch precision on physical iOS. Test large drawings against browser memory and IndexedDB quota. Consider lazy thumbnails, moving annotations and a searchable notes list. Session undo resets on close, project undo can restore earlier notes, and previews have separate browser storage. Keep Save → To device available. No AI integration yet.
 
 - **v15 layout detection and field repair.** General raster intake separates flat surfaces, hollow controls, labels and text blocks before falling back to bin masks. Tall portraits suggest Mobile / web. The private original produced 22 fields at 780 × 1688. The earlier annotated capture also includes browser controls and dashed overlays. Never use those as the artwork reference. No filename matching or original image in Git.
 - **Repair behavior.** Menu → Field repair or Object controls → Repair. Owner only. Refine automatic traced or raster regions, or add manual selections. Keep changes reversible, avoid broadening client approvals and store geometry separately from swatch values. Geometry applies across versions. Existing projects keep their old fields until reimported from the original image. See README for limits and the optional reference test.
@@ -58,7 +61,7 @@ npm run e2e
 
 Both builds must exist before Playwright. Web output is `dist/`. The DIY file is `dist-offline/swatch-studio.html`. Open it directly and check that no external requests occur. Screenshots go to `test-results/`. Run `npm run format` before staging changed TypeScript or CSS.
 
-**Last application checks** — v15 lint, strict TypeScript, 16 unit tests, both builds and 52 Chromium tests passed locally. The original screenshot passed all 20 point checks on desktop and 390 px phone. Verified matching exported PNGs, JSON reopen, the saved comparison, owner repairs, and the offline client. CI uses generated artwork. The private original stays outside the repo. Native Safari, overlays on complex SVGs and press proofs still need review. Vercel READY, HTTP 200 and matching JS entry. [Application CI 50168792854](https://github.com/eldaje/swatch-studio/actions/runs/50168792854) passed all stages.
+**Last application checks** — v16 lint, strict TypeScript, 17 unit tests, web and offline builds passed. Desktop and 390 px markup checks passed in isolation. Full suite running. Verified offline and client markup saves with zero HTTP requests, web and DIY JSON round trips and previewed the numbered legend. Clipboard and Web Share are stubbed in Playwright. Physical iPhone untested.
 
 ## Deployments
 
@@ -107,6 +110,7 @@ npx vercel deploy dist --scope acs-c4a9 --yes --meta sourceSha="$(git rev-parse 
 
 | Path | Responsibility |
 | --- | --- |
+| `src/ui/Markup.tsx`, `src/core/marks.ts`, `src/core/markup.ts`, `src/core/uploads.ts`, `tests/markup.spec.ts` | Annotation gestures, schema, SVG and PNG rendering, full library copies and browser checks |
 | `src/core/layout.ts`, `tests/layout.spec.ts` | Connected regions, nested surfaces and labels, layout probes |
 | `src/core/repair.ts`, `src/core/selection.ts`, `src/ui/Repair.tsx` | Selection math, owner editor, reversible field geometry |
 | `src/core/intake.ts`, `src/ui/Setup.tsx` | File picker, PDF.js conversion, trim detection, SVG grouping, raster masks and field review |

@@ -317,7 +317,7 @@ const longEdge: Record<Design["type"], number> = {
   Catalog: 3300,
   Other: 0,
 };
-async function rasterize(svg: string, type: Design["type"]) {
+export async function rasterize(svg: string, type: Design["type"]) {
   const img = new Image();
   const root = new DOMParser().parseFromString(
     svg,

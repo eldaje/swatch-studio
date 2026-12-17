@@ -1,3 +1,4 @@
+import { markup } from "./marks";
 import { z } from "zod";
 import base from "../configs/palettes-lofty.json";
 import lofty from "../configs/lofty-card.json";
@@ -168,6 +169,7 @@ const state = z.record(
     .strict(),
 );
 export const schema = z.object({
+  markup: markup.optional(),
   version: z.literal(1),
   title: z.string(),
   type: z.enum(types),
@@ -268,6 +270,12 @@ export function validate(input: unknown) {
         !d.pages[f.page] ||
         (f.repair &&
           (!f.fill || f.font || (!f.box && !f.traced && !f.repair.manual))),
+    ) ||
+    d.markup?.items.some(
+      (m) =>
+        !d.pages[m.page] ||
+        (m.field !== undefined &&
+          !d.fields.some((f) => f.id === m.field && f.page === m.page)),
     ) ||
     new Set(d.fields.map((f) => f.id)).size !== d.fields.length ||
     (d.pages.length && !d.fields.some((f) => !f.ignore && f.id === d.target))

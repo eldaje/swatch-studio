@@ -1,3 +1,5 @@
+import { Markup } from "./Markup";
+import { overlay } from "../core/markup";
 import { Repair } from "./Repair";
 import { DesignPresets } from "./DesignPresets";
 import { currentTheme, type Theme } from "./Theme";
@@ -260,10 +262,11 @@ function Studio() {
     .map(Number);
   const [outlines, outlineView] = useState(false);
   const [flat, setFlat] = useState(false);
-  const svg = useMemo(
+  const cleanSvg = useMemo(
     () => render(d, page, ghost, "", !flat),
     [d, page, ghost, flat],
   );
+  const svg = overlay(cleanSvg, d, page);
   const hasTexture = fields.some((x) => {
     const row = d.values[x.id];
     return (
@@ -279,7 +282,7 @@ function Studio() {
     contact([]);
     if (!paint || ghost || f.box || f.traced) return;
     const timer = setTimeout(() => {
-      neighbors(svg, d, f)
+      neighbors(cleanSvg, d, f)
         .then((list) => {
           if (live) contact(list);
         })
@@ -289,7 +292,7 @@ function Studio() {
       live = false;
       clearTimeout(timer);
     };
-  }, [svg, d, f, paint, ghost]);
+  }, [cleanSvg, d, f, paint, ghost]);
   useEffect(() => {
     T(localStore.write(d));
   }, [d]);
@@ -496,6 +499,18 @@ function Studio() {
           <article>
             <div className="stage">
               <div className="tools">
+                {d.markup?.items.some((m) => m.page === page) && (
+                  <button
+                    onClick={() =>
+                      set({
+                        ...d,
+                        markup: { ...d.markup!, visible: !d.markup!.visible },
+                      })
+                    }
+                  >
+                    {d.markup.visible ? "Hide markup" : "Show markup"}
+                  </button>
+                )}
                 {d.pages.map((_, i) => (
                   <button
                     key={i}
@@ -1251,7 +1266,9 @@ function Studio() {
                 <X />
               </button>
             )}
-            {modal === "shoes" ? (
+            {modal === "markup" ? (
+              <Markup d={d} page={page} update={set} />
+            ) : modal === "shoes" ? (
               <DesignPresets
                 d={d}
                 page={page}
@@ -1271,7 +1288,7 @@ function Studio() {
               <Repair
                 d={d}
                 f={f}
-                apply={(next) => {
+                apply={(next, saved) => {
                   B([...past.slice(-59), { project: d }]);
                   N([]);
                   set(next);
@@ -1282,7 +1299,11 @@ function Studio() {
                   outlineView(false);
                   H(false);
                   F(false);
-                  say("Field saved. Choose an approved color to preview it.");
+                  say(
+                    saved
+                      ? "Repair saved to library"
+                      : "Field saved. Choose an approved color to preview it.",
+                  );
                 }}
               />
             ) : modal === "regions" ? (
