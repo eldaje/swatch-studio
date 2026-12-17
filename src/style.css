@@ -561,3 +561,18 @@ textarea,
   height: auto;
   max-height: none;
 }
+.markChoice {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 10px 4%;
+  border-bottom: 1px solid var(--line);
+}
+.markChoice small {
+  margin-right: auto;
+}
+.markChoice button[aria-pressed="true"] {
+  color: var(--accent);
+  background: #f1edff;
+  border-color: #9880ec;
+}

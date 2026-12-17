@@ -1,5 +1,13 @@
 import purify from "dompurify";
-import { colors, props, type Design, type Values } from "./model";
+import fine from "../configs/lofty-fine.json";
+import {
+  originalPaint,
+  canSwitch,
+  colors,
+  props,
+  type Design,
+  type Values,
+} from "./model";
 export const ns = "http://www.w3.org/2000/svg";
 const png = /^data:image\/(png|jpeg);base64,[\w+/=]+$/;
 export function clean(source: string) {
@@ -102,6 +110,28 @@ export function render(
   ).documentElement;
   for (const f of d.fields.filter((f) => f.page === page && !f.ignore)) {
     const row = values[f.id] ?? {};
+    if (
+      values.mark?.wordmark === "Fine script" &&
+      (f.id === "mark" || f.id === "line")
+    ) {
+      const node = root.querySelector('[data-id="' + f.id + '"]')!;
+      const path = root.ownerDocument.createElementNS(ns, "path");
+      path.setAttribute("d", fine[f.id]);
+      path.setAttribute(
+        "transform",
+        "translate(33 33) scale(.125) translate(284 " +
+          (f.id === "mark" ? 839 : 1148) +
+          ")",
+      );
+      path.setAttribute("fill", row.fill ?? originalPaint(f, "fill", values)!);
+      path.setAttribute("fill-rule", "evenodd");
+      if (row.stroke) {
+        path.setAttribute("stroke", row.stroke);
+        path.setAttribute("stroke-width", "1.5");
+        path.setAttribute("stroke-linejoin", "round");
+      }
+      node.replaceChildren(path);
+    }
     const nodes = [...root.querySelectorAll('[data-id="' + f.id + '"]')];
     for (const el of nodes) {
       if (el.localName === "image" && f.box && row.fill) {
@@ -212,7 +242,7 @@ export async function exportPNG(
   download("page-" + (page + 1) + ".png", canvas.toDataURL());
 }
 export function spec(d: Design) {
-  return d.fields
+  const rows = d.fields
     .filter((f) => !f.ignore)
     .flatMap((f) =>
       props.flatMap((property) => {
@@ -222,7 +252,9 @@ export function spec(d: Design) {
             ? "1"
             : property === "object"
               ? "Show"
-              : f[property]);
+              : property === "font"
+                ? f.font
+                : originalPaint(f, property, d.values));
         return value
           ? [
               {
@@ -236,4 +268,19 @@ export function spec(d: Design) {
           : [];
       }),
     );
+  const field = d.fields.find((f) => f.id === "mark");
+  if (field && canSwitch(d, field.page)) {
+    const value = d.values.mark?.wordmark ?? "Signature";
+    return [
+      ...rows,
+      {
+        page: field.page + 1,
+        field: field.name,
+        property: "wordmark",
+        option: value,
+        value,
+      },
+    ];
+  }
+  return rows;
 }

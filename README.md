@@ -68,3 +68,5 @@ Select Name outline or Wordmark outline in the field list, or choose Outline on 
 Try a copy starts draft B from A. Switch drafts to edit each independently. Both drafts persist in project JSON and local storage. Compare can show the current draft, the other draft, original defaults and saved combos in either mode. Uncheck Current to view four saved combos. Page switching inside Compare leaves the editor on the original page.
 
 Restore defaults clears all property overrides across all pages of the active draft, including locked fields. Undo can reverse the restore until you switch drafts. The other draft, named saves, locks, groups, favorites and owner approvals stay intact.
+
+On the Lofty front, choose Signature (the original) or Fine script. This swaps the wordmark and matching PIERCING line together. Fine script uses paths traced from the supplied PNG and a straight subtitle. Explicit color overrides carry across styles. Restore defaults returns to Signature.

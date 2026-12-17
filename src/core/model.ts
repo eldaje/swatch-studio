@@ -77,6 +77,7 @@ const state = z.record(
       font: z.string().optional(),
       opacity: z.string().optional(),
       object: z.string().optional(),
+      wordmark: z.enum(["Signature", "Fine script"]).optional(),
     })
     .strict(),
 );
@@ -152,6 +153,7 @@ export function validate(input: unknown) {
       const f = d.fields.find((f) => f.id === key);
       if (
         !f ||
+        (row.wordmark && (key !== "mark" || !canSwitch(d, f.page))) ||
         props.some(
           (p) => row[p] !== undefined && !options(d, f, p).includes(row[p]!),
         )
@@ -218,4 +220,20 @@ export function ratio(d: Design, f: Field, h: string) {
       : "#FFFFFF",
     Number(d.values[f.id]?.opacity ?? 1),
   );
+}
+
+export function canSwitch(d: Design, page: number) {
+  return (
+    d.pages[page]?.includes('data-id="flora"') &&
+    ["mark", "line"].every((id) =>
+      d.fields.some((f) => f.page === page && f.id === id && !f.ignore),
+    )
+  );
+}
+export function originalPaint(f: Field, p: "fill" | "stroke", values: Values) {
+  return f.id === "line" &&
+    p === "fill" &&
+    values.mark?.wordmark === "Fine script"
+    ? "#3D4C00"
+    : f[p];
 }

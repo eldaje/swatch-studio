@@ -21,6 +21,8 @@ import {
   Bookmark,
 } from "lucide-react";
 import {
+  originalPaint,
+  canSwitch,
   validate,
   card,
   group,
@@ -67,7 +69,13 @@ function Studio() {
   const paint = p === "fill" || p === "stroke";
   const current =
     d.values[f.id]?.[p] ??
-    (p === "opacity" ? "1" : p === "object" ? "Show" : f[p])!;
+    (p === "opacity"
+      ? "1"
+      : p === "object"
+        ? "Show"
+        : p === "font"
+          ? f.font
+          : originalPaint(f, p, d.values))!;
   const palette = colors(d),
     library = pairs(d),
     pairing = library[pair] ?? library[0];
@@ -258,6 +266,36 @@ function Studio() {
         </div>
         <section>
           <article>
+            {canSwitch(d, page) && (
+              <div
+                className="markChoice"
+                role="group"
+                aria-label="Wordmark style"
+              >
+                <small>Wordmark</small>
+                {(["Signature", "Fine script"] as const).map((wordmark) => (
+                  <button
+                    key={wordmark}
+                    disabled={d.fields.some(
+                      (x) =>
+                        ["mark", "line"].includes(x.id) &&
+                        group(d, x).some((g) => g.lock),
+                    )}
+                    aria-pressed={
+                      (d.values.mark?.wordmark ?? "Signature") === wordmark
+                    }
+                    onClick={() =>
+                      change({
+                        ...d.values,
+                        mark: { ...d.values.mark, wordmark },
+                      })
+                    }
+                  >
+                    {wordmark}
+                  </button>
+                ))}
+              </div>
+            )}
             <div
               className="stage"
               onTouchStart={(e) => (touch.current = e.touches[0].clientX)}

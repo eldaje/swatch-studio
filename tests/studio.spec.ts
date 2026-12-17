@@ -230,3 +230,45 @@ test("outline, independent working drafts, comparison and restore", async ({
     ),
   });
 });
+test("Lofty style swaps both lettering layers independently of artwork", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Front");
+  const art = (id: string) => page.locator('.art [data-id="' + id + '"]');
+  const ring = await art("ring").innerHTML();
+  await click("Try a copy");
+  await click("Fine script");
+  await expect(art("line").locator("path")).toHaveCount(1);
+  expect(await art("ring").innerHTML()).toBe(ring);
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Fine script" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await click("Compare");
+  await expect(page.locator(".compare button [data-id=line] path")).toHaveCount(
+    8,
+  );
+  await page.screenshot({
+    path: "test-results/marks-" + info.project.name + ".png",
+  });
+  await page.getByTitle("Close").click();
+  await page.getByLabel("Field", { exact: true }).selectOption("mark");
+  await click("Terracotta Ink");
+  await expect(art("mark").locator("path")).toHaveAttribute("fill", "#744B43");
+  await click("Export");
+  const download = page.waitForEvent("download");
+  await click("Front PNG");
+  await (
+    await download
+  ).saveAs("test-results/fine-" + info.project.name + ".png");
+  await page.getByTitle("Close").click();
+  await click("Signature");
+  await expect(art("line").locator("path")).toHaveCount(8);
+  await page.getByTitle("Undo").click();
+  await expect(art("line").locator("path")).toHaveCount(1);
+  await click("Restore defaults");
+  await expect(art("line").locator("path")).toHaveCount(8);
+});
