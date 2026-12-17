@@ -1,1 +1,60 @@
-# swatch-studio
+# Swatch Studio
+
+A browser-only proofing tool for swapping approved properties on existing artwork. The studio has no drawing tools, accounts, uploads to a server, tracking, remote fonts or backend. Client-side approval limits the interface. It does not protect files from someone editing the source.
+
+## Development
+
+Use Node 24 and npm. Run `npm ci`, then `npm run dev`. Use the URL printed by Vite.
+
+| Command | Purpose |
+| --- | --- |
+| npm run lint | ESLint |
+| npm run typecheck | Strict TypeScript |
+| npm run format | Prettier on source and tests |
+| npm test | Vitest model and palette checks |
+| npm run build | Static site in dist |
+| npm run build:offline | dist-offline/swatch-studio.html |
+| npm run e2e | Playwright against both builds |
+
+Run both builds and `npx playwright install chromium` before browser tests. On Linux CI use the additional flag `--with-deps`. Set CHROME to an existing compatible executable if needed. Tests capture both modes at 1440 × 960 and 390 × 844 in test-results. GitHub Actions checks pushes and pull requests.
+
+## Distribution
+
+- Hosted site. Use Vercel's Vite settings with build command `npm run build` and output folder `dist`. All samples are public in the output. Review artwork rights before distribution.
+- DIY download. Give buyers only the offline HTML and applicable license notices. Open it directly in a modern browser with JavaScript enabled. The demo card opens first. Use Setup to load an SVG, a multi-page PDF, PNG, JPG or previously exported project. A file previewer may not run JavaScript.
+- Client. In the owner interface, review artwork, approve fields and lists, pin the desired target and export Project JSON. Replace src/configs/client.json with the exported project, then run either build. The client interface hides Setup. Restore the file to an empty JSON object for the general edition. Build separately per client. The sample assets remain bundled. Never commit confidential designs.
+- Each mode and client config uses one browser storage slot. Export Project JSON before switching designs, moving devices or renaming offline files. Local storage may fail under file URLs, private browsing or large projects. The storage adapter is in src/core/storage.ts. Project files include artwork and saved combos.
+
+## Using the studio
+
+1. Open Setup. For a two-sided SVG design select both files together in page order. Auto-detect suggests a design type. Confirm after reviewing the pages, role, field name and groups. Type controls side labels, default artwork names and PNG resolution. Existing page count and proportions always come from the source. Long edges in pixels are 1050 for cards, 1080 for social, 1800 for labels, 3300 for letterhead and flyers, 3600 for menus and 4096 for signs. Other keeps source size up to 4096.
+2. Expand each candidate to edit its settings. Drag color masks and fine-tune their boxes for raster images. Give fields a matching group name to swap shared properties together. For live text use installed font family names separated by commas. Owner text entry is available on simple existing text nodes. Outlines and raster regions cannot use font swaps. Upload PNG or JPEG object alternatives. Variants fit within the original bounds.
+3. Quick Swap pins the chosen field. Tap a swatch, use arrows, or swipe the art. Set reference holds the current design for comparison until reload. Use the heart to save a favorite. Reset restores the target group. Build a Combo supports artwork selection, pair application, group locks, shuffle, undo and redo. Save named combinations, then select up to four for comparison. Click a thumbnail to restore.
+4. Export a PNG for each page, a JSON specification or the complete editable project. PNG uses the same SVG as the preview without selection highlighting.
+
+## Version 1 model
+
+The Zod definitions and approval checks live in src/core/model.ts. A project contains version 1, title, type, target field ID, pages (sanitized SVG strings with viewBox), fields, palette, fonts, values keyed by field ID, favorites and saved combos. Each field has a unique id matching data-id in the SVG, zero-based page, name and role. Optional fill and stroke identify the original paint to replace. Optional font is valid only for live text. Use group, ignore, lock, large, allowed (hex subset), steps (opacity between 0 and 1), variants (name and embedded PNG/JPEG URL) and box for region metadata. Import validates current and saved choices. Keep ids stable. The blank starter is an empty scaffold. The Lofty preset resolves front and back tokens to the two sample SVGs in card(). Use exported projects for portable builds.
+
+## Palette management
+
+Setup accepts six-digit hex, simple CSV or JSON. Add appends. Replace clears old combinations and favorites. For CSV use one named color or pair per line, optionally followed by an accent. Avoid quoted commas.
+
+```csv
+Clay,#744B43
+Pines,#1A3628,#E6DEC3,#D4AF37
+```
+
+JSON can be an array of colors and pairs or a complete library like src/configs/palettes-lofty.json. Keep the four top-level group names for a complete library. To change the shipped defaults edit this file and update the palette fixture intentionally.
+
+```json
+[{"name":"Clay","hex":"#744B43"},{"name":"Pines","dark":{"name":"Forest Green","hex":"#1A3628"},"light":{"name":"Warm Cream","hex":"#E6DEC3"}}]
+```
+
+## Scope and review notes
+
+- The supplied Illustrator PDF has two portrait trim boxes. The curated sample strips marks, rotates the back clockwise and uses the floral clip contours with flat ink. The exact PDF is recognized by SHA-256. Generic files use geometry and paint heuristics and require review.
+- PDF.js 3 uses its legacy SVG renderer with evaluation disabled. Use trusted PDFs and prefer simple SVGs. Advanced PDF effects, gradients, clipping, linked assets, complex text, CSS and embedded fonts may be lost. No fonts are distributed. Check local font availability. Browser fonts can affect line length.
+- Raster detection uses six dominant 5-bit-shifted RGB bins and sparse-region heuristics, without OCR. It scales the longest edge to at most 1400 px. Masks can miss antialiasing and disjoint details. Raster layers can exceed storage quotas.
+- Contrast uses the page background role or white, including the white badge, plus selected opacity. Gradients, outlines, overlaps and nested transparency are not sampled. Treat warnings as review aids. Pair actions prioritize roles across pages. Manual swaps honor groups. Shuffle skips hide/show when no alternative object exists.
+- Undo history is session-only and covers artwork selections. Config changes start a fresh history. Test Safari and mobile file handling before commercial release.
