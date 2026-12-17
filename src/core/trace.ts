@@ -94,6 +94,29 @@ export function segment(
           if (v >= 0 && ++votes[v] >= 5) labels[i] = v;
         }
     }
+  // Temporarily cut strong relief edges before flooding, even when
+  // both sides fell into one color cluster. Reclaim these pixels below.
+  const light = (j: number) =>
+    0.25 * data[j * 4] + 0.55 * data[j * 4 + 1] + 0.2 * data[j * 4 + 2];
+  for (let i = w + 1; i < labels.length - w - 1; i++) {
+    if (
+      labels[i] < 0 ||
+      i % w === 0 ||
+      i % w === w - 1 ||
+      ids[i - 1] < 0 ||
+      ids[i + 1] < 0 ||
+      ids[i - w] < 0 ||
+      ids[i + w] < 0
+    )
+      continue;
+    if (
+      Math.max(
+        Math.abs(light(i + 1) - light(i - 1)),
+        Math.abs(light(i + w) - light(i - w)),
+      ) > 50
+    )
+      labels[i] = -2;
+  }
   return labels;
 }
 // Walk clockwise boundary edges. Even-odd fill retains holes and nested islands.
@@ -143,6 +166,82 @@ export function contour(
     }
   return path;
 }
+// Link nearby pieces only. A color match across the page is not enough
+// evidence that two ribbons belong to the same object.
+function linkParts(
+  parts: { fill: string; role: string; group: string }[],
+  owners: Int32Array,
+  w: number,
+  h: number,
+) {
+  const parent = parts.map((_, i) => i);
+  function root(i: number): number {
+    return parent[i] === i ? i : (parent[i] = root(parent[i]));
+  }
+  const inks = parts.map(({ fill }) => {
+    const [r, g, b] = [1, 3, 5].map((k) => parseInt(fill.slice(k, k + 2), 16));
+    return {
+      hue: Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b),
+      chroma: Math.max(r, g, b) - Math.min(r, g, b),
+      light: Math.max(r, g, b),
+    };
+  });
+  const reach = Math.max(3, Math.round(Math.min(w, h) * 0.034));
+  const stride = parts.length;
+  const close = new Uint32Array(stride * stride);
+  function scan(i: number, step: number, limit: number) {
+    const a = owners[i];
+    if (a < 0 || !limit || a === owners[i + step]) return;
+    for (let k = 1; k <= limit; k++) {
+      const b = owners[i + step * k];
+      if (b >= 0 && a !== b) close[a * stride + b]++;
+    }
+  }
+  for (let i = 0; i < owners.length; i++) {
+    scan(i, 1, Math.min(reach, w - 1 - (i % w)));
+    const down = Math.min(reach, h - 1 - Math.floor(i / w));
+    scan(i, w, down);
+    scan(i, w + 1, Math.min(down, w - 1 - (i % w)));
+    scan(i, w - 1, Math.min(down, i % w));
+  }
+  // Parts arrive in descending area. A small shadow can attach to
+  // one larger face, but cannot act as a bridge between two large faces.
+  for (let j = 1; j < stride; j++) {
+    let score = 0;
+    for (let i = 0; i < j; i++) {
+      const a = parts[i],
+        b = parts[j];
+      if (a.role !== b.role || a.role === "background") continue;
+      const same = a.group === b.group;
+      if (a.role === "lettering") {
+        if (same) parent[j] = root(i);
+        continue;
+      }
+      const contact = close[i * stride + j] + close[j * stride + i];
+      if (same && contact >= reach) {
+        parent[j] = root(i);
+        break;
+      }
+      if (contact < reach * 2) continue;
+      const x = inks[root(i)],
+        y = inks[j];
+      const hue = Math.cos(x.hue - y.hue);
+      const shade =
+        Math.min(x.chroma, y.chroma) >= 13 &&
+        hue > 0.98 &&
+        Math.abs(x.light - y.light) > 18 &&
+        Math.min(x.light, y.light) < 140;
+      if (!shade) continue;
+      const weight = contact;
+      if (weight > score) {
+        score = weight;
+        parent[j] = root(i);
+      }
+    }
+  }
+  return parts.map((_, i) => root(i));
+}
+
 export function regions(
   data: Uint8ClampedArray,
   w: number,
@@ -218,7 +317,7 @@ export function regions(
   let tail = 0;
   for (let i = 0; i < owner.length; i++) if (owner[i] >= 0) q[tail++] = i;
   function grow(i: number, v: number) {
-    if (owner[i] === -1 && labels[i] >= 0) {
+    if (owner[i] === -1 && labels[i] !== -1) {
       owner[i] = v;
       q[tail++] = i;
     }
@@ -235,9 +334,16 @@ export function regions(
   labels.set(owner);
   seen.fill(0);
   let size = 0;
-  return retained.flatMap((p, i) => {
+  const traced = retained.flatMap((p, i) => {
     if (size > 450000) throw Error("Too many edges. Try fewer color clusters.");
     const { n } = flood(p.start);
+    let left = w,
+      right = 0;
+    for (let j = 0; j < n; j++) {
+      const x = q[j] % w;
+      left = Math.min(left, x);
+      right = Math.max(right, x + 1);
+    }
     const path = contour(q, n, w, labels);
     size += path.length;
     const text = p.top > h * 0.68 && p.bottom - p.top < h * 0.16;
@@ -251,6 +357,7 @@ export function regions(
     return [
       {
         path,
+        traceSpan: [left, right],
         id: "shape" + i,
         fill: p.fill,
         name:
@@ -262,6 +369,12 @@ export function regions(
       },
     ];
   });
+  const links = linkParts(traced, owner, w, h);
+  return traced.map((p, i) => ({
+    ...p,
+    traceReference: traced[links[i]].fill,
+    group: (p.role === "lettering" ? "Lettering " : "Region ") + (links[i] + 1),
+  }));
 }
 export async function trace(
   url: string,

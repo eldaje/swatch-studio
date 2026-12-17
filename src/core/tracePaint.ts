@@ -43,6 +43,27 @@ export function tracePaint(
       const { end, startAt, endAt } = row.gradient;
       const gradient = root.ownerDocument.createElementNS(ns, "linearGradient");
       gradient.id = id;
+      if (f.group && f.traceSpan) {
+        const spans = d.fields
+          .filter(
+            (x) =>
+              x.group === f.group &&
+              x.page === page &&
+              !x.ignore &&
+              x.traceSpan &&
+              values[x.id]?.gradient,
+          )
+          .map((x) => x.traceSpan!);
+        gradient.setAttribute("gradientUnits", "userSpaceOnUse");
+        gradient.setAttribute(
+          "x1",
+          String(Math.min(...spans.map((s) => s[0]))),
+        );
+        gradient.setAttribute(
+          "x2",
+          String(Math.max(...spans.map((s) => s[1]))),
+        );
+      }
       for (const [color, offset] of [
         [fill, startAt],
         [end, endAt],
@@ -58,7 +79,7 @@ export function tracePaint(
     else {
       const rgb = (hex: string) =>
         [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-      const [r, g, b] = rgb(f.fill),
+      const [r, g, b] = rgb(row?.fill ? (f.traceReference ?? f.fill) : f.fill),
         light = 0.25 * r + 0.55 * g + 0.2 * b;
       const matrix = rgb(fill)
         .flatMap((v) => [0.25, 0.55, 0.2, 0, v - light])

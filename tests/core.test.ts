@@ -192,3 +192,14 @@ it("traces holes and disconnected matching regions without grouping unrelated in
   expect(red[0].group).toBe(red[1].group);
   expect(red.some((p) => p.path.split("M").length === 3)).toBe(true);
 });
+it("keeps distant same-color ribbons independent across transparent space", () => {
+  const pixels = new Uint8ClampedArray(100 * 30 * 4);
+  for (let y = 3; y < 20; y++)
+    for (let x = 3; x < 97; x++) {
+      if (x < 17 || x > 78) pixels.set([93, 140, 135, 255], (y * 100 + x) * 4);
+    }
+  const shapes = regions(pixels, 100, 30, 5);
+  expect(shapes.length).toBe(2);
+  expect(shapes[0].group).not.toBe(shapes[1].group);
+  expect(shapes.every((p) => p.traceReference === p.fill)).toBe(true);
+});

@@ -98,6 +98,8 @@ const field = z.object({
     )
     .default([]),
   traced: z.boolean().optional(),
+  traceReference: hex.optional(),
+  traceSpan: z.tuple([z.number().min(0), z.number().min(0)]).optional(),
   box: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),
 });
 export const props = [
