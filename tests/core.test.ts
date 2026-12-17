@@ -74,3 +74,20 @@ it("hashes stable fields and values independent of edit order", () => {
   );
   expect(fingerprint({ mark: v })).not.toBe(fingerprint({ line: v }));
 });
+import { remix, finishValues } from "../src/core/finishes";
+it("honors locked fields and approved finishes during remix and import", () => {
+  const d = card(),
+    bg = d.fields.find((f) => f.id === "back")!;
+  bg.finishes = ["Linen"];
+  expect(finishValues(d, bg, "Dotted")).toEqual({});
+  expect(() =>
+    validate({ ...d, values: { back: { finish: "Dotted" } } }),
+  ).toThrow();
+  d.values = finishValues(d, bg, "Linen");
+  bg.lock = true;
+  expect(
+    remix(d).every(
+      (x) => x.values.back.finish === "Linen" && !x.values.back.fill,
+    ),
+  ).toBe(true);
+});

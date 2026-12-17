@@ -160,6 +160,35 @@ export function render(
             el.setAttribute(p, row[p]);
         }
     }
+    if (row.finish && row.finish !== "Plain" && f.fill) {
+      const pattern = root.ownerDocument.createElementNS(ns, "pattern");
+      pattern.id = scope + "finish-" + f.id;
+      const pitch = Number(root.getAttribute("viewBox")!.split(" ")[2]) / 48;
+      pattern.setAttribute("patternUnits", "userSpaceOnUse");
+      pattern.setAttribute("width", String(pitch));
+      pattern.setAttribute("height", String(pitch));
+      pattern.setAttribute("viewBox", "0 0 12 12");
+      const base = row.fill ?? f.fill;
+      const motif = {
+        Linen:
+          '<path d="M0 1H12M0 8H12" stroke="white" opacity=".19"/><path d="M2 0V12M9 0V12" stroke="black" opacity=".14"/>',
+        Pinstripe:
+          '<path d="M0 12L12 0" stroke="black" stroke-width="2" opacity=".16"/><path d="M0 10L10 0" stroke="white" opacity=".23"/>',
+        Dotted:
+          '<circle cx="6" cy="6" r="2" fill="white" stroke="black" opacity=".35"/>',
+      };
+      pattern.innerHTML =
+        '<rect width="12" height="12" fill="' +
+        base +
+        '"/>' +
+        motif[row.finish];
+      root.prepend(pattern);
+      for (const node of nodes)
+        for (const part of [node, ...node.querySelectorAll("[fill]")]) {
+          if (part.getAttribute("fill")?.toUpperCase() === base.toUpperCase())
+            part.setAttribute("fill", "url(#" + pattern.id + ")");
+        }
+    }
     const variant = f.variants.find((v) => v.name === row.object);
     if (variant && nodes.length) {
       const holder = document.createElement("div");
@@ -242,7 +271,13 @@ export async function exportPNG(
   download("page-" + (page + 1) + ".png", canvas.toDataURL());
 }
 export function spec(d: Design) {
-  const rows = d.fields
+  const rows: {
+    page: number;
+    field: string;
+    property: string;
+    option: string;
+    value: string;
+  }[] = d.fields
     .filter((f) => !f.ignore)
     .flatMap((f) =>
       props.flatMap((property) => {
@@ -268,6 +303,17 @@ export function spec(d: Design) {
           : [];
       }),
     );
+  for (const f of d.fields) {
+    const value = d.values[f.id]?.finish;
+    if (value)
+      rows.push({
+        page: f.page + 1,
+        field: f.name,
+        property: "finish",
+        option: value,
+        value,
+      });
+  }
   const field = d.fields.find((f) => f.id === "mark");
   if (field && canSwitch(d, field.page)) {
     const value = d.values.mark?.wordmark ?? "Signature";

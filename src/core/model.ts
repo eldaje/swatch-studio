@@ -40,11 +40,16 @@ const id = z
   .string()
   .regex(/^[a-zA-Z][\w-]*$/)
   .refine((x) => !(x in Object.prototype));
+export const finishNames = ["Plain", "Linen", "Pinstripe", "Dotted"] as const;
 const field = z.object({
   id,
   name: z.string(),
   page: z.number().int().nonnegative(),
   role: z.enum(roles),
+  finishes: z
+    .enum(finishNames)
+    .array()
+    .default([...finishNames]),
   fill: hex.optional(),
   stroke: hex.optional(),
   font: z.string().optional(),
@@ -77,6 +82,7 @@ const state = z.record(
       font: z.string().optional(),
       opacity: z.string().optional(),
       object: z.string().optional(),
+      finish: z.enum(finishNames).optional(),
       wordmark: z.enum(["Signature", "Fine script"]).optional(),
     })
     .strict(),
@@ -166,6 +172,12 @@ export function validate(input: unknown) {
       const f = d.fields.find((f) => f.id === key);
       if (
         !f ||
+        (row.finish &&
+          (f.ignore ||
+            f.role !== "background" ||
+            !f.fill ||
+            f.box ||
+            !f.finishes.includes(row.finish))) ||
         (row.wordmark && (key !== "mark" || !canSwitch(d, f.page))) ||
         props.some(
           (p) => row[p] !== undefined && !options(d, f, p).includes(row[p]!),
