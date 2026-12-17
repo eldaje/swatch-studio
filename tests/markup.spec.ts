@@ -4,7 +4,8 @@ test("editable markup, share, legend, clean PNG and library copies", async ({
   page,
 }, info) => {
   page.setDefaultTimeout(5000);
-  await page.addInitScript(() => {
+  await page.goto("/");
+  await page.evaluate(() => {
     Object.defineProperty(navigator, "clipboard", {
       value: { writeText: (s: string) => sessionStorage.setItem("notes", s) },
     });
@@ -14,7 +15,6 @@ test("editable markup, share, legend, clean PNG and library copies", async ({
         sessionStorage.setItem("shared", files[0].type),
     });
   });
-  await page.goto("/");
   const click = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
   const download = async (name: string) => {
@@ -93,7 +93,14 @@ test("editable markup, share, legend, clean PNG and library copies", async ({
   await click("Save to library");
   await expect(page.getByText(/Saved to library ·/)).toBeVisible();
   await click("Export image");
-  await click("Share / Photos");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByAltText("Annotated preview"))
+    .toBeVisible({ timeout: 10000 })
+    .catch(async (err) => {
+      console.log((await dialog.innerText()).slice(-400));
+      throw err;
+    });
+  await dialog.locator("button").filter({ hasText: "Share / Photos" }).click();
   expect(await page.evaluate(() => sessionStorage.getItem("shared"))).toBe(
     "image/png",
   );
