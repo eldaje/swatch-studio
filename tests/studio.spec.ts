@@ -658,7 +658,7 @@ test("save, live theme preview and exact ink reuse", async ({ page }, info) => {
   await page.goto("/");
   const click = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
-  await expect(page.locator("header button")).toHaveCount(2);
+  await expect(page.locator("header button")).toHaveCount(3);
   await click("Terracotta Ink");
   await click("Front");
   await page.getByLabel("Field", { exact: true }).selectOption("mark");
@@ -976,7 +976,7 @@ test("shoe themes change only chrome and preserve textured PNG bytes", async ({
   await page.goto("/");
   const click = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
-  const choose = page.getByLabel("Studio theme", { exact: true });
+  const choose = page.getByLabel("Theme preset", { exact: true });
   await click("Front");
   await click("Texture Explorer");
   await click("Paper");
@@ -984,7 +984,10 @@ test("shoe themes change only chrome and preserve textured PNG bytes", async ({
   const svg = await page.locator(".art svg").innerHTML();
   let reference: Buffer | undefined;
   for (const id of ["chron", "poler", "kd", "huarache", "stasis"]) {
+    await click("Menu");
+    await click("Settings");
     await choose.selectOption(id);
+    await click("Close");
     await expect(page.locator("html")).toHaveAttribute("data-skin", id);
     await expect(page.locator(".stage")).toHaveCSS(
       "background-color",
@@ -1011,12 +1014,46 @@ test("shoe themes change only chrome and preserve textured PNG bytes", async ({
     await click("Close");
   }
   await page.reload();
-  await expect(choose).toHaveValue("stasis");
+  await expect(page.locator("html")).toHaveAttribute("data-skin", "stasis");
   await click("Menu");
   await click("Settings");
   await page.getByLabel("Theme preset").selectOption("kd");
   await click("Close");
-  await expect(choose).toHaveValue("kd");
+  await expect(page.locator("html")).toHaveAttribute("data-skin", "kd");
   await click("Full screen");
   await expect(page.locator(".stage")).toHaveCSS("background-image", "none");
+});
+test("apply shoe colors to the artwork, preview, undo, redo and reopen", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const bg = page.locator(".art [data-id=back] rect");
+  await click("Design presets");
+  await click("KD 7 N7");
+  await expect(bg).toHaveAttribute("fill", "#ffffff");
+  await expect(page.locator(".shoeProof [data-id=back] rect")).toHaveAttribute(
+    "fill",
+    "#142424",
+  );
+  await page.screenshot({
+    path: "test-results/shoes-" + info.project.name + ".png",
+  });
+  await click("Apply KD 7 N7");
+  await expect(bg).toHaveAttribute("fill", "#142424");
+  await expect(page.locator("html")).toHaveAttribute("data-skin", "chron");
+  await page.getByTitle("Undo").click();
+  await expect(bg).toHaveAttribute("fill", "#ffffff");
+  await page.getByTitle("Redo").click();
+  await page.reload();
+  await expect(bg).toHaveAttribute("fill", "#142424");
+  await click("Front");
+  await expect(page.locator(".art [data-id=front] path")).toHaveAttribute(
+    "fill",
+    "#142424",
+  );
+  await page.screenshot({
+    path: "test-results/kd-design-" + info.project.name + ".png",
+  });
 });

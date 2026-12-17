@@ -2,37 +2,9 @@ import { ChevronDown } from "lucide-react";
 import outfit from "../fonts/outfit.txt?raw";
 import plex from "../fonts/ibm-plex-mono.txt?raw";
 export const fontNotices = [outfit, plex].join("\n");
+import { shoes } from "../core/shoes";
 export const themes = [
-  {
-    id: "chron",
-    name: "Chron Solarsoft",
-    material: "Matte canvas · suede",
-    colors: ["#D8DAD7", "#1C242E", "#9B744B"],
-  },
-  {
-    id: "poler",
-    name: "Poler Dunk High",
-    material: "Brushed suede · weatherproof weave",
-    colors: ["#7E7F7C", "#DDDFD3", "#323733", "#E7662F", "#D65D46"],
-  },
-  {
-    id: "kd",
-    name: "KD 7 N7",
-    material: "Molded shell · fine mesh",
-    colors: ["#142424", "#224852", "#58878C", "#749B9E", "#AEAA9F", "#2F302E"],
-  },
-  {
-    id: "huarache",
-    name: "Huarache Utility",
-    material: "Matte neoprene · cage trim",
-    colors: ["#D0CDBF", "#0A2367", "#7E0B12"],
-  },
-  {
-    id: "stasis",
-    name: "ACG Stasis Mineral Teal",
-    material: "Ripstop · neoprene",
-    colors: ["#72A4A4", "#686362", "#EDE5D1", "#F877AB", "#EC8745"],
-  },
+  ...shoes,
   {
     id: "custom",
     name: "Custom workspace",

@@ -1,4 +1,5 @@
-import { Switcher, currentTheme, type Theme } from "./Theme";
+import { DesignPresets } from "./DesignPresets";
+import { currentTheme, type Theme } from "./Theme";
 import { Regions } from "./Regions";
 import { Blend } from "./Blend";
 import { neighbors, touching } from "../core/contact";
@@ -444,7 +445,14 @@ function Studio() {
           Save
         </button>
         <span className="spacer" />
-        <Switcher compact theme={theme} change={style} />
+        <button
+          className="presetLaunch"
+          aria-label="Design presets"
+          onClick={() => M("shoes")}
+        >
+          <SwatchBook />
+          Presets
+        </button>
         <small className="status">
           {stored ? "●  Saved locally" : "Storage full · save to device"}
         </small>
@@ -1191,7 +1199,23 @@ function Studio() {
             <button className="close" title="Close" onClick={() => M("")}>
               <X />
             </button>
-            {modal === "regions" ? (
+            {modal === "shoes" ? (
+              <DesignPresets
+                d={d}
+                page={page}
+                owner={owner}
+                apply={(project, values) => {
+                  B([...past.slice(-59), { project: d }]);
+                  N([]);
+                  set(record(project, values));
+                  M("");
+                  arrange([]);
+                  say(
+                    "Design preset applied. Undo restores your previous palette and colors.",
+                  );
+                }}
+              />
+            ) : modal === "regions" ? (
               <Regions
                 d={d}
                 f={f}

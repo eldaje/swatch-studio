@@ -203,3 +203,21 @@ it("keeps distant same-color ribbons independent across transparent space", () =
   expect(shapes[0].group).not.toBe(shapes[1].group);
   expect(shapes.every((p) => p.traceReference === p.fill)).toBe(true);
 });
+import { previewShoe, shoes } from "../src/core/shoes";
+it("previews each shoe on the design without widening locked or client lists", () => {
+  for (const shoe of shoes) {
+    const d = card();
+    const result = previewShoe(d, shoe, true);
+    expect(result.changed).toBe(9);
+    expect(
+      validate({ ...result.project, values: result.values }).values,
+    ).toEqual(result.values);
+    expect(previewShoe(d, shoe, false).changed).toBe(0);
+    expect(previewShoe(d, shoe, true, false, 0).values.back).toBeUndefined();
+    d.fields[0].lock = true;
+    d.fields[1].allowed = ["#744B43"];
+    const protectedValues = previewShoe(d, shoe, true).values;
+    expect(protectedValues.front).toBeUndefined();
+    expect(protectedValues.flora).toBeUndefined();
+  }
+});

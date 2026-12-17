@@ -112,13 +112,19 @@ The color-name lookup, file decoding, upload storage, palette actions and render
 
 Save beside the design name opens two destinations in both modes. To library adds a named version to Saves and Gallery on the current browser and origin. To device downloads an editable project JSON with the named version, drafts and project history. Use Menu → Setup → Open design to reopen it in the owner app. Menu → Export contains the PNG, PDF and specification downloads. Client builds retain Export and omit owner Setup.
 
+### Apply a shoe palette to artwork
+
+Open Presets next to Save on any design. Choose a shoe to preview mapped inks. Show current compares with the active draft. Invert exchanges the background and lettering roles. Uncheck All sides or All pages to limit changes to the active page. For longer documents the proof shows the active page only. Apply commits one undoable change. Existing textures, objects, fonts and geometry stay in place.
+
+In the owner studio Apply adds the listed new inks to this project's Identity sheet. Client builds use only the approved colors already in the configuration. Preload the desired shoe inks in that sheet before building a client file. Field restrictions and locks still apply. Groups spanning multiple pages are skipped in single-page mode. Untraced photos need editable regions first. Check contrast on the result, especially on mid-grey or locked backgrounds.
+
 ### Studio themes
 
-Use the striped swatch in the header or Menu → Settings to choose Chron Solarsoft (the fresh-install default), Poler Dunk High, KD 7 N7, Huarache Utility or ACG Stasis Mineral Teal. These use the supplied shoe palettes and CSS surface effects. The studio preview stays neutral #EDEDED without grain. Applied design materials remain visible.
+Use Menu → Settings to choose Chron Solarsoft (the fresh-install default), Poler Dunk High, KD 7 N7, Huarache Utility or ACG Stasis Mineral Teal. These use the supplied shoe palettes and CSS surface effects. The studio preview stays neutral #EDEDED without grain. Applied design materials remain visible.
 
 Workspace sets the outer background, Accent sets action colors, and Highlight sets selection and focus indicators. Choosing a Canvas color switches to Custom workspace. Older saved custom settings reopen in that mode. Per-theme overrides stay in local browser storage and never enter project JSON, the approved ink palette or print exports. Reset workspace clears local overrides.
 
-The shell and panels use Outfit for labels and IBM Plex Mono for tabular values. Latin WOFF2 files and SIL Open Font License notices are bundled locally under src/fonts and the notices appear in Settings. The UI fonts do not become approved design fonts. Add a new preset in src/ui/Theme.tsx and define its surface tokens in src/themes.css. Keep material treatments outside the preview and rendered SVG.
+The shell and panels use Outfit for labels and IBM Plex Mono for tabular values. Latin WOFF2 files and SIL Open Font License notices are bundled locally under src/fonts and the notices appear in Settings. The UI fonts do not become approved design fonts. Add a new palette and mapping in src/core/shoes.ts and define its surface tokens in src/themes.css. Keep material treatments outside the preview and rendered SVG.
 
 On a two-sided project, the opposite side’s active colors appear above the palette and in the full-screen tray. Edited colors appear first. Repeated hex values share one swatch. Tap to reuse the exact value. Locked targets and unapproved colors are disabled. This lists field colors before blending, opacity or material effects.
 

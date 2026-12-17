@@ -1,14 +1,15 @@
 # Swatch Studio — builder handoff
 
-**Updated 2026-12-17 · America/Denver · v12 in preview · v5 on the shared test site**
+**Updated 2026-12-17 · America/Denver · v13 ready for preview · v5 on the shared test site**
 
-Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v12 application commit](https://github.com/eldaje/swatch-studio/commit/be7f7e459738cb22bb9b03c3964030c9d344d573) is deployed to preview. This push records the deployment. No merge or production promotion.
+Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v12 application commit](https://github.com/eldaje/swatch-studio/commit/be7f7e459738cb22bb9b03c3964030c9d344d573) is deployed to preview. This push adds v13 artwork presets. No merge or production promotion.
 
 **Start here on every turn.** Edit this file in place with **every push**, including documentation and fixes. Keep the current snapshot short. Use Git history for older notes. Before pushing, replace stale status, priorities, checks and risks, then follow the release procedure below.
 
 ## Where work stopped
 
-- **v12 studio themes.** Header swatch and Settings select five shoe presets plus Custom workspace. New installations start on Chron Solarsoft. Old custom preferences retain their own workspace. Named themes keep the stage neutral. Choosing Canvas switches to Custom. Selection and per-theme overrides persist in local storage. All builds use local OFL fonts.
+- **v13 artwork presets.** Presets next to Save previews all five shoe palettes on editable designs. Compare to current, invert, apply to active page or all and undo as one edit. Owner Apply adds the displayed inks to the project. Clients need preapproved inks. Keep surface materials independent. Locked groups and groups crossing a single-page selection stay intact. For documents over two pages only the current page is shown. Review contrast on midtone backgrounds. Check the detected roles if a generic upload maps poorly.
+- **v12 studio themes.** Settings selects five shoe presets plus Custom workspace. New installations start on Chron Solarsoft. Old custom preferences retain their own workspace. Named themes keep the stage neutral. Choosing Canvas switches to Custom. Selection and per-theme overrides persist in local storage. All builds use local OFL fonts.
 - **v11 tracing.** Strong brightness changes can divide two faces sharing one color. Proximity, hue and shade link smaller fragments to large faces. New traces retain shared lighting references and group gradient bounds. Edit group supports tap or checkbox selection, zoom, names, separation, undo and redo. Group changes preserve existing ink selections. Reopen a sample to use the new trace. Saved traces retain their mappings.
 - **Fidelity check.** 94 hand-picked points across five examples. At 10 clusters, same-piece pairs linked rose from 115/121 in v10 to 121/121 automatically. Incorrect cross-piece links dropped from 30/742 to 9/742. All nine were between two touching Cylyndyr copper bands. The sample-only correction separates them, leaving zero incorrect links at those points. This is a development fixture, not a general recognition score. Never select sample labels by uploaded filename.
 - **v10 surfaces.** Set materials by vector layer and strength. All backgrounds links eligible sides when applying an edit. Keep the white badge, ring and ink separate by default. The full-screen layers toggle temporarily hides applied materials. Export offers a clean PDF and print manifest for future provider preflight. No ordering or quotes are connected.
@@ -53,7 +54,7 @@ npm run e2e
 
 Both builds must exist before Playwright. Web output is `dist/`. The DIY file is `dist-offline/swatch-studio.html`. Open it directly and check that no external requests occur. Screenshots go to `test-results/`. Run `npm run format` before staging changed TypeScript or CSS.
 
-**Last application checks** — v12 lint, strict TypeScript, 13 unit cases, web and offline builds and 42 Playwright runs passed locally. Desktop and 390 px Chromium confirmed unchanged SVG and byte-identical textured front PNGs across all five presets, a flat neutral stage, stored selection and full-screen neutrality. The private web build loaded both fonts and passed save, reload, side switching, PNG export and all theme switches. DIY and client files exported ink-only PDFs and print manifests offline. Vercel reported READY and returned HTTP 200 with the matching JS entry. No local failures. Physical Safari and press proofs remain untested. [Application CI 50115050018](https://github.com/eldaje/swatch-studio/actions/runs/50115050018) passed all stages.
+**Last application checks** — v13 lint, strict TypeScript, 14 unit tests, web and offline builds and 44 Playwright tests passed on desktop and 390 px Chromium. Fixed a collapsed two-sided proof and accessible shoe names before the passing rerun. Private web smoke checks covered five proofs, library save and reload, inverted letterhead, Atlas facets and PNG export. Client and DIY files applied KD and exported PNG. Physical Safari and press proofs remain untested. CI and preview pending.
 
 ## Deployments
 
@@ -101,6 +102,7 @@ npx vercel deploy dist --scope acs-c4a9 --yes --meta sourceSha="$(git rev-parse 
 | --- | --- |
 | `src/core/intake.ts`, `src/ui/Setup.tsx` | File picker, PDF.js conversion, trim detection, SVG grouping, raster masks and field review |
 | `src/core/model.ts`, `paint.ts`, `contact.ts` | Versioned Zod validation, approved options, locks, pairs, color names, transfer, opposite-side inks and contrast |
+| `src/core/shoes.ts`, `src/ui/DesignPresets.tsx` | Shared shoe inks, role recipes, approval filtering and artwork preview |
 | `src/ui/Theme.tsx`, `src/themes.css`, `src/fonts/` | Theme picker, presets, shell and panel surfaces, local UI fonts and licenses |
 | `src/ui/Regions.tsx`, `src/core/sampleLabels.ts`, `tests/ribbon-probes.json` | Manual grouping editor, annotated sample anchors and trace test coordinates |
 | `src/core/trace.ts`, `tracePaint.ts`, `src/ui/Samples.tsx`, `Blend.tsx`, `src/samples/` | Local color segmentation, contour walks, grouped regions, approved stops and supplied studies |
