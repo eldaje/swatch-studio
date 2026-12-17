@@ -1,8 +1,8 @@
 # Swatch Studio — builder handoff
 
-**Updated 2026-12-17 · America/Denver · v10 ready for preview, v9 in preview · v5 on the shared test site**
+**Updated 2026-12-17 · America/Denver · v10 in preview · v5 on the shared test site**
 
-Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. v10 includes the texture and tracing changes below. Preview verification is pending. No merge or production promotion.
+Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v10 application commit](https://github.com/eldaje/swatch-studio/commit/0c0236465494e79775568870d59eed0c8669dea2) is deployed to preview. This push records the deployment. No merge or production promotion.
 
 **Start here on every turn.** Edit this file in place with **every push**, including documentation and fixes. Keep the current snapshot short. Use Git history for older notes. Before pushing, replace stale status, priorities, checks and risks, then follow the release procedure below.
 
@@ -50,16 +50,17 @@ npm run e2e
 
 Both builds must exist before Playwright. Web output is `dist/`. The DIY file is `dist-offline/swatch-studio.html`. Open it directly and check that no external requests occur. Screenshots go to `test-results/`. Run `npm run format` before staging changed TypeScript or CSS.
 
-**Last application checks** — v10 local lint, strict TypeScript, 12 Vitest cases, both builds and 38 Playwright cases passed on desktop and 390 px Chromium. A separate check loaded all five samples offline, verified full opaque pixel coverage of the traced paths, and checked the two-page clean PDF and print manifest on DIY and client files. This checks gaps, not object recognition accuracy. No known failing local checks. Physical Safari, press proofs and provider APIs remain untested. Remote CI pending.
+**Last application checks** — v10 local lint, strict TypeScript, 12 Vitest cases, both builds and 38 Playwright cases passed on desktop and 390 px Chromium. A separate check loaded all five samples offline, verified full opaque pixel coverage of the traced paths, and checked the two-page clean PDF and print manifest on DIY and client files. This measures gaps only. Review object identity manually. The private web build passed save, reload, side switching, PNG export and Atlas tracing. Vercel reported READY and returned HTTP 200 with the expected JS entry. No known failing local checks. Physical Safari, press proofs and provider APIs remain untested. [Application CI 50074088900](https://github.com/eldaje/swatch-studio/actions/runs/50074088900) passed all stages.
 
 ## Deployments
 
-The test project is `acs-c4a9/swatch-studio-test`. **[Shared test URL](https://swatch-studio-test.vercel.app) still serves v5.** Use the v9 preview for the latest review. Protected links require Vercel access. Share temporary links privately and never commit access parameters.
+The test project is `acs-c4a9/swatch-studio-test`. **[Shared test URL](https://swatch-studio-test.vercel.app) still serves v5.** Use the v10 preview for the latest review. Protected links require Vercel access. Share temporary links privately and never commit access parameters.
 
 These were static uploads. The table matches served JS filenames to archived builds. Git SHAs identify the corresponding public code revision, not an exact Git checkout of the private artwork. The public repo substitutes sample contact lines. Dates are Mountain time.
 
 | Date | Version and environment | Public code | Verified JS entry | Changes |
 | --- | --- | --- | --- | --- |
+| 2026-12-17 | [v10 preview](https://swatch-studio-test-2uvuvlls0-acs-c4a9.vercel.app) | [0c023646](https://github.com/eldaje/swatch-studio/commit/0c0236465494e79775568870d59eed0c8669dea2) | `index-Dm7Wod5q.js` | Five samples, tracing, gradients, tiled material controls, ink-only PDF and manifest. Private card back. |
 | 2026-12-17 | [v9 preview](https://swatch-studio-test-3nrt8a7r0-acs-c4a9.vercel.app) | [c9184228](https://github.com/eldaje/swatch-studio/commit/c9184228d4eeb03343761d9518976de9dfb3ec6b) | `index-spkNLeB-.js` | Save, theme preview, alignment, opposite-side inks |
 | 2026-12-16 | [v8 preview](https://swatch-studio-test-kkupz31m0-acs-c4a9.vercel.app) | [fbfc7ae3](https://github.com/eldaje/swatch-studio/commit/fbfc7ae3fbfac8c9c685bec85c8d090ce11c7600) | `index-CGE6eb4q.js` | Uploads, object tools, pairing, PDF export |
 | 2026-12-16 | [v5 active test deployment](https://swatch-studio-test-nzlcfulp5-acs-c4a9.vercel.app) | [bbaab07d](https://github.com/eldaje/swatch-studio/commit/bbaab07d4eb09d56c66b23252aba582a54ed1bea) | `index-DvGt1Zop.js` | Tray, gallery, history, CSV, settings |
