@@ -409,31 +409,71 @@ test("finish and remix previews are reversible and portable", async ({
   await expect(bg).toHaveAttribute("fill", "#ffffff");
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Linen", exact: true })
+    .getByRole("button", { name: "Paper", exact: true })
     .click();
   await page.reload();
-  await expect(bg).toHaveAttribute("fill", "url(#finish-back)");
+  await expect(page.locator(".art [data-material=Paper]")).toHaveCount(2);
   await click("Remix");
   await page.screenshot({
     path: "test-results/remix-" + info.project.name + ".png",
   });
   await click("Forest Green / Warm Cream");
-  await expect(page.locator(".art pattern rect")).toHaveAttribute(
-    "fill",
-    "#1A3628",
-  );
+  await expect(bg).toHaveAttribute("fill", "#1A3628");
   await click("Texture Explorer");
   await page.screenshot({
     path: "test-results/texture-" + info.project.name + ".png",
   });
-  await click("Dotted");
+  await click("Oak wood");
   await click("Export");
   const wait = page.waitForEvent("download");
   await click("Back PNG");
-  await (await wait).saveAs("test-results/dots-" + info.project.name + ".png");
+  await (await wait).saveAs("test-results/oak-" + info.project.name + ".png");
   await page.getByTitle("Close").click();
   await page.getByTitle("Undo").click();
-  await expect(page.locator(".art pattern path")).toHaveCount(2);
+  await expect(page.locator(".art [data-material=Paper]")).toHaveCount(2);
   await click("Restore defaults");
   await expect(bg).toHaveAttribute("fill", "#ffffff");
+});
+test("badge edges and center are independent", async ({ page }, info) => {
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Front");
+  const select = page.getByLabel("Field", { exact: true });
+  await select.selectOption("ring:stroke");
+  await click("Terracotta Ink");
+  await click("Inner border");
+  await click("Deep Navy");
+  await click("Center");
+  await click("Pale Blush");
+  await click("Fine script");
+  await page.reload();
+  await expect(page.locator(".art [data-id=ring] [stroke]")).toHaveAttribute(
+    "stroke",
+    "#744B43",
+  );
+  await expect(
+    page.locator('.art [data-id=ring] [fill="#a59d00"]'),
+  ).toHaveCount(1);
+  await expect(page.locator(".art [data-badge=inner]")).toHaveAttribute(
+    "stroke",
+    "#111A2C",
+  );
+  await expect(page.locator(".art [data-badge=center]")).toHaveAttribute(
+    "fill",
+    "#F0E9E8",
+  );
+  await click("Full screen");
+  await page.getByLabel("Tray property").selectOption("inner");
+  await page.screenshot({
+    path: "test-results/badge-" + info.project.name + ".png",
+  });
+  await click("None");
+  await expect(page.locator(".art [data-badge=inner]")).toHaveCount(0);
+  await click("Exit full screen");
+  await click("Restore defaults");
+  await expect(page.locator(".art [data-badge=center]")).toHaveAttribute(
+    "fill",
+    "#ffffff",
+  );
 });

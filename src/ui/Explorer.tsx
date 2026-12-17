@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { render } from "../core/art";
-import { finishes, finishValues, remix } from "../core/finishes";
+import { material, finishes, finishValues, remix } from "../core/finishes";
 import type { Design, Values } from "../core/model";
 export function Explorer({
   d,
@@ -15,12 +15,7 @@ export function Explorer({
 }) {
   const [offset, setOffset] = useState(0);
   const backgrounds = d.fields.filter(
-    (x) =>
-      x.page === page &&
-      x.role === "background" &&
-      x.fill &&
-      !x.box &&
-      !x.ignore,
+    (x) => x.page === page && x.role === "background" && x.fill && !x.ignore,
   );
   const [id, setId] = useState(backgrounds[0]?.id);
   const field = backgrounds.find((f) => f.id === id);
@@ -38,7 +33,7 @@ export function Explorer({
       <h2>{texture ? "Texture Explorer" : "Remix"}</h2>
       <p>
         {texture
-          ? "Choose a finish for this background. Contrast uses the base color."
+          ? "Preview this side on a material. Contrast uses the original ink colors."
           : "Try approved pairs across all pages. Locked fields keep their colors."}{" "}
         Tap a preview to apply it to draft {d.active}.
       </p>
@@ -58,7 +53,7 @@ export function Explorer({
       {!collection.length && (
         <p className="warn">
           {texture
-            ? "Choose a page with an unlocked vector background and approved finishes."
+            ? "Choose a page with an unlocked background and approved finishes."
             : "No other approved pair fits the unlocked fields."}
         </p>
       )}
@@ -81,28 +76,15 @@ export function Explorer({
               ))}
             </div>
             {texture && field && (
-              <svg
+              <div
                 className="finishChip"
-                aria-hidden="true"
-                viewBox="0 0 36 10"
-                preserveAspectRatio="none"
-              >
-                <rect
-                  width="36"
-                  height="10"
-                  fill={
+                style={{
+                  background:
                     name === "Plain"
-                      ? (values[field.id]?.fill ?? field.fill)
-                      : "url(#sample" +
-                        i +
-                        "p" +
-                        page +
-                        "finish-" +
-                        field.id +
-                        ")"
-                  }
-                />
-              </svg>
+                      ? "white"
+                      : "center / cover url(" + material(name) + ")",
+                }}
+              />
             )}
             {name}
           </button>

@@ -79,9 +79,9 @@ it("honors locked fields and approved finishes during remix and import", () => {
   const d = card(),
     bg = d.fields.find((f) => f.id === "back")!;
   bg.finishes = ["Linen"];
-  expect(finishValues(d, bg, "Dotted")).toEqual({});
+  expect(finishValues(d, bg, "Felt")).toEqual({});
   expect(() =>
-    validate({ ...d, values: { back: { finish: "Dotted" } } }),
+    validate({ ...d, values: { back: { finish: "Felt" } } }),
   ).toThrow();
   d.values = finishValues(d, bg, "Linen");
   bg.lock = true;
@@ -90,4 +90,23 @@ it("honors locked fields and approved finishes during remix and import", () => {
       (x) => x.values.back.finish === "Linen" && !x.values.back.fill,
     ),
   ).toBe(true);
+});
+it("migrates old texture defaults and saves without expanding custom subsets", () => {
+  const d = card();
+  const fields = d.fields.map((f, i) => ({
+    ...f,
+    finishes:
+      i === 0 ? ["Linen", "Dotted"] : ["Plain", "Linen", "Pinstripe", "Dotted"],
+  }));
+  const values = { back: { fill: "#744B43", finish: "Pinstripe" } };
+  const next = validate({
+    ...d,
+    fields,
+    values,
+    saved: [{ name: "Test", values }],
+  });
+  expect(next.fields[0].finishes).toEqual(["Linen"]);
+  expect(next.fields[5].finishes).toContain("Oak wood");
+  expect(next.saved[0].values.back.fill).toBe("#744B43");
+  expect(next.values.back.finish).toBeUndefined();
 });

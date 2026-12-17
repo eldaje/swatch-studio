@@ -272,9 +272,9 @@ export function Setup({
             <i style={{ background: f.fill ?? f.stroke }} /> {f.name} ·{" "}
             {f.ignore ? "Ignored" : f.role} · {f.page + 1}
           </summary>
-          {f.role === "background" && f.fill && !f.box && (
+          {f.role === "background" && f.fill && (
             <fieldset>
-              <legend>Approved finishes</legend>
+              <legend>Approved materials</legend>
               {finishNames.map((name) => (
                 <label key={name}>
                   <input

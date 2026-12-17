@@ -11,9 +11,7 @@ import { fingerprint } from "./library";
 
 export function finishes(d: Design, field: Field) {
   const members = group(d, field);
-  if (
-    members.some((x) => x.lock || x.role !== "background" || !x.fill || x.box)
-  )
+  if (members.some((x) => x.lock || x.role !== "background" || !x.fill))
     return [];
   return field.finishes.filter((v) =>
     members.every((x) => x.finishes.includes(v)),
@@ -62,4 +60,15 @@ export function finishValues(
   if (!finishes(d, f).includes(finish)) return values;
   for (const x of group(d, f)) values[x.id] = { ...values[x.id], finish };
   return values;
+}
+
+import { finishNames } from "./model";
+const samples = import.meta.glob<string>("../materials/*.webp", {
+  eager: true,
+  query: "?inline",
+  import: "default",
+});
+export function material(name: string) {
+  const i = finishNames.findIndex((n) => n === name);
+  return samples["../materials/" + (i - 1) + ".webp"];
 }

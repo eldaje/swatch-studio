@@ -862,3 +862,14 @@ nav .on,
   border-radius: 6px;
   border: 1px solid #0001;
 }
+.badgeTabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.badgeTabs button {
+  font-size: 12px;
+  padding-inline: 0;
+}
+.tiles .finishChip {
+  height: 59px;
+}

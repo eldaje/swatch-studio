@@ -40,16 +40,42 @@ const id = z
   .string()
   .regex(/^[a-zA-Z][\w-]*$/)
   .refine((x) => !(x in Object.prototype));
-export const finishNames = ["Plain", "Linen", "Pinstripe", "Dotted"] as const;
+export const finishNames = [
+  "Plain",
+  "Felt",
+  "Paper",
+  "Oak wood",
+  "Kraft paper",
+  "Linen",
+  "Leather",
+  "Cork",
+  "Brushed aluminum",
+  "Marble",
+] as const;
+// v6 wrote its entire default list into every field, even on untouched projects.
+const obsolete = (value: unknown) =>
+  value === "Pinstripe" || value === "Dotted";
+function migrateFinishes(value: unknown) {
+  if (!Array.isArray(value)) return value;
+  if (
+    JSON.stringify(value) ===
+    JSON.stringify(["Plain", "Linen", "Pinstripe", "Dotted"])
+  )
+    return [...finishNames];
+  return value.filter((item) => !obsolete(item));
+}
 const field = z.object({
   id,
   name: z.string(),
   page: z.number().int().nonnegative(),
   role: z.enum(roles),
-  finishes: z
-    .enum(finishNames)
-    .array()
-    .default([...finishNames]),
+  finishes: z.preprocess(
+    migrateFinishes,
+    z
+      .enum(finishNames)
+      .array()
+      .default([...finishNames]),
+  ),
   fill: hex.optional(),
   stroke: hex.optional(),
   font: z.string().optional(),
@@ -71,7 +97,15 @@ const field = z.object({
     .default([]),
   box: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),
 });
-export const props = ["fill", "stroke", "font", "opacity", "object"] as const;
+export const props = [
+  "fill",
+  "stroke",
+  "inner",
+  "center",
+  "font",
+  "opacity",
+  "object",
+] as const;
 export type Prop = (typeof props)[number];
 const state = z.record(
   id,
@@ -79,10 +113,15 @@ const state = z.record(
     .object({
       fill: hex.optional(),
       stroke: hex.optional(),
+      inner: hex.optional(),
+      center: hex.optional(),
       font: z.string().optional(),
       opacity: z.string().optional(),
       object: z.string().optional(),
-      finish: z.enum(finishNames).optional(),
+      finish: z.preprocess(
+        (v) => (obsolete(v) ? undefined : v),
+        z.enum(finishNames).optional(),
+      ),
       wordmark: z.enum(["Signature", "Fine script"]).optional(),
     })
     .strict(),
@@ -147,7 +186,11 @@ export function options(d: Design, f: Field, p: Prop) {
     case "object":
       return ["Show", "Hide", ...f.variants.map((v) => v.name)];
     default:
-      return f[p]
+      return (
+        p === "inner" || p === "center"
+          ? f.id === "ring" && d.pages[f.page]?.includes('data-id="flora"')
+          : f[p]
+      )
         ? colors(d)
             .map((c) => c.hex)
             .filter((h) => !f.allowed || f.allowed.includes(h))
@@ -176,7 +219,6 @@ export function validate(input: unknown) {
           (f.ignore ||
             f.role !== "background" ||
             !f.fill ||
-            f.box ||
             !f.finishes.includes(row.finish))) ||
         (row.wordmark && (key !== "mark" || !canSwitch(d, f.page))) ||
         props.some(
@@ -234,15 +276,19 @@ export function contrast(a: string, b: string, alpha = 1) {
     r = lum(rgb(a).map((x, i) => alpha * x + (1 - alpha) * bg[i])) / lum(bg);
   return Math.max(r, 1 / r);
 }
-export function ratio(d: Design, f: Field, h: string) {
+export function ratio(d: Design, f: Field, h: string, p?: Prop) {
   const bg = d.fields.find(
     (x) => x.page === f.page && x.role === "background" && x.id !== f.id,
   );
   return contrast(
     h,
-    bg && !["mark", "line"].includes(f.id)
-      ? (d.values[bg.id]?.fill ?? bg.fill ?? "#FFFFFF")
-      : "#FFFFFF",
+    f.id === "ring" && (p === "inner" || p === "center")
+      ? (d.values.ring?.fill ?? f.fill!)
+      : ["mark", "line"].includes(f.id)
+        ? (d.values.ring?.center ?? "#FFFFFF")
+        : bg
+          ? (d.values[bg.id]?.fill ?? bg.fill ?? "#FFFFFF")
+          : "#FFFFFF",
     Number(d.values[f.id]?.opacity ?? 1),
   );
 }
@@ -255,7 +301,13 @@ export function canSwitch(d: Design, page: number) {
     )
   );
 }
-export function originalPaint(f: Field, p: "fill" | "stroke", values: Values) {
+export function originalPaint(
+  f: Field,
+  p: "fill" | "stroke" | "inner" | "center",
+  values: Values,
+) {
+  if (p === "inner" || p === "center")
+    return f.id === "ring" && p === "center" ? "#FFFFFF" : undefined;
   return f.id === "line" &&
     p === "fill" &&
     values.mark?.wordmark === "Fine script"

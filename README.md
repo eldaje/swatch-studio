@@ -84,6 +84,8 @@ Choose Front to reveal Signature and Fine script below the side buttons, includi
 
 ## Texture Explorer and Remix
 
-Texture Explorer previews Plain, Linen, Pinstripe and Dotted on the current page's vector background. These are fixed SVG finishes, with coverage calculated from the original shape. Use Setup to restrict finishes for each background. All four are available on existing vector projects by default. Raster masks are excluded. Contrast estimates use the underlying solid color.
+On Front, choose Badge · Outer border, Badge · Inner border or Badge · Center in Field. The original ring fill stays separate. Choose None to remove the optional inner border. In full screen choose Badge Ring and the property in the tray.
+
+Texture Explorer simulates Felt, Paper, Oak wood, Kraft paper, Linen, Leather, Cork, Brushed aluminum and Marble across the sheet. The nine AI-generated samples are embedded locally and blend over the artwork in previews and PNGs. Plain restores the flat artwork. These previews are approximations. Contrast estimates use the solid ink colors. Setup controls the approved choices for each vector background. Legacy Pinstripe and Dotted selections revert to flat artwork when opening old saves.
 
 Remix previews up to four approved pairs per batch. Each option shows the pages together. Choose a preview to apply it or close the window to discard the previews. Remix keeps existing finishes, artwork, font, opacity, locks and object selections. The Lofty subtitle takes dark ink on its white badge. Groups that would split across incompatible colors stay unchanged. Use Try a copy first to preserve a separate working draft.

@@ -55,7 +55,12 @@ function start() {
   return data.pages.length ? prepare(data) : card();
 }
 const properties = (f: Field) =>
-  props.filter((p) => p === "opacity" || p === "object" || f[p]);
+  props.filter(
+    (p) =>
+      p === "opacity" ||
+      p === "object" ||
+      (p === "inner" || p === "center" ? f.id === "ring" : f[p]),
+  );
 function Studio() {
   const [d, set] = useState(start),
     [combo, C] = useState(false),
@@ -129,7 +134,28 @@ function Studio() {
     page = f.page,
     fields = d.fields.filter((x) => !x.ignore && x.page === page);
   const p = properties(f).includes(prop) ? prop : properties(f)[0];
-  const paint = p === "fill" || p === "stroke";
+  const paint = ["fill", "stroke", "inner", "center"].includes(p);
+  const badge = f.id === "ring";
+  const label = (key: Prop) =>
+    badge
+      ? ((
+          {
+            fill: "Ring",
+            stroke: "Outer border",
+            inner: "Inner border",
+            center: "Center",
+          } as Partial<Record<Prop, string>>
+        )[key] ?? key)
+      : key === "stroke" && outline(f)
+        ? "Outline"
+        : key;
+  const hiddenEdge = p === "inner" && !d.values.ring?.inner;
+  function removeEdge() {
+    const row = { ...d.values.ring };
+    delete row.inner;
+    change({ ...d.values, ring: row });
+  }
+
   const current =
     d.values[f.id]?.[p] ??
     (p === "opacity"
@@ -138,7 +164,7 @@ function Studio() {
         ? "Show"
         : p === "font"
           ? f.font
-          : originalPaint(f, p, d.values))!;
+          : (originalPaint(f, p, d.values) ?? d.values.ring?.fill ?? f.fill))!;
   const palette = colors(d),
     library = pairs(d),
     pairing = library[pair] ?? library[0];
@@ -151,7 +177,7 @@ function Studio() {
   const list = [...new Set(choices)].filter(
     (v) =>
       !paint ||
-      ((!hide || ratio(d, f, v) >= 3) && (!fav || d.favorites.includes(v))),
+      ((!hide || ratio(d, f, v, p) >= 3) && (!fav || d.favorites.includes(v))),
   );
   const index = list.indexOf(current),
     liked = d.favorites.includes(current);
@@ -442,13 +468,18 @@ function Studio() {
                       >
                         {properties(f).map((k) => (
                           <option key={k} value={k}>
-                            {k === "stroke" && outline(f) ? "Outline" : k}
+                            {label(k)}
                           </option>
                         ))}
                       </select>
-                      <code>{current}</code>
+                      <code>{hiddenEdge ? "None" : current}</code>
                     </div>
                     <div className="trayScroll">
+                      {p === "inner" && (
+                        <button disabled={locked} onClick={removeEdge}>
+                          None
+                        </button>
+                      )}
                       {!list.length && "No matches"}
                       {list.map((v) => (
                         <button
@@ -456,7 +487,7 @@ function Studio() {
                           disabled={locked}
                           aria-label={title(v)}
                           title={title(v) + " " + v}
-                          aria-pressed={v === current}
+                          aria-pressed={!hiddenEdge && v === current}
                           style={paint ? { background: v } : undefined}
                           onClick={() => change(swap(d, f, p, v))}
                         >
@@ -477,6 +508,17 @@ function Studio() {
                   className={"art " + (combo ? "interactive" : "")}
                   onClick={(e) => {
                     if (!combo) return;
+                    const part = (e.target as Element).getAttribute(
+                      "data-badge",
+                    );
+                    if (part) {
+                      const ring = fields.find((x) => x.id === "ring");
+                      if (ring) {
+                        choose(ring);
+                        S(part as Prop);
+                      }
+                      return;
+                    }
                     const id = (e.target as Element)
                       .closest("[data-id]")
                       ?.getAttribute("data-id");
@@ -484,7 +526,7 @@ function Studio() {
                     if (x) {
                       choose(x);
                       if (
-                        outline(x) &&
+                        (outline(x) || x.id === "ring") &&
                         (e.target as Element).hasAttribute("stroke")
                       )
                         S("stroke");
@@ -574,11 +616,18 @@ function Studio() {
             </div>
             <select
               aria-label="Field"
-              value={f.id + (p === "stroke" && outline(f) ? ":outline" : "")}
+              value={
+                f.id +
+                (badge && ["stroke", "inner", "center"].includes(p)
+                  ? ":" + p
+                  : p === "stroke" && outline(f)
+                    ? ":outline"
+                    : "")
+              }
               onChange={(e) => {
                 const [id, part] = e.target.value.split(":");
                 choose(fields.find((x) => x.id === id)!);
-                if (part) S("stroke");
+                if (part) S(part === "outline" ? "stroke" : (part as Prop));
               }}
             >
               {fields.flatMap((x) => [
@@ -586,6 +635,18 @@ function Studio() {
                   {x.name}
                   {x.group ? " · " + x.group : ""}
                 </option>,
+                ...(x.id === "ring"
+                  ? ["Outer border", "Inner border", "Center"].map(
+                      (name, i) => (
+                        <option
+                          key={name}
+                          value={"ring:" + ["stroke", "inner", "center"][i]}
+                        >
+                          Badge · {name}
+                        </option>
+                      ),
+                    )
+                  : []),
                 outline(x) && (
                   <option key={x.id + ":outline"} value={x.id + ":outline"}>
                     {x.name} outline
@@ -593,18 +654,26 @@ function Studio() {
                 ),
               ])}
             </select>
-            <div className="tabs">
-              {props.map((k) => (
+            <div className={badge ? "tabs badgeTabs" : "tabs"}>
+              {(badge
+                ? properties(f)
+                : props.filter((k) => k !== "inner" && k !== "center")
+              ).map((k) => (
                 <button
                   key={k}
                   disabled={!properties(f).includes(k)}
                   className={p === k ? "tab" : ""}
                   onClick={() => S(k)}
                 >
-                  {k === "stroke" && outline(f) ? "Outline" : k}
+                  {label(k)}
                 </button>
               ))}
             </div>
+            {p === "inner" && (
+              <button disabled={locked || hiddenEdge} onClick={removeEdge}>
+                Remove inner border
+              </button>
+            )}
             {combo && pairing && (
               <div className="pair row">
                 <i style={{ background: pairing.dark.hex }} />
@@ -632,8 +701,8 @@ function Studio() {
                 <div className="choice row">
                   <b style={{ background: current }} />
                   <div>
-                    <h3>{title(current)}</h3>
-                    <code>{current}</code>
+                    <h3>{hiddenEdge ? "No inner border" : title(current)}</h3>
+                    <code>{hiddenEdge ? "None" : current}</code>
                   </div>
                   <span className="spacer" />
                   <button
@@ -651,9 +720,11 @@ function Studio() {
                   </button>
                 </div>
                 <div className="row">
-                  <span className={ratio(d, f, current) < 3 ? "warn" : "ratio"}>
-                    {ratio(d, f, current).toFixed(2)}:1{" "}
-                    {ratio(d, f, current) < 3 ? "· Too faint" : "contrast"}
+                  <span
+                    className={ratio(d, f, current, p) < 3 ? "warn" : "ratio"}
+                  >
+                    {ratio(d, f, current, p).toFixed(2)}:1{" "}
+                    {ratio(d, f, current, p) < 3 ? "· Too faint" : "contrast"}
                   </span>
                   <span className="spacer" />
                   <label>
@@ -679,7 +750,7 @@ function Studio() {
                       title={title(v) + " " + v}
                       aria-label={title(v)}
                       disabled={locked}
-                      className={v === current ? "chosen" : ""}
+                      className={!hiddenEdge && v === current ? "chosen" : ""}
                       style={{
                         background: v,
                         color:
@@ -689,7 +760,7 @@ function Studio() {
                       }}
                       onClick={() => change(swap(d, f, p, v))}
                     >
-                      {v === current && <Check />}
+                      {!hiddenEdge && v === current && <Check />}
                     </button>
                   ))}
                 </div>
@@ -700,7 +771,7 @@ function Studio() {
                   <button
                     disabled={locked}
                     key={v}
-                    className={v === current ? "on" : ""}
+                    className={!hiddenEdge && v === current ? "on" : ""}
                     onClick={() => change(swap(d, f, p, v))}
                   >
                     {v}

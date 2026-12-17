@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.0.0 — Unreleased
+- Separated the Lofty outer border, ring, optional inner border and center. Replaced patterns with nine offline material simulations.
 - Added reversible texture and coordinated palette previews, with per-background finish approvals.
 - Added full-screen swatches, project history, saves, gallery, workspace settings, CSV import and six additional templates.
 

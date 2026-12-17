@@ -1,3 +1,4 @@
+import { material } from "./finishes";
 import purify from "dompurify";
 import fine from "../configs/lofty-fine.json";
 import {
@@ -160,34 +161,20 @@ export function render(
             el.setAttribute(p, row[p]);
         }
     }
-    if (row.finish && row.finish !== "Plain" && f.fill) {
-      const pattern = root.ownerDocument.createElementNS(ns, "pattern");
-      pattern.id = scope + "finish-" + f.id;
-      const pitch = Number(root.getAttribute("viewBox")!.split(" ")[2]) / 48;
-      pattern.setAttribute("patternUnits", "userSpaceOnUse");
-      pattern.setAttribute("width", String(pitch));
-      pattern.setAttribute("height", String(pitch));
-      pattern.setAttribute("viewBox", "0 0 12 12");
-      const base = row.fill ?? f.fill;
-      const motif = {
-        Linen:
-          '<path d="M0 1H12M0 8H12" stroke="white" opacity=".19"/><path d="M2 0V12M9 0V12" stroke="black" opacity=".14"/>',
-        Pinstripe:
-          '<path d="M0 12L12 0" stroke="black" stroke-width="2" opacity=".16"/><path d="M0 10L10 0" stroke="white" opacity=".23"/>',
-        Dotted:
-          '<circle cx="6" cy="6" r="2" fill="white" stroke="black" opacity=".35"/>',
-      };
-      pattern.innerHTML =
-        '<rect width="12" height="12" fill="' +
-        base +
-        '"/>' +
-        motif[row.finish];
-      root.prepend(pattern);
-      for (const node of nodes)
-        for (const part of [node, ...node.querySelectorAll("[fill]")]) {
-          if (part.getAttribute("fill")?.toUpperCase() === base.toUpperCase())
-            part.setAttribute("fill", "url(#" + pattern.id + ")");
+    if (f.id === "ring" && root.querySelector('[data-id="flora"]')) {
+      const center = nodes[0]?.nextElementSibling;
+      if (center?.localName === "path") {
+        center.setAttribute("data-badge", "center");
+        if (row.center) center.setAttribute("fill", row.center);
+        if (row.inner) {
+          const edge = center.cloneNode(false) as Element;
+          edge.setAttribute("data-badge", "inner");
+          edge.setAttribute("stroke", row.inner);
+          edge.setAttribute("fill", "none");
+          edge.setAttribute("stroke-width", "1.5");
+          center.after(edge);
         }
+      }
     }
     const variant = f.variants.find((v) => v.name === row.object);
     if (variant && nodes.length) {
@@ -224,6 +211,35 @@ export function render(
         img.setAttribute(k, String(v));
       root.append(img);
     }
+  }
+  const background = d.fields.find(
+    (f) =>
+      f.page === page &&
+      f.role === "background" &&
+      !f.ignore &&
+      values[f.id]?.finish &&
+      values[f.id].finish !== "Plain",
+  );
+  const surface = background && values[background.id]?.finish;
+  if (surface) {
+    const [x, y, width, height] = root.getAttribute("viewBox")!.split(/[ ,]+/);
+    const img = root.ownerDocument.createElementNS(ns, "image");
+    for (const [k, v] of Object.entries({
+      x,
+      y,
+      width,
+      height,
+      "data-material": surface,
+      href: material(surface),
+      preserveAspectRatio: "xMidYMid slice",
+      "pointer-events": "none",
+      style: "mix-blend-mode:multiply;opacity:.65",
+    }))
+      img.setAttribute(k, v);
+    root.append(img);
+    const relief = img.cloneNode(false) as Element;
+    relief.setAttribute("style", "mix-blend-mode:soft-light;opacity:.82");
+    root.append(relief);
   }
   return root.outerHTML;
 }
