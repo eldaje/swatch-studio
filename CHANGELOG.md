@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.0.0 — Unreleased
+- Moved Setup and Export into Menu. Added library and device save destinations, live theme previews, a system highlight, other-side ink reuse and reference alignment.
 - Added trim-aware intake, local My Uploads, WebP and HEIC support, catalog fields, two-sided color transfer, foreground placement, contact contrast checks and multipage PDF proofs.
 - Separated the Lofty outer border, ring, optional inner border and center. Replaced patterns with nine offline material simulations.
 - Added reversible texture and coordinated palette previews, with per-background finish approvals.

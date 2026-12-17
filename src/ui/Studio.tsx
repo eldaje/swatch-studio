@@ -1,4 +1,5 @@
 import { neighbors, touching } from "../core/contact";
+import { SideInks } from "./SideInks";
 import { Objects } from "./Objects";
 import { paintName, reversePair, transfer } from "../core/paint";
 import { exportPDF } from "../core/art";
@@ -13,7 +14,6 @@ import { Zoom } from "./Zoom";
 import { useState, useMemo, useEffect, useRef } from "react";
 import {
   SwatchBook,
-  Settings2,
   Download,
   ArrowLeftRight,
   Layers,
@@ -98,7 +98,7 @@ function Studio() {
       T(false);
     }
     const root = document.documentElement.style;
-    for (const key of ["Workspace", "Canvas", "Accent"] as const) {
+    for (const key of ["Workspace", "Canvas", "Accent", "Highlight"] as const) {
       const value = theme[key],
         name = "--" + key.toLowerCase();
       if (value && /^#[0-9A-F]{6}$/i.test(value)) {
@@ -133,18 +133,31 @@ function Studio() {
     F(false);
     M("");
   }
+  const [versionName, rename] = useState("");
+  const [saveError, failSave] = useState("");
   function save() {
-    const name = prompt(
-      "Save version",
-      d.title + " · " + new Date().toLocaleDateString(),
-    );
-    if (name?.trim()) {
-      set({
-        ...d,
-        saved: [...d.saved, { name: name.trim(), values: d.values }],
-      });
-      M("");
+    rename(d.title + " · " + new Date().toLocaleDateString());
+    failSave("");
+    M("save");
+  }
+  function saveDraft(device: boolean) {
+    const name = versionName.trim();
+    if (!name) return;
+    const next = { ...d, saved: [...d.saved, { name, values: d.values }] };
+    if (device) {
+      download(
+        name.replace(/[^a-zA-Z0-9_. -]+/g, "-") + ".json",
+        JSON.stringify(next),
+      );
+    } else {
+      if (!localStore.write(next)) {
+        failSave("Device storage is full. Save a copy to your device instead.");
+        return;
+      }
+      set(next);
+      say(name + " saved to library.");
     }
+    M("");
   }
   const f = d.fields.find((x) => x.id === d.target)!,
     page = f.page,
@@ -344,6 +357,16 @@ function Studio() {
   const locked = group(d, f).some((x) => x.lock);
   const outline = (x: Field) =>
     !!x.stroke && (x.role === "lettering" || x.role === "logo" || !!x.font);
+  const used = paint && (
+    <SideInks
+      d={d}
+      page={page}
+      choices={choices}
+      current={hiddenEdge ? "" : current}
+      locked={locked}
+      select={(value) => change(swap(d, f, p, value))}
+    />
+  );
   const other = d.active === "A" ? "B" : "A";
   function switchDraft() {
     set({
@@ -388,18 +411,14 @@ function Studio() {
           </strong>
           <h1>{d.title}</h1>
         </div>
+        <button className="primary saveDraft" onClick={save}>
+          <Bookmark />
+          Save
+        </button>
         <span className="spacer" />
         <small className="status">
-          {stored ? "●  Saved locally" : "Storage full · export JSON"}
+          {stored ? "●  Saved locally" : "Storage full · save to device"}
         </small>
-        {!("version" in custom && "target" in custom && custom.target) && (
-          <button onClick={() => M("setup")}>
-            <Settings2 /> Setup
-          </button>
-        )}
-        <button className="primary" onClick={() => M("export")}>
-          <Download /> Export
-        </button>
       </header>
       <main>
         {!stored && (
@@ -593,6 +612,7 @@ function Studio() {
                     {paint && !hiddenEdge && (
                       <span className="trayName">{title(current)}</span>
                     )}
+                    {used}
                     <div className="trayScroll">
                       {p === "inner" && (
                         <button disabled={locked} onClick={removeEdge}>
@@ -710,10 +730,6 @@ function Studio() {
                   >
                     <Shuffle />
                     Shuffle
-                  </button>
-                  <button className="primary" onClick={save}>
-                    <Bookmark />
-                    Save combo
                   </button>
                 </>
               ) : (
@@ -963,6 +979,7 @@ function Studio() {
                     Hide faint
                   </label>
                 </div>
+                {used}
                 <div className="row library">
                   <small>Approved colors</small>
                   <span className="spacer" />
@@ -1084,12 +1101,52 @@ function Studio() {
         </section>
       </main>
       {modal && (
-        <div className="overlay" onClick={() => M("")}>
+        <div
+          className={modal === "Settings" ? "overlay liveSettings" : "overlay"}
+          onClick={() => M("")}
+        >
           <div role="dialog" onClick={(e) => e.stopPropagation()}>
             <button className="close" title="Close" onClick={() => M("")}>
               <X />
             </button>
-            {modal === "texture" || modal === "remix" ? (
+            {modal === "save" ? (
+              <div className="saveSheet">
+                <h2>Save draft {d.active}</h2>
+                <label>
+                  Version name
+                  <input
+                    value={versionName}
+                    onChange={(e) => rename(e.target.value)}
+                  />
+                </label>
+                {saveError && (
+                  <p className="warn" role="alert">
+                    {saveError}
+                  </p>
+                )}
+                <button
+                  disabled={!versionName.trim()}
+                  aria-label="To library"
+                  onClick={() => saveDraft(false)}
+                >
+                  <Bookmark />
+                  <span>
+                    To library
+                    <small>Keep in Saves and Gallery on this browser</small>
+                  </span>
+                </button>
+                <button
+                  disabled={!versionName.trim()}
+                  aria-label="To device"
+                  onClick={() => saveDraft(true)}
+                >
+                  <Download />
+                  <span>
+                    To device<small>Download an editable JSON project</small>
+                  </span>
+                </button>
+              </div>
+            ) : modal === "texture" || modal === "remix" ? (
               <Explorer
                 d={d}
                 page={page}

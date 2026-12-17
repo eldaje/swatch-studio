@@ -101,3 +101,13 @@ Double-tap a detected object or choose Object controls. Drag in Move or Scale mo
 The PDF export embeds a rendered PNG on each page. Business cards use a 3.5-inch long edge. Other designs use SVG viewBox units as PDF points. Contrast between touching objects is an approximate check of visible vector boundaries at a 640-pixel long edge. Complex art and thin lines need visual review.
 
 The color-name lookup, file decoding, upload storage, palette actions and rendering are separate modules. Future quiz and taste suggestions should produce candidate palettes for owner approval. A future account or tier service can supply entitlements and a storage adapter. There is no billing or external data transfer in this build. Component notices appear under Settings.
+
+## v9 review
+
+Save beside the design name opens two destinations in both modes. To library adds a named version to Saves and Gallery on the current browser and origin. To device downloads an editable project JSON with the named version, drafts and project history. Use Menu → Setup → Open design to reopen it in the owner app. Menu → Export contains the PNG, PDF and specification downloads. Client builds retain Export and omit owner Setup.
+
+Menu → Settings leaves the artwork visible. Workspace sets the surrounding background, Canvas sets the area under the design, Accent sets action colors, and Highlight sets selection and focus indicators. These local settings stay out of exports.
+
+On a two-sided project, the opposite side’s active colors appear above the palette and in the full-screen tray. Edited colors appear first. Repeated hex values share one swatch. Tap to reuse the exact value. Locked targets and unapproved colors are disabled. This lists field colors before blending, opacity or material effects.
+
+Double-tap a foreground object, choose Move or Scale, and select the page or a second field as the reference. Move centers on either axis. Scale matches the geometry width or height (excluding stroke thickness) proportionally within the 20–300% range. A dashed blue guide shows the reference, and violet marks the selected bounds. The back arrow returns to the object menu.

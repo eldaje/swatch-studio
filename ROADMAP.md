@@ -1,6 +1,13 @@
-# Swatch Studio · v8 review checklist
+# Swatch Studio · v9 review checklist
 
 Checked items have been worked on. **Existing** means available before this pass. **New** means implemented in the review branch. **Partial** marks open verification or coverage gaps. Unchecked items remain planned. This tracks the branch, independently of deployment.
+
+## v9 changes
+
+- [x] Save beside the design name with library and device destinations. Setup and Export in Menu.
+- [x] Live workspace preview and independent system highlight.
+- [x] Compact object menu with horizontal and vertical centering and proportional size matching.
+- [x] Reuse exact colors from the opposite side.
 
 ## Fixes
 

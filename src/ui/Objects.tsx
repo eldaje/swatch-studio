@@ -1,3 +1,15 @@
+import {
+  AlignHorizontalJustifyCenter,
+  AlignVerticalJustifyCenter,
+  RotateCcw,
+  Check,
+  Move,
+  Scaling,
+  Lock,
+  Unlock,
+  Palette,
+  ArrowLeft,
+} from "lucide-react";
 import { createPortal } from "react-dom";
 import { useRef, useState, useLayoutEffect, type RefObject } from "react";
 import { origin, bounds, movable, type Pose } from "../core/geometry";
@@ -27,6 +39,7 @@ export function Objects({
 }) {
   const row = d.values[f.id] ?? {};
   const pose = row.pose ?? origin;
+  const [reference, match] = useState("");
   const [snap, toggle] = useState(true);
   const [box, measure] = useState<ReturnType<typeof bounds>>();
   const drag = useRef<{ x: number; y: number; pose: Pose } | null>(null);
@@ -57,8 +70,42 @@ export function Objects({
   const current = draft ?? pose;
   const x = box ? box.x + box.w / 2 : 0,
     y = box ? box.y + box.h / 2 : 0;
+  const targets = d.fields.filter(
+    (x) =>
+      x.page === f.page &&
+      x.id !== f.id &&
+      !x.ignore &&
+      d.values[x.id]?.object !== "Hide" &&
+      x.role !== "background" &&
+      !x.box,
+  );
+  const ref = reference && svg ? bounds(svg, reference) : undefined;
+  const target =
+    ref ?? (v ? { x: v.x, y: v.y, w: v.width, h: v.height } : undefined);
+  const tx = target ? target.x + target.w / 2 : 0,
+    ty = target ? target.y + target.h / 2 : 0;
+  function align(vertical: boolean) {
+    if (!box) return;
+    commit(
+      vertical
+        ? { ...pose, y: pose.y + ty - y }
+        : { ...pose, x: pose.x + tx - x },
+    );
+  }
+  function size(axis: "w" | "h") {
+    if (!box || !target || !box[axis]) return;
+    return (current.scale * target[axis]) / box[axis];
+  }
+  function snapScale(scale: number) {
+    const closest = [1, size("w"), size("h")].find(
+      (n) => n && Math.abs(scale - n) < 0.035,
+    );
+    return Math.max(0.2, Math.min(3, snap && closest ? closest : scale));
+  }
   const left = box && v ? Math.round(box.x - v.x) : 0,
     right = box && v ? Math.round(v.width + v.x - box.x - box.w) : 0;
+  const top = box && v ? Math.round(box.y - v.y) : 0,
+    bottom = box && v ? Math.round(v.y + v.height - box.y - box.h) : 0;
   return (
     <>
       {active &&
@@ -88,9 +135,8 @@ export function Objects({
                 mode === "Scale"
                   ? {
                       ...pose,
-                      scale: Math.max(
-                        0.2,
-                        Math.min(3, start.pose.scale + (dx / v.width) * 2),
+                      scale: snapScale(
+                        start.pose.scale + (dx / v.width - dy / v.height) * 1.6,
                       ),
                     }
                   : {
@@ -134,6 +180,33 @@ export function Objects({
               />
             )}
             <g strokeWidth={step * 0.07} fill="none">
+              {target && (
+                <g stroke="#167bd5" strokeDasharray={step * 0.32}>
+                  <path
+                    d={`M${tx} ${v.y}v${v.height} M${v.x} ${ty}h${v.width}`}
+                  />
+                  {ref && (
+                    <rect x={ref.x} y={ref.y} width={ref.w} height={ref.h} />
+                  )}
+                </g>
+              )}
+              <path
+                d={`M${x} ${v.y}V${box.y} M${x} ${box.y + box.h}V${v.y + v.height}`}
+                stroke="#ffae33"
+              />
+              {mode === "Scale" &&
+                [box.x, box.x + box.w].flatMap((cx) =>
+                  [box.y, box.y + box.h].map((cy) => (
+                    <circle
+                      key={cx + "/" + cy}
+                      cx={cx}
+                      cy={cy}
+                      r={step * 0.28}
+                      fill="#994bfa"
+                      stroke="white"
+                    />
+                  )),
+                )}
               <path
                 d={
                   "M" +
@@ -181,34 +254,108 @@ export function Objects({
           art.current!.closest(".viewport")!,
         )}
       <div className="objectPanel">
-        <div className="row">
-          <b>{f.name}</b>
-          {(["Move", "Scale"] as const).map((k) => (
-            <button
-              key={k}
-              disabled={!movable(f) || locked}
-              className={mode === k ? "on" : ""}
-              onClick={() => show(k)}
-            >
-              {k}
+        <div className="objectHead">
+          {active && (
+            <button aria-label="Object menu" onClick={() => show("Options")}>
+              <ArrowLeft />
             </button>
-          ))}
-          <button
-            onClick={() => {
-              lock();
-              show("");
-            }}
-          >
-            {locked ? "Unlock" : "Lock"}
+          )}
+          <b>
+            {f.name}
+            {active ? " · " + mode : ""}
+          </b>
+          {active && (
+            <button title="Reset placement" onClick={() => commit(origin)}>
+              <RotateCcw />
+            </button>
+          )}
+          <button aria-label="Done" onClick={() => show("")}>
+            <Check />
+            Done
           </button>
-          <button disabled={locked || !(f.fill || f.stroke)} onClick={color}>
-            Color
-          </button>
-          <button onClick={() => show("")}>Done</button>
         </div>
+        {!active && (
+          <div className="objectActions">
+            <button
+              disabled={!movable(f) || locked}
+              onClick={() => show("Move")}
+            >
+              <Move />
+              Move
+            </button>
+            <button
+              disabled={!movable(f) || locked}
+              onClick={() => show("Scale")}
+            >
+              <Scaling />
+              Scale
+            </button>
+            <button disabled={locked || !(f.fill || f.stroke)} onClick={color}>
+              <Palette />
+              Color
+            </button>
+            <button
+              onClick={() => {
+                lock();
+                show("");
+              }}
+            >
+              {locked ? (
+                <>
+                  <Unlock />
+                  Unlock
+                </>
+              ) : (
+                <>
+                  <Lock />
+                  Lock
+                </>
+              )}
+            </button>
+          </div>
+        )}
         {active && (
           <>
-            <div className="row">
+            <div className="alignBar">
+              <select
+                aria-label="Align to"
+                value={reference}
+                onChange={(e) => match(e.target.value)}
+              >
+                <option value="">Page</option>
+                {targets.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+              {mode === "Move" ? (
+                <>
+                  <button
+                    title="Center horizontally"
+                    onClick={() => align(false)}
+                  >
+                    <AlignHorizontalJustifyCenter />
+                  </button>
+                  <button title="Center vertically" onClick={() => align(true)}>
+                    <AlignVerticalJustifyCenter />
+                  </button>
+                </>
+              ) : (
+                (["w", "h"] as const).map((axis) => {
+                  const n = size(axis);
+                  return (
+                    <button
+                      key={axis}
+                      disabled={!n || n < 0.2 || n > 3}
+                      aria-label={axis === "w" ? "Match width" : "Match height"}
+                      onClick={() => n && commit({ ...pose, scale: n })}
+                    >
+                      {axis === "w" ? "Width" : "Height"}
+                    </button>
+                  );
+                })
+              )}
               <label>
                 <input
                   type="checkbox"
@@ -217,14 +364,18 @@ export function Objects({
                 />{" "}
                 Snap
               </label>
-              <span>Drag to {mode.toLowerCase()}</span>
-              <b style={{ color: "#047996" }}>Center</b>
-              <b style={{ color: "#985500" }}>
-                Gaps {left} / {right}
-              </b>
-              <b style={{ color: "#6638ad" }}>
-                {Math.round(current.scale * 100)}%
-              </b>
+            </div>
+            <div className="metrics">
+              {mode === "Move" ? (
+                <>
+                  Left {left} · Right {right}　 Top {top} · Bottom {bottom}
+                </>
+              ) : (
+                <>
+                  Scale {Math.round(current.scale * 100)}% ·{" "}
+                  {Math.round(box?.w ?? 0)} × {Math.round(box?.h ?? 0)}
+                </>
+              )}
             </div>
             <label className="row">
               Rotation{" "}
@@ -246,7 +397,6 @@ export function Objects({
               />
               {current.angle}°
             </label>
-            <button onClick={() => commit(origin)}>Reset placement</button>
           </>
         )}
       </div>

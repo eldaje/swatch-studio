@@ -14,6 +14,8 @@ import {
   PanelsTopLeft,
   Settings,
   FileSpreadsheet,
+  Settings2,
+  Download,
 } from "lucide-react";
 export const sections = [
   "History",
@@ -24,7 +26,9 @@ export const sections = [
   "Import colors",
   "My Uploads",
 ];
-export type Theme = Partial<Record<"Workspace" | "Canvas" | "Accent", string>>;
+export type Theme = Partial<
+  Record<"Workspace" | "Canvas" | "Accent" | "Highlight", string>
+>;
 export function Library({
   d,
   section,
@@ -89,9 +93,19 @@ export function Library({
       {section !== "Menu" && (
         <button onClick={() => navigate("Menu")}>‹ Menu</button>
       )}
-      <h2>{section}</h2>
+      {section !== "Settings" && <h2>{section}</h2>}
       {section === "Menu" && (
         <div className="menuGrid">
+          {owner && (
+            <button onClick={() => navigate("setup")}>
+              <Settings2 />
+              Setup
+            </button>
+          )}
+          <button onClick={() => navigate("export")}>
+            <Download />
+            Export
+          </button>
           {sections.map((s, i) => {
             const Icon = [
               History,
@@ -209,22 +223,26 @@ export function Library({
       )}
       {section === "Settings" && (
         <>
-          <p>
-            Workspace colors stay on this device and have no effect on exported
-            artwork.
-          </p>
-          <div className="row">
-            {(["Workspace", "Canvas", "Accent"] as const).map((k) => (
-              <button
-                key={k}
-                className={part === k ? "on" : ""}
-                onClick={() => P(k)}
-              >
-                {k}
-              </button>
-            ))}
+          <b className="settingsTitle">Workspace colors</b>
+          <div className="row themeTabs">
+            {(["Workspace", "Canvas", "Accent", "Highlight"] as const).map(
+              (k) => (
+                <button
+                  key={k}
+                  className={part === k ? "on" : ""}
+                  onClick={() => P(k)}
+                >
+                  {k}
+                </button>
+              ),
+            )}
           </div>
           <h3>
+            <i
+              style={{
+                background: theme[part] ?? "var(--" + part.toLowerCase() + ")",
+              }}
+            />{" "}
             {part} ·{" "}
             {theme[part]
               ? paintName(d, theme[part]!) + " " + theme[part]
