@@ -91,7 +91,9 @@ export function Setup({
     set({
       ...d,
       palette,
-      ...(replace ? { values: {}, saved: [], favorites: [] } : {}),
+      ...(replace
+        ? { values: {}, alternate: undefined, saved: [], favorites: [] }
+        : {}),
     });
     R("");
   }

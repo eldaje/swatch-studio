@@ -96,6 +96,8 @@ export const schema = z.object({
     .array(z.string().regex(/^[\w -]+$/))
     .default(["Georgia", "Arial", "Courier New"]),
   values: state.default({}),
+  alternate: state.optional(),
+  active: z.enum(["A", "B"]).default("A"),
   saved: z.array(z.object({ name: z.string(), values: state })).default([]),
   favorites: hex.array().default([]),
 });
@@ -141,7 +143,11 @@ export function validate(input: unknown) {
     (d.pages.length && !d.fields.some((f) => !f.ignore && f.id === d.target))
   )
     throw Error("Check fields and target");
-  for (const values of [d.values, ...d.saved.map((c) => c.values)])
+  for (const values of [
+    d.values,
+    d.alternate ?? {},
+    ...d.saved.map((c) => c.values),
+  ])
     for (const [key, row] of Object.entries(values)) {
       const f = d.fields.find((f) => f.id === key);
       if (

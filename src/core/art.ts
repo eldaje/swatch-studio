@@ -90,7 +90,12 @@ export function prepare(d: Design) {
   }
   return { ...d, pages: pages.map((p) => p.outerHTML) };
 }
-export function render(d: Design, page: number, values: Values = d.values) {
+export function render(
+  d: Design,
+  page: number,
+  values: Values = d.values,
+  scope = "",
+) {
   const root = new DOMParser().parseFromString(
     d.pages[page],
     "image/svg+xml",
@@ -101,7 +106,7 @@ export function render(d: Design, page: number, values: Values = d.values) {
     for (const el of nodes) {
       if (el.localName === "image" && f.box && row.fill) {
         const filter = document.createElementNS(ns, "filter");
-        filter.id = "tint" + f.id;
+        filter.id = scope + "tint" + f.id;
         filter.innerHTML =
           '<feFlood flood-color="' +
           row.fill +
