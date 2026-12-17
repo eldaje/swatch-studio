@@ -1,13 +1,14 @@
 # Swatch Studio — builder handoff
 
-**Updated 2026-12-17 · America/Denver · v11 in preview · v5 on the shared test site**
+**Updated 2026-12-17 · America/Denver · v12 in review · v11 in preview · v5 on the shared test site**
 
-Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v11 application commit](https://github.com/eldaje/swatch-studio/commit/88cfdf7ad2b2d06c9c342a4faae826760a72b2c6) is deployed to preview. This push records the deployment. No merge or production promotion.
+Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. v12 preview verification pending. No merge or production promotion.
 
 **Start here on every turn.** Edit this file in place with **every push**, including documentation and fixes. Keep the current snapshot short. Use Git history for older notes. Before pushing, replace stale status, priorities, checks and risks, then follow the release procedure below.
 
 ## Where work stopped
 
+- **v12 studio themes.** Header swatch and Settings select five shoe presets plus Custom workspace. New installations start on Chron Solarsoft. Old custom preferences retain their own workspace. Named themes keep the stage neutral. Choosing Canvas switches to Custom. Selection and per-theme overrides persist in local storage. All builds use local OFL fonts.
 - **v11 tracing.** Strong brightness changes can divide two faces sharing one color. Proximity, hue and shade link smaller fragments to large faces. New traces retain shared lighting references and group gradient bounds. Edit group supports tap or checkbox selection, zoom, names, separation, undo and redo. Group changes preserve existing ink selections. Reopen a sample to use the new trace. Saved traces retain their mappings.
 - **Fidelity check.** 94 hand-picked points across five examples. At 10 clusters, same-piece pairs linked rose from 115/121 in v10 to 121/121 automatically. Incorrect cross-piece links dropped from 30/742 to 9/742. All nine were between two touching Cylyndyr copper bands. The sample-only correction separates them, leaving zero incorrect links at those points. This is a development fixture, not a general recognition score. Never select sample labels by uploaded filename.
 - **v10 surfaces.** Set materials by vector layer and strength. All backgrounds links eligible sides when applying an edit. Keep the white badge, ring and ink separate by default. The full-screen layers toggle temporarily hides applied materials. Export offers a clean PDF and print manifest for future provider preflight. No ordering or quotes are connected.
@@ -19,7 +20,7 @@ Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/st
 ## Next work, in proposed order
 
 1. **Extend tracing tests to unseen artwork.** Add hand-drawn boundary masks and measure spill at the actual seams. Improve separation of similar touching ribbons, thin letters and narrow curves. Test whether an uploaded image recovers the Cylyndyr split without annotations. Confirm a print provider’s stock and bleed requirements before adding quotes.
-2. **Verify on a real iPhone in Safari.** Test Files and Photos with HEIC, WebP, JPG, PNG, SVG and PDF. Check swipe versus pinch, double-tap, full screen, rotation, keyboard, the Settings sheet, both Save destinations and JSON reopen. Record device and OS. A 390 px Chromium run covers layout only.
+2. **Verify on a real iPhone in Safari.** Test Files and Photos with HEIC, WebP, JPG, PNG, SVG and PDF. Check theme selection, panel scrolling, swipe versus pinch, double-tap, full screen, rotation, keyboard, the Settings sheet, both Save destinations and JSON reopen. Record device and OS. A 390 px Chromium run covers layout only.
 3. **Improve intake and original fidelity.** Add anonymized fixtures for rotated trim boxes, clipped vectors, embedded fonts, scanned and mixed catalog pages. Preserve source colors and letter outlines. Verify automatic field names, type correction and undo. Compare both floral layers against the source PDF before changing the flat-ink approximation. Keep user-adjustable floral controls.
 4. **Improve touching-color checks.** Cover thin strokes, nested opacity and raster boundaries. Test untouched originals separately from edited colors. Current vector sampling uses a 640 px long edge and excludes raster masks.
 5. **Expand templates.** Add poster, gift card, price list, catalog page and invitation. Exercise each via normal intake. Existing choices include the card, letterhead, sign, social post, flyer, label, menu and thank-you card.
@@ -52,7 +53,7 @@ npm run e2e
 
 Both builds must exist before Playwright. Web output is `dist/`. The DIY file is `dist-offline/swatch-studio.html`. Open it directly and check that no external requests occur. Screenshots go to `test-results/`. Run `npm run format` before staging changed TypeScript or CSS.
 
-**Last application checks** — v11 local lint, strict TypeScript, 13 Vitest cases, web and offline builds and all 40 Playwright runs passed across desktop and 390 px Chromium. Earlier layout and test-loader failures were fixed before the clean run. DIY and client files exported two-page print PDFs and the job JSON. The DIY smoke test loaded all five samples offline with full opaque trace coverage. Web smoke checks covered Save, reload, both sides, PNG export and Cylyndyr ribbon isolation. Vercel reported READY and returned HTTP 200 with the matching JS entry. No known local failures. Physical iPhone Safari and press proofs are untested. [Application CI 50107771651](https://github.com/eldaje/swatch-studio/actions/runs/50107771651) passed all stages.
+**Last application checks** — v12 lint, strict TypeScript, 13 unit cases, web and offline builds and 42 Playwright runs passed locally. Desktop and 390 px Chromium confirmed unchanged SVG and byte-identical textured front PNGs across all five presets, a flat neutral stage, stored selection and full-screen neutrality. The private web build loaded both fonts and passed save, reload, side switching, PNG export and all theme switches. DIY and client files exported ink-only PDFs and print manifests offline. No local failures. Physical Safari and press proofs remain untested. Remote CI pending.
 
 ## Deployments
 
@@ -99,6 +100,7 @@ npx vercel deploy dist --scope acs-c4a9 --yes --meta sourceSha="$(git rev-parse 
 | --- | --- |
 | `src/core/intake.ts`, `src/ui/Setup.tsx` | File picker, PDF.js conversion, trim detection, SVG grouping, raster masks and field review |
 | `src/core/model.ts`, `paint.ts`, `contact.ts` | Versioned Zod validation, approved options, locks, pairs, color names, transfer, opposite-side inks and contrast |
+| `src/ui/Theme.tsx`, `src/themes.css`, `src/fonts/` | Theme picker, presets, shell and panel surfaces, local UI fonts and licenses |
 | `src/ui/Regions.tsx`, `src/core/sampleLabels.ts`, `tests/ribbon-probes.json` | Manual grouping editor, annotated sample anchors and trace test coordinates |
 | `src/core/trace.ts`, `tracePaint.ts`, `src/ui/Samples.tsx`, `Blend.tsx`, `src/samples/` | Local color segmentation, contour walks, grouped regions, approved stops and supplied studies |
 | `src/core/surfaces.ts`, `print.ts`, `src/ui/Textures.tsx` | Mirrored luminance tiles, per-layer strengths and optional provider contract |
@@ -111,6 +113,7 @@ npx vercel deploy dist --scope acs-c4a9 --yes --meta sourceSha="$(git rev-parse 
 
 ## Decisions and fragile boundaries
 
+- **Neutral stage.** Keep the five named themes at #EDEDED with no stage texture. Do not pass UI palette values, typefaces or grain into the artwork, project config or exports. Preserve explicit custom canvas choices separately.
 - **Original card.** Preserve nine IDs, stacking and source paints. Front is 144 × 252 pt. Back is 252 × 144 pt. The source PDF has printer marks. The known-file mapping uses a SHA-256 fingerprint and reconstructs the uploaded contact outlines locally. Never replace those with demo text on import.
 - **Front defaults.** `front` #3D4C00, `flora` #191D00, `ring` #A59D00 with #1E2300 outer stroke, white center and no inner border, `mark` #3D4C00 with #1E2300 outline, `line` #A59D00. Fine script changes the default subtitle to #3D4C00. Keep both wordmarks paired with their subtitles.
 - **Back defaults.** `back` #FFFFFF, `flowers` #C8B7B1 at 42%, `name` #A59D00 with #3D4C00 outline, `contacts` #3D4C00. Quick Swap starts on the name fill. Florals retain independent ink, line weight and opacity so the owner can adjust relief without changing the base design.

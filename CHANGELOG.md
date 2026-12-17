@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.0.0 — Unreleased
+- Added five footwear-inspired studio themes, a unified panel layout, a neutral stage and local Outfit and IBM Plex Mono fonts. Existing custom canvas colors remain available.
 - Refined trace grouping with edge and hue checks, named sample regions, shared shading and continuous group gradients. Added a zoomable group editor with undo and a five-design regression fixture.
 - Added five logo studies in Settings, optional image tracing, visible contours, grouped regions, two approved gradient stops and standalone traced SVG export.
 - Tiled materials inside selected surfaces. Added independent strengths, shared background settings, full-screen comparison, ink-only PDF and a print job manifest.

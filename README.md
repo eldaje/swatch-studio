@@ -112,7 +112,13 @@ The color-name lookup, file decoding, upload storage, palette actions and render
 
 Save beside the design name opens two destinations in both modes. To library adds a named version to Saves and Gallery on the current browser and origin. To device downloads an editable project JSON with the named version, drafts and project history. Use Menu → Setup → Open design to reopen it in the owner app. Menu → Export contains the PNG, PDF and specification downloads. Client builds retain Export and omit owner Setup.
 
-Menu → Settings leaves the artwork visible. Workspace sets the surrounding background, Canvas sets the area under the design, Accent sets action colors, and Highlight sets selection and focus indicators. These local settings stay out of exports.
+### Studio themes
+
+Use the striped swatch in the header or Menu → Settings to choose Chron Solarsoft (the fresh-install default), Poler Dunk High, KD 7 N7, Huarache Utility or ACG Stasis Mineral Teal. These use the supplied shoe palettes and CSS surface effects. The studio preview stays neutral #EDEDED without grain. Applied design materials remain visible.
+
+Workspace sets the outer background, Accent sets action colors, and Highlight sets selection and focus indicators. Choosing a Canvas color switches to Custom workspace. Older saved custom settings reopen in that mode. Per-theme overrides stay in local browser storage and never enter project JSON, the approved ink palette or print exports. Reset workspace clears local overrides.
+
+The shell and panels use Outfit for labels and IBM Plex Mono for tabular values. Latin WOFF2 files and SIL Open Font License notices are bundled locally under src/fonts and the notices appear in Settings. The UI fonts do not become approved design fonts. Add a new preset in src/ui/Theme.tsx and define its surface tokens in src/themes.css. Keep material treatments outside the preview and rendered SVG.
 
 On a two-sided project, the opposite side’s active colors appear above the palette and in the full-screen tray. Edited colors appear first. Repeated hex values share one swatch. Tap to reuse the exact value. Locked targets and unapproved colors are disabled. This lists field colors before blending, opacity or material effects.
 

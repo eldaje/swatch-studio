@@ -1,3 +1,11 @@
+import {
+  Switcher,
+  switchTheme,
+  fontNotices,
+  type Theme,
+  type Part,
+  currentTheme,
+} from "./Theme";
 import { Samples } from "./Samples";
 import notices from "../core/notices.txt?raw";
 import { recent, forget, reopen } from "../core/uploads";
@@ -27,9 +35,6 @@ export const sections = [
   "Import colors",
   "My Uploads",
 ];
-export type Theme = Partial<
-  Record<"Workspace" | "Canvas" | "Accent" | "Highlight", string>
->;
 export function Library({
   d,
   section,
@@ -55,7 +60,7 @@ export function Library({
 }) {
   const [raw, R] = useState(""),
     [note, N] = useState(""),
-    [part, P] = useState<keyof Theme>("Canvas");
+    [part, P] = useState<Part>("Canvas");
   const [collection] = useState(() => projects(d));
   const [uploads, refresh] = useState<Awaited<ReturnType<typeof recent>>>([]);
   useEffect(() => {
@@ -224,6 +229,7 @@ export function Library({
       )}
       {section === "Settings" && (
         <>
+          <Switcher theme={theme} change={style} />
           {owner && <Samples open={open} />}
           <b className="settingsTitle">Workspace colors</b>
           <div className="row themeTabs">
@@ -246,10 +252,14 @@ export function Library({
               }}
             />{" "}
             {part} ·{" "}
-            {theme[part]
+            {(currentTheme(theme).id === "custom" || part !== "Canvas") &&
+            theme[part]
               ? paintName(d, theme[part]!) + " " + theme[part]
               : "Default"}
           </h3>
+          {part === "Canvas" && currentTheme(theme).id !== "custom" && (
+            <p>Choosing a canvas color switches to Custom workspace.</p>
+          )}
           <div className="colors siteColors">
             {palette.map(({ name, hex }, i) => (
               <button
@@ -258,7 +268,19 @@ export function Library({
                 title={colorName(hex, name) + " " + hex}
                 style={{ background: hex }}
                 className={theme[part] === hex ? "chosen" : ""}
-                onClick={() => style({ ...theme, [part]: hex })}
+                onClick={() =>
+                  style({
+                    ...(part === "Canvas" && currentTheme(theme).id !== "custom"
+                      ? {
+                          ...switchTheme(theme, "custom"),
+                          Highlight:
+                            theme.Highlight ?? theme.saved?.custom?.Highlight,
+                        }
+                      : theme),
+                    skin: part === "Canvas" ? "custom" : currentTheme(theme).id,
+                    [part]: hex,
+                  })
+                }
               />
             ))}
           </div>
@@ -266,7 +288,11 @@ export function Library({
 
           <details>
             <summary>Component licenses</summary>
-            <pre style={{ whiteSpace: "pre-wrap" }}>{notices}</pre>
+            <pre style={{ whiteSpace: "pre-wrap" }}>
+              {notices}
+              {"\n"}
+              {fontNotices}
+            </pre>
           </details>
         </>
       )}

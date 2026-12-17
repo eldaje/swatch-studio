@@ -1,3 +1,4 @@
+import { Switcher, currentTheme, type Theme } from "./Theme";
 import { Regions } from "./Regions";
 import { Blend } from "./Blend";
 import { neighbors, touching } from "../core/contact";
@@ -11,7 +12,7 @@ import { Layers2 } from "lucide-react";
 import { Explorer } from "./Explorer";
 import type { Design } from "../core/model";
 import { Menu } from "lucide-react";
-import { Library, sections, type Theme } from "./Library";
+import { Library, sections } from "./Library";
 import { themeKey, archive, projectID } from "../core/storage";
 import { record } from "../core/library";
 import { contrast } from "../core/model";
@@ -102,9 +103,12 @@ function Studio() {
     } catch {
       T(false);
     }
+    const skin = currentTheme(theme).id;
+    document.documentElement.dataset.skin = skin;
     const root = document.documentElement.style;
     for (const key of ["Workspace", "Canvas", "Accent", "Highlight"] as const) {
-      const value = theme[key],
+      const value =
+          skin !== "custom" && key === "Canvas" ? undefined : theme[key],
         name = "--" + key.toLowerCase();
       if (value && /^#[0-9A-F]{6}$/i.test(value)) {
         root.setProperty(name, value);
@@ -440,6 +444,7 @@ function Studio() {
           Save
         </button>
         <span className="spacer" />
+        <Switcher compact theme={theme} change={style} />
         <small className="status">
           {stored ? "●  Saved locally" : "Storage full · save to device"}
         </small>
@@ -740,8 +745,11 @@ function Studio() {
                 {combo
                   ? "Tap artwork to select a field"
                   : "Swipe or use ← → to swap"}
-                {d.pages[0].includes('data-id="flora"') &&
-                  "   ·   " + (page ? "3.5 × 2 in" : "2 × 3.5 in")}
+                {d.pages[0].includes('data-id="flora"') && (
+                  <span className="numbers">
+                    {page ? "   ·   3.5 × 2 in" : "   ·   2 × 3.5 in"}
+                  </span>
+                )}
               </div>
             </div>
             <div className="draftbar">

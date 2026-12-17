@@ -970,3 +970,53 @@ test("sample groups keep labeled pieces together and allow reversible repairs", 
   expect(spans[0]).toEqual(spans[1]);
   expect(spans[0]).not.toContain("null");
 });
+test("shoe themes change only chrome and preserve textured PNG bytes", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const choose = page.getByLabel("Studio theme", { exact: true });
+  await click("Front");
+  await click("Texture Explorer");
+  await click("Paper");
+  await click("Apply textures");
+  const svg = await page.locator(".art svg").innerHTML();
+  let reference: Buffer | undefined;
+  for (const id of ["chron", "poler", "kd", "huarache", "stasis"]) {
+    await choose.selectOption(id);
+    await expect(page.locator("html")).toHaveAttribute("data-skin", id);
+    await expect(page.locator(".stage")).toHaveCSS(
+      "background-color",
+      "rgb(237, 237, 237)",
+    );
+    await expect(page.locator(".stage")).toHaveCSS("background-image", "none");
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    expect(await page.locator(".art svg").innerHTML()).toBe(svg);
+    await page.screenshot({
+      path: "test-results/" + id + "-" + info.project.name + ".png",
+      fullPage: true,
+    });
+    await click("Menu");
+    await click("Export");
+    const wait = page.waitForEvent("download");
+    await click("Front PNG");
+    const bytes = readFileSync(await (await wait).path());
+    reference ??= bytes;
+    expect(bytes.equals(reference)).toBe(true);
+    await click("Close");
+  }
+  await page.reload();
+  await expect(choose).toHaveValue("stasis");
+  await click("Menu");
+  await click("Settings");
+  await page.getByLabel("Theme preset").selectOption("kd");
+  await click("Close");
+  await expect(choose).toHaveValue("kd");
+  await click("Full screen");
+  await expect(page.locator(".stage")).toHaveCSS("background-image", "none");
+});
