@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "title": "Lofty Piercing",
+  "type": "Business card",
+  "target": "name",
+  "pages": ["front", "back"],
+  "fields": [
+    {
+      "id": "front",
+      "name": "Front background",
+      "page": 0,
+      "role": "background",
+      "fill": "#3D4C00",
+      "large": false
+    },
+    {
+      "id": "flora",
+      "name": "Front florals",
+      "page": 0,
+      "role": "ornament",
+      "fill": "#191D00",
+      "large": false
+    },
+    {
+      "id": "ring",
+      "name": "Badge ring",
+      "page": 0,
+      "role": "highlight",
+      "fill": "#A59D00",
+      "large": false,
+      "stroke": "#1E2300"
+    },
+    {
+      "id": "mark",
+      "name": "Wordmark",
+      "page": 0,
+      "role": "logo",
+      "fill": "#3D4C00",
+      "large": true,
+      "stroke": "#1E2300"
+    },
+    {
+      "id": "line",
+      "name": "PIERCING",
+      "page": 0,
+      "role": "lettering",
+      "fill": "#A59D00",
+      "large": false
+    },
+    {
+      "id": "back",
+      "name": "Back background",
+      "page": 1,
+      "role": "background",
+      "fill": "#FFFFFF",
+      "large": false
+    },
+    {
+      "id": "flowers",
+      "name": "Back florals",
+      "page": 1,
+      "role": "ornament",
+      "fill": "#C8B7B1",
+      "large": false
+    },
+    {
+      "id": "name",
+      "name": "Name",
+      "page": 1,
+      "role": "lettering",
+      "fill": "#A59D00",
+      "large": true,
+      "stroke": "#3D4C00"
+    },
+    {
+      "id": "contacts",
+      "name": "Contact lines",
+      "page": 1,
+      "role": "lettering",
+      "fill": "#3D4C00",
+      "large": false
+    }
+  ]
+}

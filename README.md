@@ -58,3 +58,5 @@ JSON can be an array of colors and pairs or a complete library like src/configs/
 - Raster detection uses six dominant 5-bit-shifted RGB bins and sparse-region heuristics, without OCR. It scales the longest edge to at most 1400 px. Masks can miss antialiasing and disjoint details. Raster layers can exceed storage quotas.
 - Contrast uses the page background role or white, including the white badge, plus selected opacity. Gradients, outlines, overlaps and nested transparency are not sampled. Treat warnings as review aids. Pair actions prioritize roles across pages. Manual swaps honor groups. Shuffle skips hide/show when no alternative object exists.
 - Undo history is session-only and covers artwork selections. Config changes start a fresh history. Test Safari and mobile file handling before commercial release.
+
+The public review sample substitutes outlined example contact lines. The private client build retains the supplied contact artwork.
