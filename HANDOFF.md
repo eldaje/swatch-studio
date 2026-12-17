@@ -1,8 +1,8 @@
 # Swatch Studio — builder handoff
 
-**Updated 2026-12-17 · America/Denver · v15 ready for review · v5 on the shared test site**
+**Updated 2026-12-17 · America/Denver · v15 in preview · v5 on the shared test site**
 
-Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v14 application commit](https://github.com/eldaje/swatch-studio/commit/294ab55e0fc543df547250c63467e4936a774cec) is deployed to preview. This push prepares v15. No merge or production promotion.
+Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v15 application commit](https://github.com/eldaje/swatch-studio/commit/7bf0b9d74000ff90175b17ab558e24dce4c4836c) is deployed to preview. This push records the deployment. No merge or production promotion.
 
 **Start here on every turn.** Edit this file in place with **every push**, including documentation and fixes. Keep the current snapshot short. Use Git history for older notes. Before pushing, replace stale status, priorities, checks and risks, then follow the release procedure below.
 
@@ -58,16 +58,17 @@ npm run e2e
 
 Both builds must exist before Playwright. Web output is `dist/`. The DIY file is `dist-offline/swatch-studio.html`. Open it directly and check that no external requests occur. Screenshots go to `test-results/`. Run `npm run format` before staging changed TypeScript or CSS.
 
-**Last application checks** — v15 lint, strict TypeScript, 16 unit tests, both builds and 52 Chromium tests passed locally. The original screenshot passed all 20 point checks on desktop and 390 px phone. Verified matching exported PNGs, JSON reopen, the saved comparison, owner repairs, and the offline client. CI uses generated artwork. The private original stays outside the repo. Native Safari, overlays on complex SVGs and press proofs still need review. CI and preview pending.
+**Last application checks** — v15 lint, strict TypeScript, 16 unit tests, both builds and 52 Chromium tests passed locally. The original screenshot passed all 20 point checks on desktop and 390 px phone. Verified matching exported PNGs, JSON reopen, the saved comparison, owner repairs, and the offline client. CI uses generated artwork. The private original stays outside the repo. Native Safari, overlays on complex SVGs and press proofs still need review. Vercel READY, HTTP 200 and matching JS entry. [Application CI 50168792854](https://github.com/eldaje/swatch-studio/actions/runs/50168792854) passed all stages.
 
 ## Deployments
 
-The test project is `acs-c4a9/swatch-studio-test`. **[Shared test URL](https://swatch-studio-test.vercel.app) still serves v5.** Use the v14 preview for the latest review. Protected links require Vercel access. Share temporary links privately and never commit access parameters.
+The test project is `acs-c4a9/swatch-studio-test`. **[Shared test URL](https://swatch-studio-test.vercel.app) still serves v5.** Use the v15 preview for the latest review. Protected links require Vercel access. Share temporary links privately and never commit access parameters.
 
 These were static uploads. The table matches served JS filenames to archived builds. Git SHAs identify the corresponding public code revision, not an exact Git checkout of the private artwork. The public repo substitutes sample contact lines. Dates are Mountain time.
 
 | Date | Version and environment | Public code | Verified JS entry | Changes |
 | --- | --- | --- | --- | --- |
+| 2026-12-17 | [v15 preview](https://swatch-studio-test-37poctqbq-acs-c4a9.vercel.app) | [7bf0b9d7](https://github.com/eldaje/swatch-studio/commit/7bf0b9d74000ff90175b17ab558e24dce4c4836c) | `index-BSyE1gnX.js` | Mobile layout detection, element preview and owner field repair. Private Lofty back in review build only. |
 | 2026-12-17 | [v14 preview](https://swatch-studio-test-3ukw594wj-acs-c4a9.vercel.app) | [294ab55e](https://github.com/eldaje/swatch-studio/commit/294ab55e0fc543df547250c63467e4936a774cec) | `index-CRef56Ql.js` | Editor actions, responsive menus and Settings scroll. Private Lofty back in review build only. |
 | 2026-12-17 | [v13 preview](https://swatch-studio-test-lt1p419iz-acs-c4a9.vercel.app) | [d0f291d0](https://github.com/eldaje/swatch-studio/commit/d0f291d011454e687780d6b645e94d4ab48b4689) | `index-zLzKS_KH.js` | Artwork shoe presets, compare, invert and side scope. Private Lofty back in review build only. |
 | 2026-12-17 | [v12 preview](https://swatch-studio-test-qxo9kmosn-acs-c4a9.vercel.app) | [be7f7e45](https://github.com/eldaje/swatch-studio/commit/be7f7e459738cb22bb9b03c3964030c9d344d573) | `index-O6IEZ1Eh.js` | Five shoe presets, neutral stage, panel shell and local UI typefaces. Private card back. |
