@@ -21,7 +21,7 @@ Run both builds and `npx playwright install chromium` before browser tests. On L
 ## Distribution
 
 - Hosted site. Use Vercel's Vite settings with build command `npm run build` and output folder `dist`. All samples are public in the output. Review artwork rights before distribution.
-- DIY download. Give buyers only the offline HTML and applicable license notices. Open it directly in a modern browser with JavaScript enabled. The demo card opens first. Use Setup to load an SVG, a multi-page PDF, PNG, JPG or previously exported project. A file previewer may not run JavaScript.
+- DIY download. Give buyers only the offline HTML and applicable license notices. Open it directly in a modern browser with JavaScript enabled. The demo card opens first. Use Setup to load an SVG, a multi-page PDF, PNG, JPG, WebP, HEIC or previously exported project. A file previewer may not run JavaScript.
 - Client. In the owner interface, review artwork, approve fields and lists, pin the desired target and export Project JSON. Replace src/configs/client.json with the exported project, then run either build. The client interface hides Setup. Restore the file to an empty JSON object for the general edition. Build separately per client. The sample assets remain bundled. Never commit confidential designs.
 - Each mode and client config has separate browser storage. Export Project JSON before switching designs, moving devices or renaming offline files. Local storage may fail under file URLs, private browsing or large projects. The storage adapter is in src/core/storage.ts. Project files include artwork and saved combos.
 
@@ -30,7 +30,7 @@ Run both builds and `npx playwright install chromium` before browser tests. On L
 1. Open Setup. For a two-sided SVG design select both files together in page order. Auto-detect suggests a design type. Confirm after reviewing the pages, role, field name and groups. Type controls side labels, default artwork names and PNG resolution. Existing page count and proportions always come from the source. Long edges in pixels are 1050 for cards, 1080 for social, 1800 for labels, 3300 for letterhead and flyers, 3600 for menus and 4096 for signs. Other keeps source size up to 4096.
 2. Expand each candidate to edit its settings. Drag color masks and fine-tune their boxes for raster images. Give fields a matching group name to swap shared properties together. For live text use installed font family names separated by commas. Owner text entry is available on simple existing text nodes. Outlines and raster regions cannot use font swaps. Upload PNG or JPEG object alternatives. Variants fit within the original bounds.
 3. Quick Swap pins the chosen field. Tap a swatch, use arrows, or swipe the art. Set reference copies the current look into the other draft. Use the heart to save a favorite. Reset restores the target group. Build a Combo supports artwork selection, pair application, group locks, shuffle, undo and redo. Save named combinations, then select up to four for comparison. Click a saved thumbnail to apply it.
-4. Export a PNG for each page, a JSON specification or the complete editable project. PNG uses the same SVG as the preview without selection highlighting.
+4. Export a PNG for each page, a multipage raster PDF, a JSON specification or the complete editable project. PNG uses the same SVG as the preview without selection highlighting.
 
 ## Version 1 model
 
@@ -56,8 +56,8 @@ JSON can be an array of colors and pairs or a complete library like src/configs/
 - The supplied Illustrator PDF has two portrait trim boxes. The curated sample strips marks, rotates the back clockwise and uses the floral clip contours with flat ink. The exact PDF is recognized by SHA-256. Generic files use geometry and paint heuristics and require review.
 - PDF.js 3 uses its legacy SVG renderer with evaluation disabled. Use trusted PDFs and prefer simple SVGs. Advanced PDF effects, gradients, clipping, linked assets, complex text, CSS and embedded fonts may be lost. No fonts are distributed. Check local font availability. Browser fonts can affect line length.
 - Raster detection uses six dominant 5-bit-shifted RGB bins and sparse-region heuristics, without OCR. It scales the longest edge to at most 1400 px. Masks can miss antialiasing and disjoint details. Raster layers can exceed storage quotas.
-- Contrast uses the page background role or white, including the white badge, plus selected opacity. Gradients, outlines, overlaps and nested transparency are not sampled. Treat warnings as review aids. Pair actions prioritize roles across pages. Manual swaps honor groups. Shuffle skips hide/show when no alternative object exists.
-- Undo history is session-only and covers artwork selections. Config changes start a fresh history. Test Safari and mobile file handling before commercial release.
+- Contrast uses the page background role or white, including the white badge, plus selected opacity. Gradients, outlines, overlaps and nested transparency are not sampled. Treat warnings as review aids. Pair actions prioritize roles across pages. Manual swaps honor groups. Shuffle reorders the palette without altering the design.
+- Undo history is session-only and covers artwork selections. A confirmed setup can be undone in the current session. Test Safari and mobile file handling before commercial release.
 
 The public review sample substitutes outlined example contact lines. The private client build retains the supplied contact artwork.
 
@@ -89,3 +89,15 @@ On Front, choose Badge · Outer border, Badge · Inner border or Badge · Center
 Texture Explorer simulates Felt, Paper, Oak wood, Kraft paper, Linen, Leather, Cork, Brushed aluminum and Marble across the sheet. The nine AI-generated samples are embedded locally and blend over the artwork in previews and PNGs. Plain restores the flat artwork. These previews are approximations. Contrast estimates use the solid ink colors. Setup controls the approved choices for each vector background. Legacy Pinstripe and Dotted selections revert to flat artwork when opening old saves.
 
 Remix previews up to four approved pairs per batch. Each option shows the pages together. Choose a preview to apply it or close the window to discard the previews. Remix keeps existing finishes, artwork, font, opacity, locks and object selections. The Lofty subtitle takes dark ink on its white badge. Groups that would split across incompatible colors stay unchanged. Use Try a copy first to preserve a separate working draft.
+
+## v8 review
+
+See [the checklist](ROADMAP.md) for current coverage. Open Setup to import and confirm a design. Menu → My Uploads keeps the original confirmed projects in IndexedDB. The working copy, history and saved versions still use localStorage. Export project JSON as a portable backup. Clearing browser data clears local projects.
+
+Choose Build a Combo → Pairing presets to apply or invert a pair. Copy matches by role and order on two-page designs. Invert colors exchanges the current background and first lettering inks on the visible page. The optional sourceColors array approves additional original ink hex values for the project. Field allowlists still apply.
+
+Double-tap a detected object or choose Object controls. Drag in Move or Scale mode. Snap attracts movement near grid intervals and can be turned off. Use the graduated wheel for rotation. Placement uses page coordinates saved in values[field].pose with x, y, angle and scale. Ornament weight adds stroke in SVG units. Undo, restore, comparison and exports share these values. Changes to an individual object's placement leave other objects in place.
+
+The PDF export embeds a rendered PNG on each page. Business cards use a 3.5-inch long edge. Other designs use SVG viewBox units as PDF points. Contrast between touching objects is an approximate check of visible vector boundaries at a 640-pixel long edge. Complex art and thin lines need visual review.
+
+The color-name lookup, file decoding, upload storage, palette actions and rendering are separate modules. Future quiz and taste suggestions should produce candidate palettes for owner approval. A future account or tier service can supply entitlements and a storage adapter. There is no billing or external data transfer in this build. Component notices appear under Settings.
