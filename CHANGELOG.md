@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.0.0 — Unreleased
+- Consolidated editor actions, moved Object controls to the field heading, aligned palette rows and simplified menu and export layouts. Settings now scrolls as one sheet with its own navigation row.
 - Apply five shoe palettes to editable artwork from Presets. Preview, compare, invert and undo across sides or pages. Workspace themes remain in Settings.
 - Added five footwear-inspired studio themes, a unified panel layout, a neutral stage and local Outfit and IBM Plex Mono fonts. Existing custom canvas colors remain available.
 - Refined trace grouping with edge and hue checks, named sample regions, shared shading and continuous group gradients. Added a zoomable group editor with undo and a five-design regression fixture.

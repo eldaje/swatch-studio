@@ -418,6 +418,10 @@ function Studio() {
     ...(d.alternate ? [{ name: "Draft " + other, values: d.alternate }] : []),
     ...d.saved,
   ];
+  const dialog = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    dialog.current?.scrollTo(0, 0);
+  }, [modal]);
   function openCompare() {
     showPage(page);
     showCurrent(true);
@@ -438,7 +442,7 @@ function Studio() {
           <strong>
             <SwatchBook /> Swatch Studio
           </strong>
-          <h1>{d.title}</h1>
+          <h1 title={d.title}>{d.title}</h1>
         </div>
         <button className="primary saveDraft" onClick={save}>
           <Bookmark />
@@ -467,7 +471,13 @@ function Studio() {
           <div>
             <small>
               {d.type} / {d.pages.length}{" "}
-              {d.type === "Business card" ? "sides" : "pages"}
+              {d.type === "Business card"
+                ? d.pages.length === 1
+                  ? "side"
+                  : "sides"
+                : d.pages.length === 1
+                  ? "page"
+                  : "pages"}
             </small>
           </div>
           <nav>
@@ -774,7 +784,7 @@ function Studio() {
                 Restore defaults
               </button>
             </div>
-            <div className="row experiments">
+            <div className="row actionStrip">
               {f.traced ? (
                 <button
                   aria-pressed={outlines}
@@ -797,11 +807,11 @@ function Studio() {
                 </button>
               )}
               <button onClick={() => M("remix")}>Remix</button>
-            </div>
-            <div className="row bottom">
+
               <button onClick={openCompare}>
                 <Columns2 />
-                Compare{combo ? " (" + d.saved.length + ")" : ""}
+                Compare
+                {combo && d.saved.length > 0 ? " (" + d.saved.length + ")" : ""}
               </button>
               {combo ? (
                 <>
@@ -842,6 +852,15 @@ function Studio() {
                 <Pin /> {combo ? "Selected field" : "Pinned field"}
               </small>
               <span className="spacer" />
+              <button
+                className="editObject"
+                onClick={() => {
+                  show("Options");
+                  art.current?.scrollIntoView({ block: "center" });
+                }}
+              >
+                Object controls
+              </button>
               {combo && (
                 <button
                   title="Lock field"
@@ -944,15 +963,6 @@ function Studio() {
                 ))}
               </div>
             )}
-            <button
-              className="editObject"
-              onClick={() => {
-                show("Options");
-                art.current?.scrollIntoView({ block: "center" });
-              }}
-            >
-              Object controls
-            </button>
             {combo && pairing && (
               <div className="pair row">
                 <i style={{ background: pairing.dark.hex }} />
@@ -970,7 +980,10 @@ function Studio() {
                     </option>
                   ))}
                 </select>
-                <button onClick={() => change(apply(d, pairing))}>
+                <button
+                  className="primary"
+                  onClick={() => change(apply(d, pairing))}
+                >
                   Apply pair
                 </button>
               </div>
@@ -1158,8 +1171,8 @@ function Studio() {
             })}
             {!f.font && (f.role === "lettering" || f.id === "mark") && (
               <p>
-                Font changes require live text. This lettering uses outlines or
-                pixels.
+                Font changes require live text. This field is outlined or
+                rasterized.
               </p>
             )}
             {combo &&
@@ -1195,10 +1208,25 @@ function Studio() {
           className={modal === "Settings" ? "overlay liveSettings" : "overlay"}
           onClick={() => M("")}
         >
-          <div role="dialog" onClick={(e) => e.stopPropagation()}>
-            <button className="close" title="Close" onClick={() => M("")}>
-              <X />
-            </button>
+          <div
+            role="dialog"
+            data-view={modal}
+            onClick={(e) => e.stopPropagation()}
+            ref={dialog}
+          >
+            {sections.includes(modal) && (
+              <div className="panelNav">
+                <button onClick={() => M("Menu")}>‹ Menu</button>
+                <button title="Close" onClick={() => M("")}>
+                  <X />
+                </button>
+              </div>
+            )}
+            {!sections.includes(modal) && (
+              <button className="close" title="Close" onClick={() => M("")}>
+                <X />
+              </button>
+            )}
             {modal === "shoes" ? (
               <DesignPresets
                 d={d}
@@ -1244,6 +1272,7 @@ function Studio() {
                 )}
                 <button
                   disabled={!versionName.trim()}
+                  className="primary"
                   aria-label="To library"
                   onClick={() => saveDraft(false)}
                 >
@@ -1316,12 +1345,15 @@ function Studio() {
                   {d.pages.map((_, i) => (
                     <button
                       key={i}
+                      className="primary"
                       onClick={() => exportPNG(render(d, i), i, d.type)}
                     >
                       {side(i)} PNG
                     </button>
                   ))}
-                  <button onClick={() => exportPDF(d)}>All pages PDF</button>
+                  <button className="primary" onClick={() => exportPDF(d)}>
+                    All pages PDF
+                  </button>
                   <button
                     onClick={() =>
                       download("spec.json", JSON.stringify(spec(d), null, 2))

@@ -104,7 +104,7 @@ small {
 }
 main {
   width: min(1220px, 92%);
-  margin: 34px auto;
+  margin: 18px auto;
 }
 .bar,
 .cycle {
@@ -137,7 +137,7 @@ section {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 385px;
   gap: 24px;
-  margin-top: 25px;
+  margin-top: 14px;
 }
 aside,
 article,
@@ -150,7 +150,7 @@ article,
   box-shadow: 0 3px 6px #26203404;
 }
 aside {
-  padding: 22px;
+  padding: 16px 20px;
 }
 article {
   display: flex;
@@ -166,7 +166,7 @@ article {
   touch-action: pan-y;
 }
 .tools {
-  padding: 20px 22px;
+  padding: 14px 16px;
   gap: 5px;
   flex-wrap: wrap;
 }
@@ -205,14 +205,10 @@ article {
 .row {
   flex-wrap: wrap;
 }
-.bottom {
-  padding: 17px 22px;
-  justify-content: space-between;
-}
 aside > select {
   width: 100%;
   font-size: 17px;
-  margin: 12px 0;
+  margin: 9px 0;
 }
 .tabs {
   justify-content: space-between;
@@ -275,9 +271,10 @@ label {
 }
 .colors {
   display: grid;
+  scrollbar-width: thin;
   grid-template-columns: repeat(7, 1fr);
   gap: 9px;
-  max-height: 176px;
+  max-height: 188px;
   overflow: auto;
   padding: 4px;
 }
@@ -336,10 +333,12 @@ i {
   padding: 24px;
   width: min(690px, 96vw);
   max-height: 92dvh;
+  overscroll-behavior: contain;
   overflow: auto;
 }
 .close {
   float: right;
+  margin-left: 8px;
 }
 details,
 footer {
@@ -398,8 +397,7 @@ textarea,
   strong svg.lucide {
     width: 24px;
   }
-  header button,
-  .bottom button {
+  header button {
     font-size: 12px;
     padding: 8px;
   }
@@ -411,7 +409,9 @@ textarea,
     width: 94%;
   }
   .bar {
-    display: block;
+    display: grid;
+    justify-content: stretch;
+    gap: 8px;
   }
   h1 {
     font-size: 23px;
@@ -445,9 +445,6 @@ textarea,
   .hint {
     font-size: 11px;
     padding: 10px 0;
-  }
-  .bottom {
-    padding: 7px 10px;
   }
   aside {
     padding: 15px;
@@ -493,7 +490,7 @@ textarea,
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 12px 20px;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--line);
 }
 .draftbar strong {
@@ -737,8 +734,9 @@ nav .on,
   gap: 10px;
 }
 .menuGrid button {
-  min-height: 72px;
-  flex-direction: column;
+  min-height: 54px;
+  justify-content: flex-start;
+  gap: 12px;
 }
 .menuGrid svg {
   color: #6041ce;
@@ -821,14 +819,6 @@ nav .on,
   .stage:has(.tray) .zoomTools {
     padding: 2px;
   }
-}
-.experiments {
-  padding: 10px 12px 0;
-}
-.experiments button {
-  flex: 1;
-  color: #5034aa;
-  background: #f5f2ff;
 }
 .explore {
   margin-bottom: 12px;
@@ -929,8 +919,7 @@ nav .on,
 .weights,
 .transfer,
 .upload,
-.presets,
-.editObject {
+.presets {
   margin-block: 10px;
 }
 .weights button,
@@ -939,8 +928,9 @@ nav .on,
   flex: 1;
 }
 .presets {
-  max-height: 245px;
+  max-height: min(45dvh, 320px);
   overflow: auto;
+  padding-block: 10px;
 }
 .presets .row {
   margin-block: 6px;
@@ -957,7 +947,8 @@ nav .on,
   border-radius: 4px;
 }
 .editObject {
-  width: 100%;
+  font-size: 12px;
+  padding: 6px 10px;
 }
 .guides {
   position: absolute;
@@ -1046,12 +1037,6 @@ nav .on,
   .stage:has(.objectPanel) .viewport {
     min-height: 190px;
   }
-  .bottom button {
-    padding: 6px;
-  }
-  .bottom {
-    gap: 4px;
-  }
   header {
     height: 66px;
   }
@@ -1120,7 +1105,8 @@ nav .on,
   box-shadow: 0 6px 35px #241f3b33;
 }
 .settingsTitle {
-  margin-left: 12px;
+  display: block;
+  margin-top: 12px;
 }
 .themeTabs {
   gap: 3px;
@@ -1171,9 +1157,9 @@ input {
 }
 .otherSide > div {
   display: flex;
-  gap: 8px;
+  gap: 4px;
   overflow: auto;
-  padding: 5px;
+  padding: 4px;
   scrollbar-width: thin;
 }
 .otherSide button {
@@ -1273,18 +1259,12 @@ input {
   }
   .liveSettings [role="dialog"] {
     width: 100%;
-    max-height: 42dvh;
+    max-height: 47dvh;
     border-radius: 20px 20px 0 0;
     padding: 10px 15px calc(12px + env(safe-area-inset-bottom));
   }
   .liveSettings .colors {
     grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
-    max-height: 115px;
-  }
-  .liveSettings .close {
-    position: sticky;
-    top: 0;
-    z-index: 2;
   }
   .brand {
     flex: 1;
@@ -1307,7 +1287,7 @@ input {
 aside .otherSide > div {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  max-height: 158px;
+  max-height: 232px;
 }
 aside .otherSide button {
   justify-content: flex-start;

@@ -1057,3 +1057,49 @@ test("apply shoe colors to the artwork, preview, undo, redo and reopen", async (
     path: "test-results/kd-design-" + info.project.name + ".png",
   });
 });
+
+test("mode labels fit and workspace settings scroll as one panel", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator("nav").waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [page.viewportSize()!.width, 320, 768, 860]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(
+      await page.locator("nav button").evaluateAll((buttons) =>
+        buttons.every((button) => {
+          const range = document.createRange();
+          range.selectNodeContents(button.lastChild!);
+          return (
+            range.getClientRects().length === 1 &&
+            button.scrollWidth <= button.clientWidth + 1
+          );
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Menu");
+  await click("Settings");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator(".siteColors")).toHaveCSS(
+    "overflow-y",
+    "visible",
+  );
+  await dialog
+    .locator(".themeTabs")
+    .evaluate((e) => e.scrollIntoView({ block: "start" }));
+  const top = await dialog.locator(".panelNav").boundingBox();
+  const tabs = await dialog.locator(".themeTabs").boundingBox();
+  expect(tabs!.y).toBeGreaterThanOrEqual(top!.y + top!.height - 1);
+  await click("Highlight");
+  await click("Close");
+});

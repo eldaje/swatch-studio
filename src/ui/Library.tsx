@@ -96,9 +96,6 @@ export function Library({
   }
   return (
     <>
-      {section !== "Menu" && (
-        <button onClick={() => navigate("Menu")}>‹ Menu</button>
-      )}
       {section !== "Settings" && <h2>{section}</h2>}
       {section === "Menu" && (
         <div className="menuGrid">
@@ -251,7 +248,6 @@ export function Library({
                 background: theme[part] ?? "var(--" + part.toLowerCase() + ")",
               }}
             />{" "}
-            {part} ·{" "}
             {(currentTheme(theme).id === "custom" || part !== "Canvas") &&
             theme[part]
               ? paintName(d, theme[part]!) + " " + theme[part]

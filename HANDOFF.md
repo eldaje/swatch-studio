@@ -1,13 +1,14 @@
 # Swatch Studio — builder handoff
 
-**Updated 2026-12-17 · America/Denver · v13 in preview · v5 on the shared test site**
+**Updated 2026-12-17 · America/Denver · v14 ready for review · v5 on the shared test site**
 
-Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v13 application commit](https://github.com/eldaje/swatch-studio/commit/d0f291d011454e687780d6b645e94d4ab48b4689) is deployed to preview. This push records the deployment. No merge or production promotion.
+Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v13 application commit](https://github.com/eldaje/swatch-studio/commit/d0f291d011454e687780d6b645e94d4ab48b4689) is deployed to preview. This push prepares v14 UI polish. No merge or production promotion.
 
 **Start here on every turn.** Edit this file in place with **every push**, including documentation and fixes. Keep the current snapshot short. Use Git history for older notes. Before pushing, replace stale status, priorities, checks and risks, then follow the release procedure below.
 
 ## Where work stopped
 
+- **v14 UI polish.** Editor actions share one strip and Object controls sits beside the field heading. The desktop preview stays in reach while scrolling the inspector. Menu, Save and Export share spacing. Settings has one scroll area with navigation above the tabs. Preserve separate field reset and draft restore, full-screen swipes, accessible names and 44 px touch targets. No model, client configuration, art renderer or file format changes. Check real iOS Safari sticky positioning and short landscape screens next.
 - **v13 artwork presets.** Presets next to Save previews all five shoe palettes on editable designs. Compare to current, invert, apply to active page or all and undo as one edit. Owner Apply adds the displayed inks to the project. Clients need preapproved inks. Keep surface materials independent. Locked groups and groups crossing a single-page selection stay intact. For documents over two pages only the current page is shown. Review contrast on midtone backgrounds. Check the detected roles if a generic upload maps poorly.
 - **v12 studio themes.** Settings selects five shoe presets plus Custom workspace. New installations start on Chron Solarsoft. Old custom preferences retain their own workspace. Named themes keep the stage neutral. Choosing Canvas switches to Custom. Selection and per-theme overrides persist in local storage. All builds use local OFL fonts.
 - **v11 tracing.** Strong brightness changes can divide two faces sharing one color. Proximity, hue and shade link smaller fragments to large faces. New traces retain shared lighting references and group gradient bounds. Edit group supports tap or checkbox selection, zoom, names, separation, undo and redo. Group changes preserve existing ink selections. Reopen a sample to use the new trace. Saved traces retain their mappings.
@@ -54,7 +55,7 @@ npm run e2e
 
 Both builds must exist before Playwright. Web output is `dist/`. The DIY file is `dist-offline/swatch-studio.html`. Open it directly and check that no external requests occur. Screenshots go to `test-results/`. Run `npm run format` before staging changed TypeScript or CSS.
 
-**Last application checks** — v13 lint, strict TypeScript, 14 unit tests, web and offline builds and 44 Playwright tests passed on desktop and 390 px Chromium. Fixed a collapsed two-sided proof and accessible shoe names before the passing rerun. Private web smoke checks covered five proofs, library save and reload, inverted letterhead, Atlas facets and PNG export. Client and DIY files applied KD and exported PNG. Physical Safari and press proofs remain untested. Vercel READY, HTTP 200 and matching JS entry. [Application CI 50121086592](https://github.com/eldaje/swatch-studio/actions/runs/50121086592) passed all stages.
+**Last application checks** — v14 lint, strict TypeScript, 14 unit tests, web and offline builds and 46 Playwright tests passed locally on desktop and 390 px Chromium. Checked 14 views at 320, 390, 768, 860 and 1366 px for overflow and compared desktop and phone renders. New regression coverage checks mode labels and Settings scrolling. Private web smoke tests passed for Save, reopen, letterhead, Atlas and PNG. Both offline variants applied KD and exported PNG. Physical Safari and press proofs remain untested. CI and preview pending.
 
 ## Deployments
 
