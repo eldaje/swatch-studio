@@ -1,8 +1,8 @@
 # Swatch Studio — builder handoff
 
-**Updated 2026-12-17 · America/Denver · v12 in review · v11 in preview · v5 on the shared test site**
+**Updated 2026-12-17 · America/Denver · v12 in preview · v5 on the shared test site**
 
-Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. v12 preview verification pending. No merge or production promotion.
+Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v12 application commit](https://github.com/eldaje/swatch-studio/commit/be7f7e459738cb22bb9b03c3964030c9d344d573) is deployed to preview. This push records the deployment. No merge or production promotion.
 
 **Start here on every turn.** Edit this file in place with **every push**, including documentation and fixes. Keep the current snapshot short. Use Git history for older notes. Before pushing, replace stale status, priorities, checks and risks, then follow the release procedure below.
 
@@ -53,16 +53,17 @@ npm run e2e
 
 Both builds must exist before Playwright. Web output is `dist/`. The DIY file is `dist-offline/swatch-studio.html`. Open it directly and check that no external requests occur. Screenshots go to `test-results/`. Run `npm run format` before staging changed TypeScript or CSS.
 
-**Last application checks** — v12 lint, strict TypeScript, 13 unit cases, web and offline builds and 42 Playwright runs passed locally. Desktop and 390 px Chromium confirmed unchanged SVG and byte-identical textured front PNGs across all five presets, a flat neutral stage, stored selection and full-screen neutrality. The private web build loaded both fonts and passed save, reload, side switching, PNG export and all theme switches. DIY and client files exported ink-only PDFs and print manifests offline. No local failures. Physical Safari and press proofs remain untested. Remote CI pending.
+**Last application checks** — v12 lint, strict TypeScript, 13 unit cases, web and offline builds and 42 Playwright runs passed locally. Desktop and 390 px Chromium confirmed unchanged SVG and byte-identical textured front PNGs across all five presets, a flat neutral stage, stored selection and full-screen neutrality. The private web build loaded both fonts and passed save, reload, side switching, PNG export and all theme switches. DIY and client files exported ink-only PDFs and print manifests offline. Vercel reported READY and returned HTTP 200 with the matching JS entry. No local failures. Physical Safari and press proofs remain untested. [Application CI 50115050018](https://github.com/eldaje/swatch-studio/actions/runs/50115050018) passed all stages.
 
 ## Deployments
 
-The test project is `acs-c4a9/swatch-studio-test`. **[Shared test URL](https://swatch-studio-test.vercel.app) still serves v5.** Use the v11 preview for the latest review. Protected links require Vercel access. Share temporary links privately and never commit access parameters.
+The test project is `acs-c4a9/swatch-studio-test`. **[Shared test URL](https://swatch-studio-test.vercel.app) still serves v5.** Use the v12 preview for the latest review. Protected links require Vercel access. Share temporary links privately and never commit access parameters.
 
 These were static uploads. The table matches served JS filenames to archived builds. Git SHAs identify the corresponding public code revision, not an exact Git checkout of the private artwork. The public repo substitutes sample contact lines. Dates are Mountain time.
 
 | Date | Version and environment | Public code | Verified JS entry | Changes |
 | --- | --- | --- | --- | --- |
+| 2026-12-17 | [v12 preview](https://swatch-studio-test-qxo9kmosn-acs-c4a9.vercel.app) | [be7f7e45](https://github.com/eldaje/swatch-studio/commit/be7f7e459738cb22bb9b03c3964030c9d344d573) | `index-O6IEZ1Eh.js` | Five shoe presets, neutral stage, panel shell and local UI typefaces. Private card back. |
 | 2026-12-17 | [v11 preview](https://swatch-studio-test-g8cn3i7r4-acs-c4a9.vercel.app) | [88cfdf7a](https://github.com/eldaje/swatch-studio/commit/88cfdf7ad2b2d06c9c342a4faae826760a72b2c6) | `index-BZara5u6.js` | Edge and hue grouping, sample labels, shared gradient bounds and group editor. Private card back. |
 | 2026-12-17 | [v10 preview](https://swatch-studio-test-2uvuvlls0-acs-c4a9.vercel.app) | [0c023646](https://github.com/eldaje/swatch-studio/commit/0c0236465494e79775568870d59eed0c8669dea2) | `index-Dm7Wod5q.js` | Five samples, tracing, gradients, tiled material controls, ink-only PDF and manifest. Private card back. |
 | 2026-12-17 | [v9 preview](https://swatch-studio-test-3nrt8a7r0-acs-c4a9.vercel.app) | [c9184228](https://github.com/eldaje/swatch-studio/commit/c9184228d4eeb03343761d9518976de9dfb3ec6b) | `index-spkNLeB-.js` | Save, theme preview, alignment, opposite-side inks |
