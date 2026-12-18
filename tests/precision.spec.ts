@@ -119,3 +119,64 @@ test("subtract wand restores on undo", async ({ page }) => {
   await click("Undo selection");
   await expect(count).toHaveText(total!);
 });
+
+test("dropdown opens Object mode and touch drags keep the same SVG until release", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() =>
+    Object.defineProperty(DOMMatrix, "fromMatrix", { value: undefined }),
+  );
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Front");
+  await click("Fine script");
+  const session = await page.context().newCDPSession(page);
+  const field = page.getByLabel("Field", { exact: true });
+  for (const id of ["line", "ring"]) {
+    await field.selectOption(id === "line" ? id : "ring:center");
+    if (id === "ring") await click("Full screen");
+    await page
+      .locator(id === "ring" ? ".tray" : ".fieldLine")
+      .getByRole("button", { name: "Object mode" })
+      .click();
+    await expect(page.locator(".objectHead")).toContainText(
+      id === "line" ? "Piercing" : "Badge · Center",
+    );
+    await click("Move");
+    const guides = page.locator(".guides");
+    await expect(guides).toBeVisible();
+    const b = (await guides.boundingBox())!;
+    const part = page.locator(".art [data-id=" + id + "]").first();
+    const start = await part.getAttribute("transform");
+    const node = await part.elementHandle();
+    const touch = (
+      type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel",
+      dx = 0,
+    ) =>
+      session.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints:
+          type === "touchEnd" || type === "touchCancel"
+            ? []
+            : [{ x: b.x + b.width * 0.2 + dx, y: b.y + b.height * 0.2 }],
+      });
+    for (const end of ["touchCancel", "touchEnd"] as const) {
+      await touch("touchStart");
+      for (let i = 1; i <= 8; i++) await touch("touchMove", i * 4);
+      await expect(part).toHaveAttribute("transform", /matrix/);
+      expect(await node.evaluate((n) => n.isConnected)).toBe(true);
+      await touch(end);
+      if (end === "touchCancel")
+        await expect.poll(() => part.getAttribute("transform")).toBe(start);
+    }
+    await click("Done");
+    if (id === "ring") await click("Exit full screen");
+    await expect(part).toHaveAttribute("transform", /matrix/);
+    await click("Undo");
+    await expect.poll(() => part.getAttribute("transform")).toBe(start);
+  }
+  expect(errors).toEqual([]);
+});

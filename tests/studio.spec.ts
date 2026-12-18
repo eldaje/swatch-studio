@@ -725,7 +725,7 @@ test("align vertically and match another object's width", async ({
   await page.goto("/");
   const click = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
-  await click("Object controls");
+  await click("Object mode");
   await click("Move");
   await click("Center vertically");
   // Align the SVG geometry, excluding extra painted outline width.
@@ -1115,7 +1115,7 @@ test("create, refine and reopen a selection without changing source artwork", as
   await page.goto("/");
   const click = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
-  await click("Object controls");
+  await click("Object mode");
   await click("Repair");
   const canvas = page.getByLabel("Selection canvas");
   await canvas.click({ position: { x: 9, y: 9 } });

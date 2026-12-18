@@ -39,7 +39,7 @@ import {
   SwatchBook,
   Download,
   Plus,
-  SlidersHorizontal,
+  Move,
   ListFilter,
   Pencil,
   Layers,
@@ -100,7 +100,6 @@ function Studio() {
     [hide, H] = useState(false),
     [fav, F] = useState(false),
     [pair, A] = useState(0),
-    [ghost, preview] = useState<Values>(),
     [mode, show] = useState(""),
     [notice, say] = useState(""),
     [past, B] = useState<Action[]>([]),
@@ -304,8 +303,8 @@ function Studio() {
   const [outlines, outlineView] = useState(false);
   const [flat, setFlat] = useState(false);
   const cleanSvg = useMemo(
-    () => render(d, page, ghost, "", !flat),
-    [d, page, ghost, flat],
+    () => render(d, page, undefined, "", !flat),
+    [d, page, flat],
   );
   const svg = overlay(cleanSvg, d, page);
   const hasTexture = fields.some((x) => {
@@ -321,7 +320,7 @@ function Studio() {
   useEffect(() => {
     let live = true;
     contact([]);
-    if (!paint || ghost || f.box || f.traced) return;
+    if (!paint || f.box || f.traced) return;
     const timer = setTimeout(() => {
       neighbors(cleanSvg, d, f)
         .then((list) => {
@@ -333,7 +332,7 @@ function Studio() {
       live = false;
       clearTimeout(timer);
     };
-  }, [cleanSvg, d, f, paint, ghost]);
+  }, [cleanSvg, d, f, paint]);
   useEffect(() => {
     if (!theme.prefs?.delay) {
       T(localStore.write(d));
@@ -535,6 +534,11 @@ function Studio() {
     } catch {}
   }, [viewKey, d.target, p, combo]);
   const [stack, setStack] = useState<string[]>([]);
+  function openObject() {
+    pickObject(false);
+    setStack([]);
+    show("Options");
+  }
   const [picking, pickObject] = useState(false);
   const pref = theme.prefs ?? {};
   const modeButtons = (
@@ -836,7 +840,13 @@ function Studio() {
                       }}
                       free={pref.free}
                       guidesOff={pref.guidesOff}
-                      previewValues={preview}
+                      fieldName={
+                        badge && paint && p !== "fill"
+                          ? "Badge · " + label(p)
+                          : p === "stroke" && outline(f)
+                            ? f.name + " outline"
+                            : f.name
+                      }
                       key={f.id}
                       art={art}
                       repair={
@@ -856,7 +866,7 @@ function Studio() {
                       locked={locked}
                       lock={() => patch({ lock: !locked })}
                       color={() => {
-                        S(f.fill ? "fill" : "stroke");
+                        if (!paint) S(f.fill ? "fill" : "stroke");
                         show("");
                         if (!document.querySelector(".tray"))
                           document
@@ -884,6 +894,13 @@ function Studio() {
                           </option>
                         ))}
                       </select>
+                      <button
+                        title="Object mode"
+                        aria-label="Object mode"
+                        onClick={openObject}
+                      >
+                        <Move />
+                      </button>
                       <select
                         aria-label="Tray property"
                         value={p}
@@ -1055,6 +1072,19 @@ function Studio() {
             <div className="fieldLine">
               {" "}
               <button
+                className="editObject"
+                title="Object mode"
+                aria-label="Object mode"
+                onClick={openObject}
+              >
+                <Move />
+                <span>
+                  Object
+                  <br />
+                  mode
+                </span>
+              </button>
+              <button
                 title="Select object"
                 aria-label="Select object"
                 aria-pressed={picking}
@@ -1065,18 +1095,6 @@ function Studio() {
                 }}
               >
                 <MousePointer2 />
-              </button>
-              <button
-                className="editObject"
-                title="Object controls"
-                aria-label="Object controls"
-                onClick={() => {
-                  setStack([]);
-                  show("Options");
-                  art.current?.scrollIntoView({ block: "center" });
-                }}
-              >
-                <SlidersHorizontal />
               </button>
               {combo && (
                 <button

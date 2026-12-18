@@ -3,8 +3,16 @@ export const origin = { x: 0, y: 0, scale: 1, angle: 0 };
 export type Pose = typeof origin;
 export const movable = (f: Design["fields"][number]) =>
   !f.ignore && !f.box && f.role !== "background";
+// Safari can expose legacy SVGMatrix objects. Copy their six numeric
+// components before combining transforms, and skip unmounted/hidden views.
+function screen(node: SVGGraphicsElement) {
+  const m = node.getScreenCTM?.();
+  if (!m || !(m.a * m.d - m.b * m.c)) return;
+  return new DOMMatrix([m.a, m.b, m.c, m.d, m.e, m.f]);
+}
 export function bounds(svg: SVGSVGElement, id: string) {
-  const inv = svg.getScreenCTM()!.inverse();
+  const inv = screen(svg)?.inverse();
+  if (!inv) return;
   const rects = Array.from(svg.querySelectorAll('[data-id="' + id + '"]'))
     .filter((n) => n.getAttribute("display") !== "none")
     .map((n) => n.getBoundingClientRect());
@@ -44,27 +52,49 @@ export function position(
         .rotate(pose.angle)
         .scale(pose.scale)
         .translate(-cx, -cy);
-      const selector =
-        '[data-id="' + f.id + '"]' + (f.id === "ring" ? ",[data-badge]" : "");
-      const nodes = root.querySelectorAll(selector);
-      svg.querySelectorAll(selector).forEach((el, i) => {
-        const parent = el.parentElement as unknown as SVGGraphicsElement;
-        const m = svg
-          .getScreenCTM()!
-          .inverse()
-          .multiply(parent.getScreenCTM()!);
-        const a = DOMMatrix.fromMatrix(m).inverse().multiply(shift).multiply(m);
-        if (!Number.isFinite(a.a)) return;
-        nodes[i].setAttribute(
-          "transform",
-          "matrix(" +
-            [a.a, a.b, a.c, a.d, a.e, a.f].join(" ") +
-            ") " +
-            (nodes[i].getAttribute("transform") ?? ""),
-        );
-      });
+      transformParts(svg, root, f.id)(shift);
     }
   } finally {
     svg.remove();
   }
+}
+
+// Cache parent coordinates once per gesture. Live preview and final export
+// must transform exactly the same parts, including all badge borders.
+export function transformParts(svg: SVGSVGElement, root: Element, id: string) {
+  const selector =
+    '[data-id="' + id + '"]' + (id === "ring" ? ",[data-badge]" : "");
+  const nodes = root.querySelectorAll(selector);
+  const inv = screen(svg)?.inverse();
+  const parts = Array.from(svg.querySelectorAll(selector)).flatMap((el, i) => {
+    const parent =
+      el.parentElement &&
+      screen(el.parentElement as unknown as SVGGraphicsElement);
+    if (!inv || !parent || !nodes[i]) return [];
+    const m = inv.multiply(parent);
+    return [
+      {
+        node: nodes[i],
+        original: nodes[i].getAttribute("transform"),
+        m,
+        back: m.inverse(),
+      },
+    ];
+  });
+  return (shift?: DOMMatrix) => {
+    for (const { node, original, m, back } of parts) {
+      if (!shift) {
+        if (original === null) node.removeAttribute("transform");
+        else node.setAttribute("transform", original);
+        continue;
+      }
+      const a = back.multiply(shift).multiply(m);
+      const values = [a.a, a.b, a.c, a.d, a.e, a.f];
+      if (values.every(Number.isFinite))
+        node.setAttribute(
+          "transform",
+          "matrix(" + values.join(" ") + ") " + (original ?? ""),
+        );
+    }
+  };
 }

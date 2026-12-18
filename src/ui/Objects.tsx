@@ -14,7 +14,13 @@ import {
 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useRef, useState, useLayoutEffect, type RefObject } from "react";
-import { origin, bounds, movable, type Pose } from "../core/geometry";
+import {
+  origin,
+  bounds,
+  transformParts,
+  movable,
+  type Pose,
+} from "../core/geometry";
 import type { Design, Field, Values } from "../core/model";
 export function Objects({
   sensitivity,
@@ -23,7 +29,7 @@ export function Objects({
   free,
   guidesOff,
   repair,
-  previewValues,
+  fieldName,
   art,
   d,
   f,
@@ -40,7 +46,7 @@ export function Objects({
   free?: boolean;
   guidesOff?: boolean;
   repair?: () => void;
-  previewValues: (v: Values | undefined) => void;
+  fieldName: string;
   art: RefObject<HTMLDivElement | null>;
   d: Design;
   f: Field;
@@ -56,20 +62,69 @@ export function Objects({
   const [reference, match] = useState("");
   const [snap, toggle] = useState(!free);
   const [box, measure] = useState<ReturnType<typeof bounds>>();
-  const drag = useRef<{ x: number; y: number; pose: Pose } | null>(null);
+  const drag = useRef<{
+    x: number;
+    y: number;
+    pose: Pose;
+    next?: Pose;
+    apply: ReturnType<typeof transformParts>;
+    cx: number;
+    cy: number;
+    pointer: number;
+  } | null>(null);
   const [draft, setDraft] = useState<Pose>();
   function preview(pose?: Pose) {
     setDraft(pose);
-    previewValues(pose ? { ...d.values, [f.id]: { ...row, pose } } : undefined);
+    const start = drag.current;
+    if (!start || !pose) return;
+    start.next = pose;
+    start.apply(
+      new DOMMatrix()
+        .translate(
+          start.cx + pose.x - start.pose.x,
+          start.cy + pose.y - start.pose.y,
+        )
+        .scale(pose.scale / start.pose.scale)
+        .translate(-start.cx, -start.cy),
+    );
   }
-  useLayoutEffect(() => () => previewValues(undefined), [previewValues]);
-
+  function release() {
+    const start = drag.current;
+    drag.current = null;
+    start?.apply();
+    setDraft(undefined);
+    return start?.next;
+  }
+  useLayoutEffect(
+    () => () => {
+      drag.current?.apply();
+      drag.current = null;
+    },
+    [mode, d],
+  );
   const [dimensions, resize] = useState<{ width: number; height: number }>();
   const active = mode === "Move" || mode === "Scale";
   useLayoutEffect(() => {
     const svg = art.current?.querySelector("svg");
-    if (svg && active) measure(bounds(svg, f.id));
-  }, [art, d, f, active, draft]);
+    if (!svg || !active) return;
+    if (draft && !drag.current) {
+      const b = bounds(svg, f.id);
+      if (b) {
+        const cx = b.x + b.w / 2,
+          cy = b.y + b.h / 2;
+        const apply = transformParts(svg, svg, f.id);
+        apply(
+          new DOMMatrix()
+            .translate(cx, cy)
+            .rotate(draft.angle - pose.angle)
+            .translate(-cx, -cy),
+        );
+        measure(bounds(svg, f.id));
+        return () => apply();
+      }
+    }
+    measure(bounds(svg, f.id));
+  }, [art, d, f, active, draft, pose.angle]);
   // Follow rotation and toolbar reflow. The zoom layer supplies pan and scale.
   useLayoutEffect(() => {
     const svg = art.current?.querySelector("svg");
@@ -83,7 +138,7 @@ export function Objects({
   function commit(next: Pose) {
     if (!locked && movable(f))
       change({ ...d.values, [f.id]: { ...row, pose: next } });
-    preview(undefined);
+    setDraft(undefined);
   }
   const svg = art.current?.querySelector("svg");
   const v = svg?.viewBox.baseVal;
@@ -155,10 +210,18 @@ export function Objects({
             }}
             viewBox={[v.x, v.y, v.width, v.height].join(" ")}
             onPointerDown={(e) => {
-              if (!e.isPrimary || e.button !== 0) return;
+              if (!e.isPrimary || e.button !== 0 || !svg || locked) return;
               e.stopPropagation();
               e.currentTarget.setPointerCapture(e.pointerId);
-              drag.current = { x: e.clientX, y: e.clientY, pose };
+              drag.current = {
+                x: e.clientX,
+                y: e.clientY,
+                pose,
+                pointer: e.pointerId,
+                cx: x,
+                cy: y,
+                apply: transformParts(svg, svg, f.id),
+              };
             }}
             onPointerMove={(e) => {
               const start = drag.current;
@@ -182,14 +245,16 @@ export function Objects({
                     };
               preview(next);
             }}
-            onPointerCancel={() => {
-              drag.current = null;
-              preview(undefined);
+            onPointerCancel={(e) => {
+              if (drag.current?.pointer === e.pointerId) release();
+            }}
+            onLostPointerCapture={(e) => {
+              if (drag.current?.pointer === e.pointerId) release();
             }}
             onPointerUp={(e) => {
-              if (!e.isPrimary) return;
-              if (drag.current && draft) commit(draft);
-              drag.current = null;
+              if (drag.current?.pointer !== e.pointerId) return;
+              const next = release();
+              if (next) commit(next);
             }}
           >
             <defs>
@@ -313,7 +378,7 @@ export function Objects({
             </select>
           ) : (
             <b>
-              {f.name}
+              {fieldName}
               {active ? " · " + mode : ""}
             </b>
           )}
