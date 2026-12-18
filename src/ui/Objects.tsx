@@ -1,3 +1,4 @@
+import { snapTo } from "../core/precision";
 import {
   AlignHorizontalJustifyCenter,
   AlignVerticalJustifyCenter,
@@ -16,6 +17,9 @@ import { useRef, useState, useLayoutEffect, type RefObject } from "react";
 import { origin, bounds, movable, type Pose } from "../core/geometry";
 import type { Design, Field, Values } from "../core/model";
 export function Objects({
+  sensitivity,
+  choices,
+  chooseLayer,
   free,
   guidesOff,
   repair,
@@ -30,6 +34,9 @@ export function Objects({
   color,
   change,
 }: {
+  sensitivity: number;
+  choices: Field[];
+  chooseLayer: (f: Field) => void;
   free?: boolean;
   guidesOff?: boolean;
   repair?: () => void;
@@ -57,11 +64,22 @@ export function Objects({
   }
   useLayoutEffect(() => () => previewValues(undefined), [previewValues]);
 
+  const [dimensions, resize] = useState<{ width: number; height: number }>();
   const active = mode === "Move" || mode === "Scale";
   useLayoutEffect(() => {
     const svg = art.current?.querySelector("svg");
     if (svg && active) measure(bounds(svg, f.id));
   }, [art, d, f, active, draft]);
+  // Follow rotation and toolbar reflow. The zoom layer supplies pan and scale.
+  useLayoutEffect(() => {
+    const svg = art.current?.querySelector("svg");
+    if (!active || !svg) return;
+    const observer = new ResizeObserver(() =>
+      resize({ width: svg.clientWidth, height: svg.clientHeight }),
+    );
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, [active, art, d]);
   function commit(next: Pose) {
     if (!locked && movable(f))
       change({ ...d.values, [f.id]: { ...row, pose: next } });
@@ -70,10 +88,17 @@ export function Objects({
   const svg = art.current?.querySelector("svg");
   const v = svg?.viewBox.baseVal;
   const step = v ? Math.min(v.width, v.height) / 20 : 1;
-  const round = (n: number) =>
-    snap && Math.abs(n / step - Math.round(n / step)) < 0.18
-      ? Math.round(n / step) * step
-      : n;
+  const round = (n: number, axis: "x" | "y") => {
+    if (!snap || !target || !box) return n;
+    const length = axis === "x" ? "w" : "h";
+    const offset = current[axis] + target[axis] - box[axis];
+    const span = target[length] - box[length];
+    return snapTo(
+      n,
+      [offset, offset + span / 2, offset + span, Math.round(n / step) * step],
+      step * 0.09 * sensitivity,
+    );
+  };
   const current = draft ?? pose;
   const x = box ? box.x + box.w / 2 : 0,
     y = box ? box.y + box.h / 2 : 0;
@@ -104,10 +129,13 @@ export function Objects({
     return (current.scale * target[axis]) / box[axis];
   }
   function snapScale(scale: number) {
-    const closest = [1, size("w"), size("h")].find(
-      (n) => n && Math.abs(scale - n) < 0.035,
+    const options = [1, size("w"), size("h")].filter(
+      (n): n is number => !!n && n >= 0.2 && n <= 3,
     );
-    return Math.max(0.2, Math.min(3, snap && closest ? closest : scale));
+    return Math.max(
+      0.2,
+      Math.min(3, snap ? snapTo(scale, options, 0.0175 * sensitivity) : scale),
+    );
   }
   const left = box && v ? Math.round(box.x - v.x) : 0,
     right = box && v ? Math.round(v.width + v.x - box.x - box.w) : 0;
@@ -122,11 +150,12 @@ export function Objects({
           <svg
             className="guides"
             style={{
-              width: svg!.getBoundingClientRect().width,
-              height: svg!.getBoundingClientRect().height,
+              width: dimensions?.width ?? svg!.clientWidth,
+              height: dimensions?.height ?? svg!.clientHeight,
             }}
             viewBox={[v.x, v.y, v.width, v.height].join(" ")}
             onPointerDown={(e) => {
+              if (!e.isPrimary || e.button !== 0) return;
               e.stopPropagation();
               e.currentTarget.setPointerCapture(e.pointerId);
               drag.current = { x: e.clientX, y: e.clientY, pose };
@@ -148,8 +177,8 @@ export function Objects({
                     }
                   : {
                       ...pose,
-                      x: round(start.pose.x + dx),
-                      y: round(start.pose.y + dy),
+                      x: round(start.pose.x + dx, "x"),
+                      y: round(start.pose.y + dy, "y"),
                     };
               preview(next);
             }}
@@ -157,7 +186,8 @@ export function Objects({
               drag.current = null;
               preview(undefined);
             }}
-            onPointerUp={() => {
+            onPointerUp={(e) => {
+              if (!e.isPrimary) return;
               if (drag.current && draft) commit(draft);
               drag.current = null;
             }}
@@ -258,7 +288,7 @@ export function Objects({
               />
             </g>
           </svg>,
-          art.current!.closest(".viewport")!,
+          art.current!.closest(".zoomLayer")!,
         )}
       <div className="objectPanel">
         <div className="objectHead">
@@ -267,10 +297,26 @@ export function Objects({
               <ArrowLeft />
             </button>
           )}
-          <b>
-            {f.name}
-            {active ? " · " + mode : ""}
-          </b>
+          {!active && choices.length > 1 ? (
+            <select
+              aria-label="Layers at point"
+              value={f.id}
+              onChange={(e) =>
+                chooseLayer(choices.find((x) => x.id === e.target.value)!)
+              }
+            >
+              {choices.map((item, i) => (
+                <option key={item.id} value={item.id}>
+                  {item.name} · {i + 1}/{choices.length}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <b>
+              {f.name}
+              {active ? " · " + mode : ""}
+            </b>
+          )}
           {active && (
             <button title="Reset placement" onClick={() => commit(origin)}>
               <RotateCcw />

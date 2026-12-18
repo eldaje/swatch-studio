@@ -21,6 +21,7 @@ export type Theme = Overrides & {
     delay?: boolean;
     roomy?: boolean;
     swipeOff?: boolean;
+    snapLevel?: number;
     free?: boolean;
     guidesOff?: boolean;
     confirmRestore?: boolean;

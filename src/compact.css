@@ -388,3 +388,117 @@
     padding-bottom: var(--head);
   }
 }
+.toolHint {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  transform: translateX(-50%);
+  background: #19232e;
+  color: white;
+  max-width: 200px;
+  font:
+    500 14px/1.25 Outfit,
+    sans-serif;
+  padding: 9px 12px;
+  border-radius: 9px;
+  box-shadow: 0 3px 12px #0003;
+  overflow-wrap: anywhere;
+}
+.workspace button:has(svg.lucide) {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.workspace .objectHead select,
+.librarySearch input {
+  min-width: 0;
+  flex: 1;
+}
+.librarySearch {
+  display: flex;
+  gap: 8px;
+}
+.librarySearch select {
+  width: auto;
+  flex: none;
+}
+.workspace .filters {
+  gap: 4px;
+}
+.workspace .objectActions button {
+  min-width: 44px;
+  padding: 4px;
+  font-size: 11px;
+}
+.workspace .objectActions {
+  gap: 4px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.workspace .objectHead b {
+  text-align: center;
+}
+.workspace .objectPanel .alignBar {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.workspace .alignBar select {
+  min-width: 64px;
+  width: auto;
+}
+.workspace .objectPanel .alignBar button {
+  padding: 5px;
+}
+.workspace .objectPanel {
+  padding: 6px 8px;
+}
+.workspace .overlay .markEditor .markRow:first-child {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  z-index: 1;
+}
+.workspace [data-view="Gallery"] .filters {
+  position: sticky;
+  top: 50px;
+  z-index: 2;
+  background: var(--panel);
+  padding-block: 6px;
+}
+.workspace .fineMove button {
+  width: 44px;
+  padding: 0;
+}
+.workspace .markEditor .fineMove {
+  gap: 4px;
+}
+.workspace .objectHead,
+.workspace .repairView,
+.workspace .zoomTools,
+.workspace .markRow.nibs {
+  gap: 4px;
+}
+.workspace .stage .objectHead {
+  position: sticky;
+  top: -6px;
+  background: var(--panel);
+  z-index: 2;
+}
+.workspace .objectHead select {
+  padding: 4px 8px;
+}
+@media (max-width: 375px) {
+  .workspace .filters {
+    gap: 3px;
+  }
+  .workspace .filters button {
+    flex: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .workspace .markEditor .nibs {
+    max-width: 202px;
+  }
+  .workspace .markEditor .markRow:first-child {
+    position: static;
+  }
+}

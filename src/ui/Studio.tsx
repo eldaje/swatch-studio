@@ -1,3 +1,5 @@
+import { ToolHints } from "./ToolHints";
+import { nearby } from "../core/precision";
 import { Markup } from "./Markup";
 import { overlay } from "../core/markup";
 import { Repair } from "./Repair";
@@ -141,6 +143,7 @@ function Studio() {
     }
   }, [theme]);
   function openProject(x: Design) {
+    setStack([]);
     pickObject(false);
     filterGroup("All");
     if (
@@ -360,6 +363,7 @@ function Studio() {
       );
   }, [d, f, combo, svg]);
   function choose(x: Field) {
+    setStack([]);
     pickObject(false);
     filterGroup("All");
     F(false);
@@ -412,6 +416,7 @@ function Studio() {
         cycle(e.key === "ArrowLeft" ? -1 : 1);
       }
       if (e.key === "Escape") {
+        setStack([]);
         pickObject(false);
         M("");
       }
@@ -529,6 +534,7 @@ function Studio() {
       );
     } catch {}
   }, [viewKey, d.target, p, combo]);
+  const [stack, setStack] = useState<string[]>([]);
   const [picking, pickObject] = useState(false);
   const pref = theme.prefs ?? {};
   const modeButtons = (
@@ -593,6 +599,7 @@ function Studio() {
       data-roomy={!!pref.roomy}
       data-bottom={!!pref.bottom}
     >
+      <ToolHints />
       <header>
         <button aria-label="Menu" onClick={() => M("Menu")}>
           <Menu />
@@ -820,6 +827,13 @@ function Studio() {
                 editor={
                   mode && (
                     <Objects
+                      sensitivity={pref.snapLevel ?? 2}
+                      choices={fields.filter((item) => stack.includes(item.id))}
+                      chooseLayer={(item) => {
+                        choose(item);
+                        setStack(stack);
+                        show("Options");
+                      }}
                       free={pref.free}
                       guidesOff={pref.guidesOff}
                       previewValues={preview}
@@ -949,11 +963,32 @@ function Studio() {
                       (node.hasAttribute("data-badge") ? "ring" : "");
                     const item = fields.find((x) => x.id === hit);
                     if (picking) {
-                      if (item) {
-                        choose(item);
-                        pickObject(false);
+                      const ids = [
+                        ...new Set(
+                          nearby(
+                            e.currentTarget,
+                            e.clientX,
+                            e.clientY,
+                            "[data-id],[data-badge]",
+                            12,
+                          ).map((n) => n.getAttribute("data-id") ?? "ring"),
+                        ),
+                      ];
+                      const candidates = ids.flatMap((id) =>
+                        fields.filter((field) => field.id === id),
+                      );
+                      const first =
+                        candidates.find(
+                          (field) => field.role !== "background",
+                        ) ?? candidates[0];
+                      if (first) {
+                        choose(first);
+                        setStack(ids);
                         show("Options");
-                      }
+                      } else
+                        say(
+                          "Tap inside the artwork or choose a field from the list.",
+                        );
                       return;
                     }
                     if (
@@ -1025,6 +1060,7 @@ function Studio() {
                 aria-pressed={picking}
                 onClick={() => {
                   show("");
+                  setStack([]);
                   pickObject(!picking);
                 }}
               >
@@ -1035,6 +1071,7 @@ function Studio() {
                 title="Object controls"
                 aria-label="Object controls"
                 onClick={() => {
+                  setStack([]);
                   show("Options");
                   art.current?.scrollIntoView({ block: "center" });
                 }}

@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  ChevronDown,
   Move,
   MapPin,
   Type,
@@ -119,7 +123,25 @@ export function Markup({
     const id = (e.target as Element)
       .closest("[data-mark]")
       ?.getAttribute("data-mark");
-    const hit = here.find((m) => m.id === id);
+    let hit = here.find((m) => m.id === id);
+    if (!hit && (tool === "Move" || tool === "Erase")) {
+      // Prefer painted hits. Only expand the target when the tap misses the ink.
+      outer: for (const radius of [3, 6, 9, 12]) {
+        for (let j = 0; j < 20; j++) {
+          const a = (Math.PI * j) / 10;
+          const n = document
+            .elementFromPoint(
+              e.clientX + radius * Math.cos(a),
+              e.clientY + radius * Math.sin(a),
+            )
+            ?.closest("[data-mark]");
+          if (n && e.currentTarget.contains(n)) {
+            hit = here.find((m) => m.id === n.getAttribute("data-mark"));
+            if (hit) break outer;
+          }
+        }
+      }
+    }
     if (tool === "Move") {
       if (!hit) select("");
       if (hit) {
@@ -169,6 +191,11 @@ export function Markup({
     active.current = m;
     preview(m);
   }
+  function nudge(mark: Mark, x: number, y: number) {
+    const points = mark.points.map((p) => ({ x: p.x + x / W, y: p.y + y / H }));
+    if (points.some((p) => p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1)) return;
+    commit(items.map((m) => (m.id === mark.id ? { ...m, points } : m)));
+  }
   function drag(e: Event, end = false) {
     if (moving.current && e.isPrimary) {
       const { mark, start, endpoint } = moving.current;
@@ -183,7 +210,14 @@ export function Markup({
       const updated = {
         ...mark,
         points: mark.points.map((q, i) =>
-          endpoint < 0 ? { x: q.x + dx, y: q.y + dy } : endpoint === i ? pt : q,
+          endpoint < 0
+            ? { x: q.x + dx, y: q.y + dy }
+            : endpoint === i
+              ? {
+                  x: Math.min(1, Math.max(0, q.x + pt.x - start.x)),
+                  y: Math.min(1, Math.max(0, q.y + pt.y - start.y)),
+                }
+              : q,
         ),
       };
       if (end) {
@@ -331,17 +365,19 @@ export function Markup({
                     .map((m) => {
                       const body = markShape(m, W, H, captions);
                       if (tool !== "Move" || m.id !== selected) return body;
+                      const adjustable =
+                        ["Arrow", "Circle", "Highlight"].includes(m.kind) &&
+                        m.points.length > 1;
                       return (
                         body +
                         m.points
                           .filter(
                             (_, i) =>
-                              !i ||
-                              (m.kind === "Arrow" && i === m.points.length - 1),
+                              !i || (adjustable && i === m.points.length - 1),
                           )
                           .map(
                             (q, i) =>
-                              `<circle data-mark="${m.id}" data-end="${m.kind === "Arrow" ? i : -1}" cx="${q.x * W}" cy="${q.y * H}" r="${Math.min(W, H) * 0.028}" fill="white" stroke="#333" stroke-width="3"/>`,
+                              `<circle data-mark="${m.id}" data-end="${adjustable ? i : -1}" cx="${q.x * W}" cy="${q.y * H}" r="${Math.min(W, H) * 0.028}" fill="white" fill-opacity=".65" stroke="#333" stroke-width="3"/>`,
                           )
                           .join("")
                       );
@@ -352,6 +388,30 @@ export function Markup({
           />
         </div>
       </div>
+      {current && visible && tool === "Move" && (
+        <div
+          className="markRow fineMove"
+          role="group"
+          aria-label="Fine position"
+        >
+          {(
+            [
+              ["left", -1, 0, ChevronLeft],
+              ["up", 0, -1, ChevronUp],
+              ["down", 0, 1, ChevronDown],
+              ["right", 1, 0, ChevronRight],
+            ] as const
+          ).map(([name, x, y, Icon]) => (
+            <button
+              key={name}
+              title={"Nudge " + name}
+              onClick={() => nudge(current, x, y)}
+            >
+              <Icon />
+            </button>
+          ))}
+        </div>
+      )}
       {current && visible ? (
         <div className="markRow noteRow">
           <b>{current.number ? "#" + current.number : current.kind}</b>
@@ -399,7 +459,7 @@ export function Markup({
                 : tool === "Pin" || tool === "Text"
                   ? "Tap to place or edit a mark."
                   : tool === "Move"
-                    ? "Drag a mark or select an arrow to adjust its ends."
+                    ? "Drag a mark or select a shape to adjust its handles."
                     : "Drag across the design."}
         </small>
       )}

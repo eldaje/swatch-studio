@@ -13,7 +13,7 @@ import { Samples } from "./Samples";
 import notices from "../core/notices.txt?raw";
 import { recent, forget, reopen } from "../core/uploads";
 import { colorName, paintName } from "../core/paint";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { colors, type Design, type Values } from "../core/model";
 import { themeKey, projectID, projects } from "../core/storage";
 import { versionTitle, readCSV } from "../core/library";
@@ -32,6 +32,45 @@ import {
   Settings,
   Download,
 } from "lucide-react";
+function Thumbnail({
+  x,
+  page,
+  values,
+  index,
+}: {
+  x: Design;
+  page: number;
+  values: Values;
+  index: number;
+}) {
+  const node = useRef<HTMLSpanElement>(null);
+  const [show, set] = useState(false);
+  useEffect(() => {
+    if (!node.current) return;
+    if (!window.IntersectionObserver) {
+      set(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => set(entry.isIntersecting),
+      { root: node.current.closest("[role=dialog]"), rootMargin: "140px" },
+    );
+    observer.observe(node.current);
+    return () => observer.disconnect();
+  }, []);
+  const html = useMemo(
+    () =>
+      show ? overlay(render(x, page, values, "thumb" + index), x, page) : "",
+    [show, x, page, values, index],
+  );
+  return (
+    <span
+      className="thumbArt"
+      ref={node}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
+}
 export const sections = [
   "History",
   "Gallery",
@@ -74,7 +113,10 @@ export function Library({
   const [raw, R] = useState(""),
     [note, N] = useState(""),
     [part, P] = useState<Part>("Canvas");
-  const collection = useMemo(() => projects(d), [d]);
+  const collection = useMemo(
+    () => (["Gallery", "Templates"].includes(section) ? projects(d) : []),
+    [d, section],
+  );
   const [uploads, refresh] = useState<Awaited<ReturnType<typeof recent>>>([]);
   useEffect(() => {
     if (section === "Gallery" && owner)
@@ -145,7 +187,10 @@ export function Library({
       N("Favorites unavailable after reload");
     }
   }
-  function option(key: Exclude<keyof typeof prefs, "modes">, name: string) {
+  function option(
+    key: Exclude<keyof typeof prefs, "modes" | "snapLevel">,
+    name: string,
+  ) {
     return (
       <label className="reach">
         <input
@@ -157,78 +202,86 @@ export function Library({
       </label>
     );
   }
-  const gallery =
-    section !== "Gallery"
-      ? []
-      : [
-          ...[...sheets, ...uploads]
-            .sort((a, b) => b.when - a.when)
-            .flatMap((entry) => {
-              try {
-                const x = reopen(entry),
-                  sheet = "page" in entry;
-                const page = sheet ? Number(entry.page) : 0;
-                return [
-                  {
-                    id: (sheet ? "sheet" : "upload") + entry.id,
-                    kind: sheet ? "Projects" : "My Uploads",
-                    name: entry.title,
-                    x,
-                    values: x.values,
-                    page,
-                    run: () => open(x),
-                    remove: async () => {
-                      if (!confirm("Remove this copy from this device?"))
-                        return;
-                      try {
-                        if (sheet) {
-                          await removeSnapshot(entry.id);
-                          list(await snapshots());
-                        } else {
-                          await forget(entry.id);
-                          refresh(await recent());
+  const [order, sort] = useState("Default");
+  const items = useMemo(
+    () =>
+      section !== "Gallery"
+        ? []
+        : [
+            ...[...sheets, ...uploads]
+              .sort((a, b) => b.when - a.when)
+              .flatMap((entry) => {
+                try {
+                  const x = reopen(entry),
+                    sheet = "page" in entry;
+                  const page = sheet ? Number(entry.page) : 0;
+                  return [
+                    {
+                      id: (sheet ? "sheet" : "upload") + entry.id,
+                      kind: sheet ? "Projects" : "My Uploads",
+                      name: entry.title,
+                      x,
+                      values: x.values,
+                      page,
+                      run: () => open(x),
+                      remove: async () => {
+                        if (!confirm("Remove this copy from this device?"))
+                          return;
+                        try {
+                          if (sheet) {
+                            await removeSnapshot(entry.id);
+                            list(await snapshots());
+                          } else {
+                            await forget(entry.id);
+                            refresh(await recent());
+                          }
+                          select("");
+                        } catch {
+                          N("Delete failed");
                         }
-                        select("");
-                      } catch {
-                        N("Delete failed");
-                      }
+                      },
                     },
-                  },
-                ];
-              } catch {
-                return [];
-              }
-            }),
-          ...entries.map(({ name, x, values }) => ({
-            id: projectID(x) + name + versionTitle(x, values),
-            kind: "Versions",
-            name,
-            x,
-            values,
-            page: 0,
-            run: () => restore(x, values),
-            remove:
-              x === d && d.saved.some((v) => v.values === values)
-                ? () => {
-                    if (confirm("Delete this saved version?")) {
-                      update({
-                        ...d,
-                        saved: d.saved.filter((v) => v.values !== values),
-                      });
-                      select("");
+                  ];
+                } catch {
+                  return [];
+                }
+              }),
+            ...entries.map(({ name, x, values }) => ({
+              id: projectID(x) + name + versionTitle(x, values),
+              kind: "Versions",
+              name,
+              x,
+              values,
+              page: 0,
+              run: () => restore(x, values),
+              remove:
+                x === d && d.saved.some((v) => v.values === values)
+                  ? () => {
+                      if (confirm("Delete this saved version?")) {
+                        update({
+                          ...d,
+                          saved: d.saved.filter((v) => v.values !== values),
+                        });
+                        select("");
+                      }
                     }
-                  }
-                : undefined,
-          })),
-        ].filter(
-          (t) =>
-            (filter === "Recent" ||
-              filter === t.kind ||
-              (filter === "Favorites" && stars.includes(t.id))) &&
-            (t.name + " " + t.x.title)
-              .toLowerCase()
-              .includes(query.toLowerCase()),
-        );
+                  : undefined,
+            })),
+          ],
+    [section, d, sheets, uploads],
+  );
+  const gallery = items.filter(
+    (t) =>
+      (filter === "Recent" ||
+        filter === t.kind ||
+        (filter === "Favorites" && stars.includes(t.id))) &&
+      (t.name + " " + t.x.title).toLowerCase().includes(query.toLowerCase()),
+  );
+  if (order === "Name")
+    gallery.sort(
+      (a, b) =>
+        a.x.title.localeCompare(b.x.title) || a.name.localeCompare(b.name),
+    );
   return (
     <>
       {section === "Menu" && (
@@ -289,6 +342,7 @@ export function Library({
                 ["Recent", Clock],
                 ["Favorites", Heart],
                 ["Projects", Folder],
+                ["Versions", Copy],
                 ["My Uploads", Upload],
               ] as const
             ).map(([key, Icon]) =>
@@ -306,19 +360,24 @@ export function Library({
                 </button>
               ),
             )}
-            {owner && (
-              <button title="Templates" onClick={() => navigate("Templates")}>
-                <PanelsTopLeft />
-              </button>
-            )}
           </div>
-          <input
-            type="search"
-            aria-label="Search library"
-            placeholder={"Search · " + filter}
-            value={query}
-            onChange={(e) => search(e.target.value)}
-          />
+          <div className="librarySearch">
+            <input
+              type="search"
+              aria-label="Search library"
+              placeholder={"Search · " + filter}
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+            <select
+              aria-label="Sort library"
+              value={order}
+              onChange={(e) => sort(e.target.value)}
+            >
+              <option>Default</option>
+              <option>Name</option>
+            </select>
+          </div>
           {note && <p role="status">{note}</p>}
           {!gallery.length && <p>No matching items in {filter}.</p>}
           <div className="tiles shelf">
@@ -330,16 +389,7 @@ export function Library({
                   aria-expanded={chosen === id + i}
                   onClick={() => select(chosen === id + i ? "" : id + i)}
                 >
-                  <span
-                    className="thumbArt"
-                    dangerouslySetInnerHTML={{
-                      __html: overlay(
-                        render(x, page, values, "thumb" + i),
-                        x,
-                        page,
-                      ),
-                    }}
-                  />
+                  <Thumbnail x={x} page={page} values={values} index={i} />
                   <span>{name}</span>
                 </button>
                 {chosen === id + i && (
@@ -439,6 +489,18 @@ export function Library({
             </label>
             {option("roomy", "Comfortable spacing")}
             {option("bottom", "Bottom header on phones")}
+            <label className="reach">
+              Snap sensitivity
+              <select
+                aria-label="Snap sensitivity"
+                value={prefs.snapLevel ?? 2}
+                onChange={(e) => setPrefs({ snapLevel: +e.target.value })}
+              >
+                <option value="1">Fine</option>
+                <option value="2">Standard</option>
+                <option value="3">Strong</option>
+              </select>
+            </label>
             {option("free", "Start with snapping off")}
             {option("guidesOff", "Hide alignment grid")}
             {option("swipeOff", "Disable swipe to swap")}
@@ -573,7 +635,7 @@ export function Library({
           </details>
           <details>
             <summary>Information</summary>
-            <p>Swatch Studio · v18 · Build 18 · 17 Dec 2026</p>
+            <p>Swatch Studio · v19 · Build 19 · 18 Dec 2026</p>
 
             <details>
               <summary>Component licenses</summary>
