@@ -14,9 +14,9 @@ import { neighbors, touching } from "../core/contact";
 import { SideInks } from "./SideInks";
 import { Objects } from "./Objects";
 import { sideInks, paintName, reversePair, transfer } from "../core/paint";
-import { exportPDF } from "../core/art";
+import { ExportPanel } from "./ExportPanel";
 import { Textures } from "./Textures";
-import { printJob } from "../core/print";
+
 import { Layers2 } from "lucide-react";
 import { Explorer } from "./Explorer";
 import type { Design } from "../core/model";
@@ -76,7 +76,7 @@ import {
   type Values,
   type Field,
 } from "../core/model";
-import { prepare, render, spec, download, exportPNG } from "../core/art";
+import { prepare, render, download } from "../core/art";
 import { localStore } from "../core/storage";
 import { Setup } from "./Setup";
 import custom from "../configs/client.json";
@@ -1811,71 +1811,7 @@ function Studio() {
                 />
               </>
             ) : modal === "export" ? (
-              <>
-                <h2>Export design</h2>
-                {f.traced && (
-                  <button
-                    onClick={() =>
-                      download(
-                        "traced.svg",
-                        render(d, page, d.values, "", false, true),
-                      )
-                    }
-                  >
-                    Traced SVG
-                  </button>
-                )}
-                <div className="row">
-                  {d.pages.map((_, i) => (
-                    <button
-                      key={i}
-                      className="primary"
-                      onClick={() => exportPNG(render(d, i), i, d.type)}
-                    >
-                      {side(i)} PNG
-                    </button>
-                  ))}
-                  <button className="primary" onClick={() => exportPDF(d)}>
-                    All pages PDF
-                  </button>
-                  <button
-                    onClick={() =>
-                      download("spec.json", JSON.stringify(spec(d), null, 2))
-                    }
-                  >
-                    Spec JSON
-                  </button>
-                  <button
-                    onClick={() => download("project.json", JSON.stringify(d))}
-                  >
-                    Project JSON
-                  </button>
-                </div>
-                <details>
-                  <summary>Print on demand</summary>
-                  <p>
-                    Download artwork without simulated grain for printing on
-                    real stock. The job file lists page sizes and material
-                    preferences. Check bleed and margins with your printer. No
-                    provider is connected.
-                  </p>
-                  <div className="row">
-                    <button onClick={() => exportPDF(d, false)}>
-                      Ink-only PDF
-                    </button>
-                    <button
-                      onClick={() =>
-                        download(
-                          "print-job.json",
-                          JSON.stringify(printJob(d), null, 2),
-                        )
-                      }
-                    >
-                      Print job JSON
-                    </button>
-                  </div>
-                </details>
-              </>
+              <ExportPanel d={d} page={page} traced={f.traced} side={side} />
             ) : (
               <>
                 <h2>Compare designs</h2>

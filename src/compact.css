@@ -870,3 +870,67 @@
 .workspace .wipeSurface .wipeArt input {
   touch-action: none;
 }
+.workspace .fileActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.workspace .fileActions button {
+  min-height: 48px;
+  overflow-wrap: anywhere;
+}
+.workspace .fileStatus {
+  text-align: center;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.workspace .fileActions button[aria-busy="true"] {
+  opacity: 1;
+  cursor: progress;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .readyTick path {
+    stroke-dasharray: 26;
+    animation: drawTick 220ms ease-out;
+  }
+  @keyframes drawTick {
+    from {
+      stroke-dashoffset: 26;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+}
+.workspace .markEditor .markPicker {
+  width: min(100%, 420px);
+}
+.workspace .markPicker select {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 16px;
+}
+.workspace .markEditor .inks button {
+  width: 44px;
+  min-width: 44px;
+}
+.workspace .markEditor .inks input[type="range"] {
+  height: 44px;
+}
+.workspace .markEditor .markRow.nibs {
+  gap: 2px;
+}
+.workspace .markEditor .markRow.inks {
+  gap: 0;
+}
+.workspace .markEditor .noteRow textarea {
+  min-width: 80px;
+}
+.workspace .markEditor .noteRow select {
+  min-height: 44px;
+}
+.workspace .markEditor .noteRow select {
+  min-width: 105px;
+}

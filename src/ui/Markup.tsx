@@ -1,3 +1,4 @@
+import { Hold } from "./Hold";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import {
   ChevronLeft,
@@ -118,7 +119,38 @@ export function Markup({
   const moving = useRef<{ mark: Mark; start: Point; endpoint: number } | null>(
     null,
   );
+  // One pointer owns the entire transaction. Never mutate a mark on pointerdown.
+  const gesture = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    tap?: () => void;
+  } | null>(null);
+  function cancel() {
+    gesture.current = null;
+    moving.current = null;
+    active.current = undefined;
+    preview(undefined);
+  }
+  useEffect(() => {
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape" && gesture.current) {
+        e.stopImmediatePropagation();
+        cancel();
+      }
+    }
+    window.addEventListener("keydown", escape, true);
+    window.addEventListener("blur", cancel);
+    return () => {
+      window.removeEventListener("keydown", escape, true);
+      window.removeEventListener("blur", cancel);
+    };
+  }, []);
   function start(e: Event) {
+    if (gesture.current) {
+      cancel();
+      return;
+    }
     if (pan || !visible || !e.isPrimary || e.button !== 0) return;
     const id = (e.target as Element)
       .closest("[data-mark]")
@@ -142,10 +174,20 @@ export function Markup({
         }
       }
     }
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const tx = (gesture.current = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      tap: undefined as (() => void) | undefined,
+    });
     if (tool === "Move") {
-      if (!hit) select("");
+      if (!hit) hit = current;
+      if (!hit) {
+        cancel();
+        return;
+      }
       if (hit) {
-        e.currentTarget.setPointerCapture(e.pointerId);
         const endpoint = Number(
           (e.target as Element).getAttribute("data-end") ?? -1,
         );
@@ -153,13 +195,15 @@ export function Markup({
       }
       return;
     }
-    select("");
     if (tool === "Erase") {
-      if (hit) commit(items.filter((m) => m !== hit));
+      tx.tap = () => {
+        if (hit) commit(items.filter((m) => m !== hit));
+      };
       return;
     }
     if (hit && (tool === "Pin" || tool === "Text")) {
-      select(hit.id);
+      const id = hit.id;
+      tx.tap = () => select(id);
       return;
     }
     if (items.length >= 2000) {
@@ -183,11 +227,13 @@ export function Markup({
           return;
         }
       }
-      commit([...items, m]);
-      select(m.id);
+      tx.tap = () => {
+        commit([...items, m]);
+        select(m.id);
+      };
       return;
     }
-    e.currentTarget.setPointerCapture(e.pointerId);
+    select("");
     active.current = m;
     preview(m);
   }
@@ -197,6 +243,17 @@ export function Markup({
     commit(items.map((m) => (m.id === mark.id ? { ...m, points } : m)));
   }
   function drag(e: Event, end = false) {
+    const tx = gesture.current;
+    if (!tx || tx.id !== e.pointerId) return;
+    if (end) gesture.current = null;
+    if (tx.tap) {
+      if (Math.hypot(tx.x - e.clientX, tx.y - e.clientY) > 12) {
+        cancel();
+        return;
+      }
+      if (end) tx.tap();
+      return;
+    }
     if (moving.current && e.isPrimary) {
       const { mark, start, endpoint } = moving.current;
       const pt = position(e);
@@ -236,6 +293,13 @@ export function Markup({
       m.kind === "Draw" ? [...m.points.slice(0, 19999), p] : [m.points[0], p];
     const updated = { ...m, points };
     if (end) {
+      if (
+        m.kind !== "Draw" &&
+        Math.hypot(tx.x - e.clientX, tx.y - e.clientY) < 3
+      ) {
+        cancel();
+        return;
+      }
       commit([...items, updated]);
       active.current = undefined;
       preview(undefined);
@@ -283,16 +347,16 @@ export function Markup({
         >
           <Redo2 />
         </button>
-        <button
-          title="Clear page"
+        <Hold
+          label="Clear page"
           disabled={!here.length}
-          onClick={() => {
+          run={() => {
             commit(items.filter((m) => m.page !== page));
             select("");
           }}
         >
           <Trash2 />
-        </button>
+        </Hold>
       </div>
       <div className="markRow nibs">
         {Object.entries(tools).map(([name, Icon]) => (
@@ -312,29 +376,62 @@ export function Markup({
           </button>
         ))}
       </div>
-      <div className="markRow inks">
-        {inks.map((c, i) => (
-          <button
-            key={c}
-            title={
-              ["Red", "Blue", "Yellow", "Mint", "Black", "White"][i] + " ink"
-            }
-            aria-pressed={ink === c}
-            onClick={() => color(c)}
+      {tool === "Move" && visible && !pan ? (
+        <div className="markRow markPicker">
+          <select
+            aria-label="Select annotation"
+            value={selected}
+            onChange={(e) => select(e.target.value)}
           >
-            <span style={{ background: c }} />
-          </button>
-        ))}
-        <input
-          aria-label="Stroke size"
-          type="range"
-          min="2"
-          max="32"
-          value={size}
-          onChange={(e) => width(+e.target.value)}
-        />
-        <b>{size}</b>
-      </div>
+            <option value="">Choose a mark</option>
+            {here.map((m, i) => (
+              <option key={m.id} value={m.id}>
+                {m.number ? "#" + m.number : m.kind + " · " + (i + 1)}
+                {m.note ? " — " + m.note.slice(0, 40) : ""}
+              </option>
+            ))}
+          </select>
+          {current && (
+            <Hold
+              label="Remove selected annotation"
+              run={() => {
+                commit(items.filter((m) => m.id !== selected));
+                select("");
+              }}
+            >
+              <Trash2 />
+            </Hold>
+          )}
+        </div>
+      ) : (
+        tool !== "Erase" &&
+        !pan && (
+          <div className="markRow inks">
+            {inks.map((c, i) => (
+              <button
+                key={c}
+                title={
+                  ["Red", "Blue", "Yellow", "Mint", "Black", "White"][i] +
+                  " ink"
+                }
+                aria-pressed={ink === c}
+                onClick={() => color(c)}
+              >
+                <span style={{ background: c }} />
+              </button>
+            ))}
+            <input
+              aria-label="Stroke size"
+              type="range"
+              min="2"
+              max="32"
+              value={size}
+              onChange={(e) => width(+e.target.value)}
+            />
+            <b>{size}</b>
+          </div>
+        )
+      )}
       <div className="markStage">
         <div
           style={{
@@ -351,10 +448,9 @@ export function Markup({
             onPointerDown={start}
             onPointerMove={(e) => drag(e)}
             onPointerUp={(e) => drag(e, true)}
-            onPointerCancel={() => {
-              moving.current = null;
-              active.current = undefined;
-              preview(undefined);
+            onPointerCancel={cancel}
+            onLostPointerCapture={(e) => {
+              if (gesture.current?.id === e.pointerId) cancel();
             }}
             dangerouslySetInnerHTML={{
               __html: visible
@@ -510,8 +606,8 @@ export function Markup({
         <textarea readOnly value={copy} onFocus={(e) => e.target.select()} />
       )}
       <div className="markRow">
-        <button disabled={busy} onClick={save}>
-          Save to library
+        <button aria-busy={busy} disabled={busy} onClick={save}>
+          {busy ? "Saving…" : "Save to library"}
         </button>
         <button
           className="primary"

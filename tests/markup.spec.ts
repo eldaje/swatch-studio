@@ -28,6 +28,7 @@ test("editable markup, share, legend, clean PNG and library copies", async ({
     await click("Menu");
     await click("Export");
     const data = await download("Back PNG");
+    await expect(page.locator(".fileStatus")).toContainText("Download started");
     await page.keyboard.press("Escape");
     return data;
   }
@@ -79,7 +80,7 @@ test("editable markup, share, legend, clean PNG and library copies", async ({
   await page.getByTitle("Redo markup").click();
   await expect(marks).toHaveCount(6);
   await page.getByTitle("Undo markup").click();
-  await page.getByTitle("Clear page").click();
+  await page.getByTitle("Clear page").click({ delay: 680 });
   await expect(marks).toHaveCount(0);
   await page.getByTitle("Undo markup").click();
   await click("Pin");
@@ -124,7 +125,7 @@ test("editable markup, share, legend, clean PNG and library copies", async ({
     page: 1,
   });
   await openMode(page, "Markup");
-  await page.getByTitle("Clear page").click();
+  await page.getByTitle("Clear page").click({ delay: 680 });
   await page.keyboard.press("Escape");
   await page.reload();
   await click("Menu");
@@ -181,4 +182,44 @@ test("move a linked annotation and undo it without changing the artwork", async 
   await click("Redo markup");
   await expect(pin).not.toHaveAttribute("cx", original!);
   await expect(canvas.locator("g[data-mark]")).toHaveCount(1);
+});
+
+test("select a tiny mark, cancel or finish a drag from blank space, recover a removal", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await openMode(page, "Markup");
+  const canvas = page.getByLabel("Annotation canvas");
+  await canvas.click();
+  await page.getByLabel("Note", { exact: true }).fill("Tiny");
+  await click("Done");
+  await click("Move");
+  await page.getByLabel("Select annotation").selectOption({ index: 1 });
+  const pin = canvas.locator("g[data-mark] circle").first();
+  const orig = await pin.getAttribute("cx");
+  const b = (await canvas.boundingBox())!;
+  const drag = async () => {
+    await page.mouse.move(b.x + b.width * 0.15, b.y + b.height * 0.2);
+    await page.mouse.down();
+    await page.mouse.move(
+      b.x + b.width * 0.15 + 25,
+      b.y + b.height * 0.2 + 10,
+      { steps: 4 },
+    );
+  };
+  await drag();
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(pin).toHaveAttribute("cx", orig!);
+  await drag();
+  await page.mouse.up();
+  await expect(pin).not.toHaveAttribute("cx", orig!);
+  await page.getByTitle("Clear page").click();
+  await expect(pin).toBeVisible();
+  await page.getByTitle("Remove selected annotation").click({ delay: 680 });
+  await expect(pin).toHaveCount(0);
+  await page.getByTitle("Undo markup").click();
+  await expect(pin).toBeVisible();
 });

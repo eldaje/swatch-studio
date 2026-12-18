@@ -348,22 +348,26 @@ export async function exportPNG(
     (await rasterize(svg, type)).toDataURL(),
   );
 }
-export async function buildPDF(d: Design, textures = true) {
+type Report = (page: number, total: number) => void;
+export async function buildPDF(d: Design, textures = true, report?: Report) {
   const { PDFDocument } = await import("pdf-lib");
   const pdf = await PDFDocument.create();
   for (const [i, size] of printJob(d).pages.entries()) {
+    report?.(i + 1, d.pages.length);
+    await new Promise((resolve) => setTimeout(resolve, 0));
     const canvas = await rasterize(
       render(d, i, d.values, "", textures),
       d.type,
     );
     const png = await pdf.embedPng(canvas.toDataURL());
+    canvas.width = canvas.height = 0;
     const page = pdf.addPage([size.widthPt, size.heightPt]);
     page.drawImage(png, { width: size.widthPt, height: size.heightPt });
   }
   return pdf.save();
 }
-export async function exportPDF(d: Design, textures = true) {
-  const bytes = await buildPDF(d, textures);
+export async function exportPDF(d: Design, textures = true, report?: Report) {
+  const bytes = await buildPDF(d, textures, report);
   const url = URL.createObjectURL(
     new Blob([new Uint8Array(bytes)], { type: "application/pdf" }),
   );
