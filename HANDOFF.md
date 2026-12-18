@@ -1,12 +1,17 @@
 # Swatch Studio — builder handoff
 
-**Updated 2026-12-18 · America/Denver · v19.3 on the shared test site**
+**Updated 2026-12-18 · America/Denver · v19.4 on the shared test site**
 
-Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v17 application commit](https://github.com/eldaje/swatch-studio/commit/545be576be904c8a19c883d94683c1a06f27ea3c) is deployed to preview. The shared test project now serves v19.3 with public artwork. The private review files remain separate. No merge.
+Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v17 application commit](https://github.com/eldaje/swatch-studio/commit/545be576be904c8a19c883d94683c1a06f27ea3c) is deployed to preview. The shared test project now serves v19.4 with public artwork. The private review files remain separate. No merge.
 
 **Start here on every turn.** Edit this file in place with **every push**, including documentation and fixes. Keep the current snapshot short. Use Git history for older notes. Before pushing, replace stale status, priorities, checks and risks, then follow the release procedure below.
 
+**Standing UI and release standard** · Read [App Craft and Launch Baseline v1.0](APP_CRAFT_AND_LAUNCH_BASELINE.md) before UI work. Check 44 × 44 touch targets, feedback within 400 ms, routine motion under 300 ms, reduced motion, keyboard recovery, the pinned neutral canvas, safe imports and clean exports. Keep familiar icons compact with accessible names and hold hints. Apply the launch checklist in scope. No accounts, analytics, telemetry or external uploads. Confirm completed checks separately for each release.
+
 ## Where work stopped
+
+- **v19.4 review** · [Application commit](https://github.com/eldaje/swatch-studio/commit/08eb59d83883f3801eda864f92bed831d981d02d). In Compare, Before / after uses src/ui/Wipe.tsx to split the pinned stage between a chosen version and current. src/ui/Hold.tsx confirms Restore defaults, Reset selected field and Remove copy on release after 600 ms. Short taps give guidance. Keyboard users can hold Space or Enter. Escape and leaving the target cancel.
+- **Scope and limits** · Setup caps a design import at 32 MiB and 100 files. PDF intake caps pages at 100 and requests a 32 MP limit on embedded images. The PDF renderer may skip oversize images. SVG entity declarations are rejected. Further work includes decoded image and archive limits, physical iOS checks, destructive actions in other tools and a separate launch audit. The baseline is a living standard, not a certification.
 
 - **v19.3 review** · [Application commit](https://github.com/eldaje/swatch-studio/commit/0dbdf9c53b27e88c29c4ce42ee6c8c20432cd6be). Four arrows → Move or Scale → sliders opens src/ui/Precision.tsx. Adjust nudges in artwork units, scale 20–300%, rotation ±180°. Grid has independent visibility and 10/20/40/80 divisions in local preferences. Tap the centered layer title to switch fields. Undo and redo keep placement open for value changes.
 - **Placement** · src/core/placement.ts manages translation links independently of color groups. Scale and angle remain per layer. Locked or hidden members prevent partial moves. Overlap permissions are symmetric per pair. Optional moveGroup and allowOverlap travel in version 1 field values. Earlier strict readers cannot import files containing these keys. Keep the existing artwork, palettes and clean export behavior intact.
@@ -84,6 +89,8 @@ npm run e2e
 
 Both builds must exist before Playwright. Web output is `dist/`. The DIY file is `dist-offline/swatch-studio.html`. Open it directly and check that no external requests occur. Screenshots go to `test-results/`. Run `npm run format` before staging changed TypeScript or CSS.
 
+**v19.4 checks** · ESLint, strict TypeScript, 23 unit and 82 Playwright Chromium tests passed across phone and desktop. Web and offline builds passed. Checked primary editing buttons at 320, 390, 440, 568 and 844 widths. Offline comparison and upload rejection smoke made zero HTTP requests. No device Safari test or full security assessment.
+
 **v19.3 checks** · Local lint, strict TS, both builds, 23 Vitest and 78 Chromium Playwright tests passed. Fixed an initial Undo exit, then reran the full suite. Tested 320 and 390 widths plus desktop. Offline linked nudge and drag made zero HTTP requests. Physical Safari pending.
 
 **v19.2 checks** · ESLint, strict TS, 22 unit and 76 Chromium Playwright checks passed, both builds. Checked 320, 390, 440 and 844 widths. Verified full-screen layer changes, contact warnings and center offsets, plus offline movement with no HTTP requests. Physical Safari still pending.
@@ -98,12 +105,13 @@ Both builds must exist before Playwright. Web output is `dist/`. The DIY file is
 
 ## Deployments
 
-The test project is `acs-c4a9/swatch-studio-test`. **[Shared test URL](https://swatch-studio-test.vercel.app) serves v19.3.** Use this link for the latest public review. Protected links require Vercel access. Share temporary links privately and never commit access parameters.
+The test project is `acs-c4a9/swatch-studio-test`. **[Shared test URL](https://swatch-studio-test.vercel.app) serves v19.4.** Use this link for the latest public review. Protected links require Vercel access. Share temporary links privately and never commit access parameters.
 
 These were static uploads. The table matches served JS filenames to archived builds. Git SHAs identify the corresponding public code revision, not an exact Git checkout of the private artwork. The public repo substitutes sample contact lines. Dates are Mountain time.
 
 | Date | Version and environment | Public code | Verified JS entry | Changes |
 | --- | --- | --- | --- | --- |
+| 2026-12-18 | [v19.4 shared test](https://swatch-studio-test-jc2xpafrk-acs-c4a9.vercel.app) | [08eb59d8](https://github.com/eldaje/swatch-studio/commit/08eb59d83883f3801eda864f92bed831d981d02d) | `index-F4l1Oq_T.js` | Baseline, comparison wipe, holds, touch sizing and intake. READY. Stable URL HTTP 200 with matching JS and CSS. |
 | 2026-12-18 | [v19.3 shared test](https://swatch-studio-test-mai9b6f54-acs-c4a9.vercel.app) | [0dbdf9c5](https://github.com/eldaje/swatch-studio/commit/0dbdf9c53b27e88c29c4ce42ee6c8c20432cd6be) | `index-BkxOeUU7.js` | Placement precision, grid, links and intentional overlaps. READY, stable URL HTTP 200 with matching JS and CSS. |
 | 2026-12-18 | [v19.2 shared test](https://swatch-studio-test-l3hqwmv27-acs-c4a9.vercel.app) | [0a570b94](https://github.com/eldaje/swatch-studio/commit/0a570b9408e913cd4e7bb6f2050666bd963fe52c) | `index-CuL-28pu.js` | Compact object editing and live overlap guides. READY. Shared test with ?build=19.2 returned 200 with matching JS and CSS. |
 | 2026-12-18 | [v19.1 shared test](https://swatch-studio-test-7d4mnisbp-acs-c4a9.vercel.app) | [ce2fb16c](https://github.com/eldaje/swatch-studio/commit/ce2fb16c89f530b9887adc64698e591a7e5eeeef) | `index-DtkwqMFW.js` | Dropdown Object mode and Move fix. READY, stable URL HTTP 200, JS and CSS matched. |
