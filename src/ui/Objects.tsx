@@ -1,3 +1,6 @@
+import { Precision } from "./Precision";
+import { linked, intentional, protectedLayer, place } from "../core/placement";
+import { SlidersHorizontal } from "lucide-react";
 import { contactMap } from "../core/contacts";
 import { snapTo } from "../core/precision";
 import {
@@ -37,6 +40,8 @@ export function Objects({
   chooseLayer,
   free,
   guidesOff,
+  gridCount,
+  gridChange,
   repair,
   fieldName,
   art,
@@ -55,6 +60,8 @@ export function Objects({
   chooseLayer: (f: Field) => void;
   free?: boolean;
   guidesOff?: boolean;
+  gridCount: number;
+  gridChange: (n: number, off: boolean) => void;
   repair?: () => void;
   fieldName: string;
   art: RefObject<HTMLDivElement | null>;
@@ -67,6 +74,9 @@ export function Objects({
   color: () => void;
   change: (values: Values) => void;
 }) {
+  const [fine, tools] = useState(false);
+  const members = useMemo(() => linked(d, f), [d, f]);
+  const blocked = members.some((g) => protectedLayer(d, g));
   const row = d.values[f.id] ?? {};
   const pose = row.pose ?? origin;
   const [reference, match] = useState("");
@@ -146,13 +156,12 @@ export function Objects({
     return () => observer.disconnect();
   }, [active, art, d]);
   function commit(next: Pose) {
-    if (!locked && movable(f))
-      change({ ...d.values, [f.id]: { ...row, pose: next } });
+    if (!locked && movable(f)) change(place(d, f, next));
     setDraft(undefined);
   }
   const svg = art.current?.querySelector("svg");
   const v = svg?.viewBox.baseVal;
-  const step = v ? Math.min(v.width, v.height) / 20 : 1;
+  const step = v ? Math.min(v.width, v.height) / gridCount : 1;
   const round = (n: number, axis: "x" | "y") => {
     if (!snap || !target || !box) return n;
     const length = axis === "x" ? "w" : "h";
@@ -185,11 +194,17 @@ export function Objects({
   useLayoutEffect(() => {
     setScan(undefined);
     const root = art.current?.querySelector("svg");
-    if (!active || !root || guidesOff) return;
+    if (!active || !root) return;
     const initial = bounds(root, f.id);
     if (!initial) return;
     const cancel = new AbortController();
-    void contactMap(root, f, targets, cancel.signal)
+    void contactMap(
+      root,
+      f,
+      targets.filter((g) => !intentional(d, f, g)),
+      cancel.signal,
+      members,
+    )
       .then((check) => {
         if (check && !cancel.signal.aborted)
           setScan({
@@ -202,7 +217,7 @@ export function Objects({
         /* Unsupported SVG paint must never interrupt placement. */
       });
     return () => cancel.abort();
-  }, [active, art, f, targets, guidesOff]);
+  }, [active, art, f, targets, d, members]);
   const contact = useMemo(
     () => scan?.check(pose, current, scan.cx, scan.cy),
     [scan, pose, current],
@@ -252,9 +267,19 @@ export function Objects({
             }}
             viewBox={[v.x, v.y, v.width, v.height].join(" ")}
             onPointerDown={(e) => {
-              if (!e.isPrimary || e.button !== 0 || !svg || locked) return;
+              if (
+                !e.isPrimary ||
+                e.button !== 0 ||
+                !svg ||
+                locked ||
+                (mode === "Move" && blocked)
+              )
+                return;
               e.stopPropagation();
               e.currentTarget.setPointerCapture(e.pointerId);
+              const transforms = [f, ...(mode === "Move" ? members : [])].map(
+                (g) => transformParts(svg, svg, g.id),
+              );
               drag.current = {
                 x: e.clientX,
                 y: e.clientY,
@@ -262,7 +287,7 @@ export function Objects({
                 pointer: e.pointerId,
                 cx: x,
                 cy: y,
-                apply: transformParts(svg, svg, f.id),
+                apply: (shift) => transforms.forEach((fn) => fn(shift)),
               };
             }}
             onPointerMove={(e) => {
@@ -314,7 +339,7 @@ export function Objects({
                 />
               </pattern>
             </defs>
-            {snap && !guidesOff && (
+            {!guidesOff && (
               <rect
                 x={v.x}
                 y={v.y}
@@ -412,8 +437,24 @@ export function Objects({
       <div className="objectPanel">
         <div className="objectHead" data-active={active}>
           {active && (
-            <button aria-label="Object menu" onClick={() => show("Options")}>
+            <button
+              aria-label="Object menu"
+              onClick={() => {
+                tools(false);
+                show("Options");
+              }}
+            >
               <ArrowLeft />
+            </button>
+          )}
+          {active && (
+            <button
+              title="Precision tools"
+              aria-label="Precision tools"
+              aria-pressed={fine}
+              onClick={() => tools(!fine)}
+            >
+              <SlidersHorizontal />
             </button>
           )}
           {!active && choices.length > 1 ? (
@@ -520,55 +561,83 @@ export function Objects({
         )}
         {active && (
           <>
-            <div className="alignBar">
-              <select
-                aria-label="Align to"
-                value={reference}
-                onChange={(e) => match(e.target.value)}
-              >
-                <option value="">Page</option>
-                {targets.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
-              {mode === "Move" ? (
-                <>
-                  <button
-                    title="Center horizontally"
-                    onClick={() => align(false)}
-                  >
-                    <AlignHorizontalJustifyCenter />
-                  </button>
-                  <button title="Center vertically" onClick={() => align(true)}>
-                    <AlignVerticalJustifyCenter />
-                  </button>
-                </>
-              ) : (
-                (["w", "h"] as const).map((axis) => {
-                  const n = size(axis);
-                  return (
+            {blocked && (
+              <div role="status">Unlink locked or hidden layers to move.</div>
+            )}
+            {fine ? (
+              <Precision
+                d={d}
+                f={f}
+                pose={pose}
+                commit={commit}
+                change={(values) => {
+                  match("");
+                  change(values);
+                }}
+                gridCount={gridCount}
+                guidesOff={guidesOff}
+                gridChange={gridChange}
+                blocked={blocked}
+                contacts={contact?.names ?? []}
+              />
+            ) : (
+              <div className="alignBar">
+                <select
+                  aria-label="Align to"
+                  value={reference}
+                  onChange={(e) => match(e.target.value)}
+                >
+                  <option value="">Page</option>
+                  {targets
+                    .filter((g) => mode !== "Move" || !members.includes(g))
+                    .map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name}
+                      </option>
+                    ))}
+                </select>
+                {mode === "Move" ? (
+                  <>
                     <button
-                      key={axis}
-                      disabled={!n || n < 0.2 || n > 3}
-                      aria-label={axis === "w" ? "Match width" : "Match height"}
-                      onClick={() => n && commit({ ...pose, scale: n })}
+                      title="Center horizontally"
+                      onClick={() => align(false)}
                     >
-                      {axis === "w" ? "Width" : "Height"}
+                      <AlignHorizontalJustifyCenter />
                     </button>
-                  );
-                })
-              )}
-              <label>
-                <input
-                  type="checkbox"
-                  checked={snap}
-                  onChange={() => toggle(!snap)}
-                />{" "}
-                Snap
-              </label>
-            </div>
+                    <button
+                      title="Center vertically"
+                      onClick={() => align(true)}
+                    >
+                      <AlignVerticalJustifyCenter />
+                    </button>
+                  </>
+                ) : (
+                  (["w", "h"] as const).map((axis) => {
+                    const n = size(axis);
+                    return (
+                      <button
+                        key={axis}
+                        disabled={!n || n < 0.2 || n > 3}
+                        aria-label={
+                          axis === "w" ? "Match width" : "Match height"
+                        }
+                        onClick={() => n && commit({ ...pose, scale: n })}
+                      >
+                        {axis === "w" ? "Width" : "Height"}
+                      </button>
+                    );
+                  })
+                )}
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={snap}
+                    onChange={() => toggle(!snap)}
+                  />{" "}
+                  Snap
+                </label>
+              </div>
+            )}
             {contact &&
               art.current?.closest(".viewport") &&
               createPortal(
@@ -577,43 +646,48 @@ export function Objects({
                 </div>,
                 art.current.closest(".viewport")!,
               )}
-            <div className="metrics">
-              {mode === "Move" && ref && box ? (
-                <>
-                  Center offset · X {Math.round(x - tx)} · Y{" "}
-                  {Math.round(y - ty)}
-                </>
-              ) : mode === "Move" ? (
-                <>
-                  Left {left} · Right {right}　 Top {top} · Bottom {bottom}
-                </>
-              ) : (
-                <>
-                  Scale {Math.round(current.scale * 100)}% ·{" "}
-                  {Math.round(box?.w ?? 0)} × {Math.round(box?.h ?? 0)}
-                </>
-              )}
-            </div>
-            <label className="row">
-              Rotation{" "}
-              <input
-                aria-label="Rotation wheel"
-                className="wheel"
-                type="range"
-                min="-180"
-                max="180"
-                value={current.angle}
-                onChange={(e) =>
-                  preview({ ...current, angle: +e.target.value })
-                }
-                onPointerUp={() => commit(current)}
-                onKeyUp={() => commit(current)}
-                onBlur={() => {
-                  if (draft) commit(current);
-                }}
-              />
-              {current.angle}°
-            </label>
+            {!fine && (
+              <>
+                <div className="metrics">
+                  {mode === "Move" && ref && box ? (
+                    <>
+                      Center offset · X {Math.round(x - tx)} · Y{" "}
+                      {Math.round(y - ty)}
+                    </>
+                  ) : mode === "Move" ? (
+                    <>
+                      Left {left} · Right {right}　 Top {top} · Bottom {bottom}
+                    </>
+                  ) : (
+                    <>
+                      Scale {Math.round(current.scale * 100)}% ·{" "}
+                      {Math.round(box?.w ?? 0)} × {Math.round(box?.h ?? 0)}
+                    </>
+                  )}
+                </div>
+                <label className="row">
+                  Rotation{" "}
+                  <input
+                    aria-label="Rotation wheel"
+                    className="wheel"
+                    type="range"
+                    min="-180"
+                    max="180"
+                    step="0.1"
+                    value={current.angle}
+                    onChange={(e) =>
+                      preview({ ...current, angle: +e.target.value })
+                    }
+                    onPointerUp={() => commit(current)}
+                    onKeyUp={() => commit(current)}
+                    onBlur={() => {
+                      if (draft) commit(current);
+                    }}
+                  />
+                  {current.angle}°
+                </label>
+              </>
+            )}
           </>
         )}
       </div>

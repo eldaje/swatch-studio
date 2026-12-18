@@ -393,3 +393,32 @@ it("finds a banner and button on a noisy flat surface without a dominant exact R
     expect.arrayContaining(["Page background", "Top banner", "Filled button"]),
   );
 });
+
+import {
+  linked,
+  place,
+  toggleLink,
+  toggleOverlap,
+  intentional,
+} from "../src/core/placement";
+it("links placement independently, prevents partial movement and round-trips exceptions", () => {
+  const d = card(),
+    mark = d.fields.find((f) => f.id === "mark")!,
+    line = d.fields.find((f) => f.id === "line")!;
+  d.values.line = { pose: { x: 4, y: -2, scale: 1.25, angle: 15 } };
+  d.values = toggleLink(d, mark, line);
+  d.values = place(d, mark, { x: 2, y: 3, scale: 0.8, angle: -12 });
+  expect(d.values.line.pose).toEqual({ x: 6, y: 1, scale: 1.25, angle: 15 });
+  d.values = toggleOverlap(d, line, mark);
+  const saved = validate(JSON.parse(JSON.stringify(d)));
+  expect(linked(saved, saved.fields[3]).map((f) => f.id)).toEqual(["line"]);
+  expect(intentional(saved, mark, line)).toBe(true);
+  d.values = toggleOverlap(d, mark, line);
+  expect(intentional(d, line, mark)).toBe(false);
+  line.lock = true;
+  expect(place(d, mark, { x: 5, y: 7, scale: 1, angle: 0 })).toBe(d.values);
+  d.values = toggleLink(d, mark, line);
+  expect(linked(d, mark)).toHaveLength(0);
+  d.values.mark.allowOverlap = ["contacts"];
+  expect(() => validate(d)).toThrow();
+});

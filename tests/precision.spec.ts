@@ -226,3 +226,64 @@ test("compact controls keep artwork visible and flag paint crossings only in the
   await click("Done");
   await expect(notice).toHaveCount(0);
 });
+
+test("precision controls move linked layers together, allow overlaps and remember grid preferences", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Front");
+  await click("Fine script");
+  await page.getByLabel("Field", { exact: true }).selectOption("mark");
+  await click("Object mode");
+  await click("Move");
+  await click("Precision tools");
+  await click("Link");
+  await page.getByLabel("Link Piercing").check();
+  await click("Adjust");
+  await page.getByLabel("Nudge step").selectOption("0.1");
+  await click("Nudge right");
+  const part = (id: string) =>
+    page.locator(".art [data-id=" + id + "]").first();
+  await expect(part("mark")).toHaveAttribute("transform", /matrix/);
+  expect(await part("line").getAttribute("transform")).toBe(
+    await part("mark").getAttribute("transform"),
+  );
+  await click("Undo");
+  await expect(part("line")).not.toHaveAttribute("transform", /matrix/);
+  await expect(part("mark")).not.toHaveAttribute("transform", /matrix/);
+  const exact = async (label: string, val: string) => {
+    const input = page.getByLabel(label, { exact: true });
+    await input.fill(val);
+    await input.press("Enter");
+  };
+  await exact("Scale %", "125.5");
+  await exact("Rotation °", "-3.5");
+  await expect(page.getByLabel("Scale %")).toHaveValue("125.5");
+  await expect(page.getByLabel("Rotation °")).toHaveValue("-3.5");
+  await expect(part("line")).not.toHaveAttribute("transform", /matrix/);
+  await click("Grid");
+  await page.getByLabel("Grid divisions").selectOption("40");
+  await page.getByLabel("Show grid").uncheck();
+  await expect(page.locator('.guides [fill="url(#moveGrid)"]')).toHaveCount(0);
+  await click("Overlaps");
+  const allow = page.getByLabel("Allow overlap with Piercing");
+  await expect(page.locator(".contactNotice")).toContainText("Piercing");
+  await allow.check();
+  await expect(
+    page.locator(".contactNotice").filter({ hasText: "Piercing" }),
+  ).toHaveCount(0);
+  await click("Done");
+  await page.reload();
+  await click("Object mode");
+  await click("Move");
+  await click("Precision tools");
+  await click("Grid");
+  await expect(page.getByLabel("Grid divisions")).toHaveValue("40");
+  await expect(page.getByLabel("Show grid")).not.toBeChecked();
+  await click("Overlaps");
+  await expect(allow).toBeChecked();
+  await allow.uncheck();
+  await expect(page.locator(".contactNotice")).toContainText("Piercing");
+});

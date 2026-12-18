@@ -8,6 +8,7 @@ export async function contactMap(
   field: Field,
   others: Field[],
   signal: AbortSignal,
+  linked: Field[] = [],
 ) {
   const { width, height, x, y } = svg.viewBox.baseVal;
   if (!width || !height || !others.length) return;
@@ -35,6 +36,7 @@ export async function contactMap(
     (n) => n.getAttribute("display") !== "none",
   );
   const owners = new Uint32Array(w * h);
+  const peers = linked.length ? new Uint32Array(w * h) : undefined;
   // Rasterize in sequence to bound decoded image memory on phones.
   let moving: HTMLCanvasElement | undefined;
   let cutout: Uint8ClampedArray | undefined;
@@ -79,9 +81,11 @@ export async function contactMap(
       moving.height = h;
       moving.getContext("2d")!.drawImage(canvas, 0, 0);
     } else {
+      const destination =
+        peers && linked.includes(others[i - 1]) ? peers : owners;
       const pixels = ctx.getImageData(0, 0, w, h).data;
       for (let p = 0; p < owners.length; p++)
-        if (pixels[4 * p + 3] > 24) owners[p] = i;
+        if (pixels[4 * p + 3] > 24) destination[p] = i;
     }
   }
   if (!moving) return;
@@ -99,12 +103,19 @@ export async function contactMap(
     const pixels = ctx.getImageData(0, 0, w, h).data;
     const hits = new Map<number, number>();
     const cells = new Set<number>();
+    // A linked layer translates with the selection. Sample its original
+    // mask at the inverse displacement, retaining internal overlap warnings.
+    const dx = Math.round((next.x - base.x) * k),
+      dy = Math.round((next.y - base.y) * k);
     for (let p = 0; p < owners.length; p++) {
-      const owner = owners[p];
-      if (!owner || pixels[4 * p + 3] <= 24) continue;
-      hits.set(owner, (hits.get(owner) ?? 0) + 1);
+      if (pixels[4 * p + 3] <= 24) continue;
       const u = p % w,
         v = Math.floor(p / w);
+      const owner = owners[p],
+        peer = peers && u - dx >= 0 && u - dx < w ? peers[p - dx - dy * w] : 0;
+      if (!owner && !peer) continue;
+      if (owner) hits.set(owner, (hits.get(owner) ?? 0) + 1);
+      if (peer) hits.set(peer, (hits.get(peer) ?? 0) + 1);
       cells.add(u - (u % 4) + (v - (v % 4)) * w);
     }
     const names = [...hits]

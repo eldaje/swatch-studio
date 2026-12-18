@@ -155,6 +155,8 @@ const state = z.record(
         z.enum(finishNames).optional(),
       ),
       weight: z.number().min(0).max(3).optional(),
+      moveGroup: z.string().min(1).max(100).optional(),
+      allowOverlap: z.array(id).optional(),
       pose: z
         .object({
           x: z.number().finite(),
@@ -295,6 +297,11 @@ export function validate(input: unknown) {
         !f ||
         (row.gradient &&
           (!f.traced || !options(d, f, "fill").includes(row.gradient.end))) ||
+        row.allowOverlap?.some(
+          (other) =>
+            other === key ||
+            !d.fields.some((g) => g.page === f.page && g.id === other),
+        ) ||
         (row.pose && (f.ignore || f.role === "background" || !!f.box)) ||
         (row.weight !== undefined &&
           (f.ignore || f.role !== "ornament" || !!f.box)) ||

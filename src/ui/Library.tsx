@@ -188,7 +188,7 @@ export function Library({
     }
   }
   function option(
-    key: Exclude<keyof typeof prefs, "modes" | "snapLevel">,
+    key: Exclude<keyof typeof prefs, "modes" | "snapLevel" | "gridCount">,
     name: string,
   ) {
     return (
@@ -635,7 +635,7 @@ export function Library({
           </details>
           <details>
             <summary>Information</summary>
-            <p>Swatch Studio · v19.2 · Build 19.2 · 18 Dec 2026</p>
+            <p>Swatch Studio · v19.3 · Build 19.3 · 18 Dec 2026</p>
 
             <details>
               <summary>Component licenses</summary>

@@ -615,3 +615,70 @@
   outline: 2px solid currentColor;
   outline-offset: -2px;
 }
+.workspace .precision {
+  font-size: 13px;
+}
+.workspace .precision :is(.fineTabs, .nudgeRow, .exactRow, label) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  min-width: 0;
+}
+.workspace .precision .fineTabs {
+  position: sticky;
+  top: 42px;
+  z-index: 1;
+  background: var(--panel);
+}
+.workspace .precision button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px;
+  font-size: 12px;
+}
+.workspace .precision .fineTabs button,
+.workspace .precision .exactRow label {
+  flex: 1;
+}
+.workspace .precision button[aria-pressed="true"],
+.workspace .objectHead button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--panel);
+}
+.workspace .precision :is(select, input[type="number"]) {
+  min-width: 0;
+  flex: 1;
+  width: 60px;
+  padding: 4px;
+  min-height: 44px;
+  font-size: 16px;
+}
+.workspace .precision input[aria-invalid="true"] {
+  outline: 2px solid #c12337;
+}
+.workspace .precision .exactRow label {
+  flex-wrap: wrap;
+  line-height: 1.2;
+  font-size: 12px;
+}
+.workspace .precision label small {
+  margin-left: auto;
+}
+.workspace .precision p {
+  margin: 5px 0;
+}
+.workspace .objectPanel:has(.precision) {
+  max-height: 55%;
+}
+.workspace .precision input[type="checkbox"] {
+  margin: 0 6px;
+}
+@media (max-width: 360px) {
+  .workspace .stage .layerTitle b {
+    font-size: 12px;
+  }
+  .workspace .objectHead .layerTitle {
+    padding-inline: 10px;
+  }
+}

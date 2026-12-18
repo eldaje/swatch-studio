@@ -776,7 +776,7 @@ function Studio() {
                             ? { project: d }
                             : { values: d.values },
                         ]);
-                        show("");
+                        if ("project" in last) show("");
                         Q([]);
                         set(
                           "project" in last
@@ -799,7 +799,7 @@ function Studio() {
                             ? { project: d }
                             : { values: d.values },
                         ]);
-                        show("");
+                        if ("project" in last) show("");
                         Q([]);
                         set(
                           "project" in last
@@ -849,6 +849,13 @@ function Studio() {
                       }}
                       free={pref.free}
                       guidesOff={pref.guidesOff}
+                      gridCount={pref.gridCount ?? 20}
+                      gridChange={(gridCount, guidesOff) =>
+                        style({
+                          ...theme,
+                          prefs: { ...pref, gridCount, guidesOff },
+                        })
+                      }
                       fieldName={
                         badge && paint && p !== "fill"
                           ? "Badge · " + label(p)
