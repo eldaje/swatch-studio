@@ -1,14 +1,14 @@
 # Swatch Studio — builder handoff
 
-**Updated 2026-12-18 · America/Denver · v19 in review · v18 on the shared test site**
+**Updated 2026-12-18 · America/Denver · v19 on the shared test site**
 
-Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v17 application commit](https://github.com/eldaje/swatch-studio/commit/545be576be904c8a19c883d94683c1a06f27ea3c) is deployed to preview. The shared test project now serves v18 with public artwork. The private review files remain separate. No merge.
+Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v17 application commit](https://github.com/eldaje/swatch-studio/commit/545be576be904c8a19c883d94683c1a06f27ea3c) is deployed to preview. The shared test project now serves v19 with public artwork. The private review files remain separate. No merge.
 
 **Start here on every turn.** Edit this file in place with **every push**, including documentation and fixes. Keep the current snapshot short. Use Git history for older notes. Before pushing, replace stale status, priorities, checks and risks, then follow the release procedure below.
 
 ## Where work stopped
 
-- **v19 review** · [application commit](https://github.com/eldaje/swatch-studio/commit/9dc68f03c83a2ae953b55fdd4ee85f1d22a30eae). Shared test remains on v18. PR #1 stays open. No deployment for this revision. Keep the private back out of Git.
+- **v19 review** · [application commit](https://github.com/eldaje/swatch-studio/commit/9dc68f03c83a2ae953b55fdd4ee85f1d22a30eae). Shared test serves v19. PR #1 stays open. Keep the private back out of Git.
 - **Changes** · src/ui/ToolHints.tsx handles long presses. src/core/precision.ts holds hit sampling and nearest snap logic. Studio and Objects offer a layer chooser, configurable snaps and guides that follow zoom and rotation. Markup handles extend to circles and highlights with fine nudging. Repair can subtract a wand sample. Selection respects protected pixels. Intake preserves separate SVG primitives. Layout checks near-flat RGB neighborhoods for compressed surfaces. No project schema changes.
 - **Remaining** · Real iPhone Safari and Apple Pencil are untested. Thin strokes and complex artwork may still need zoom or manual field selection. The gallery defers SVG rendering but still reads stored projects. Name sorting and Versions filtering are local. Tags and reliable dates on legacy versions remain future work. Test on device before the next save and recovery pass.
 
@@ -90,13 +90,14 @@ Both builds must exist before Playwright. Web output is `dist/`. The DIY file is
 
 ## Deployments
 
-The test project is `acs-c4a9/swatch-studio-test`. **[Shared test URL](https://swatch-studio-test.vercel.app) serves v18.** Use this link for the latest public review. Protected links require Vercel access. Share temporary links privately and never commit access parameters.
+The test project is `acs-c4a9/swatch-studio-test`. **[Shared test URL](https://swatch-studio-test.vercel.app) serves v19.** Use this link for the latest public review. Protected links require Vercel access. Share temporary links privately and never commit access parameters.
 
 These were static uploads. The table matches served JS filenames to archived builds. Git SHAs identify the corresponding public code revision, not an exact Git checkout of the private artwork. The public repo substitutes sample contact lines. Dates are Mountain time.
 
 | Date | Version and environment | Public code | Verified JS entry | Changes |
 | --- | --- | --- | --- | --- |
-| 2026-12-17 | [v18 shared test](https://swatch-studio-test-2ydu9jyvp-acs-c4a9.vercel.app) | [93fead8d](https://github.com/eldaje/swatch-studio/commit/93fead8d81552c306feb6422353d58b1c4d7f5d0) | `index-QC5A5DNZ.js` | Compact dock, library, settings and movable markup. Public sample back. |
+| 2026-12-18 | [v19 shared test](https://swatch-studio-test-pewaxzyfl-acs-c4a9.vercel.app) | [9dc68f03](https://github.com/eldaje/swatch-studio/commit/9dc68f03c83a2ae953b55fdd4ee85f1d22a30eae) | `index-DpniST4o.js` | Public sample. READY, stable URL HTTP 200, JS and CSS matched. Local static smoke passed for snap settings, side switch, library save and front PNG. |
+| 2026-12-17 | [v18 superseded](https://swatch-studio-test-2ydu9jyvp-acs-c4a9.vercel.app) | [93fead8d](https://github.com/eldaje/swatch-studio/commit/93fead8d81552c306feb6422353d58b1c4d7f5d0) | `index-QC5A5DNZ.js` | Compact dock, library, settings and movable markup. Public sample back. |
 | 2026-12-17 | [v17 preview](https://swatch-studio-test-c6a8033c4-acs-c4a9.vercel.app) | [545be576](https://github.com/eldaje/swatch-studio/commit/545be576be904c8a19c883d94683c1a06f27ea3c) | `index-BjwvDQZ8.js` | Pinned workspace, draft-independent Ref Lock, local connection settings. Private sample back in review build only. READY and HTTP 200 verified. |
 | 2026-12-17 | [v16 preview](https://swatch-studio-test-n2ox3twpj-acs-c4a9.vercel.app) | [cdb00241](https://github.com/eldaje/swatch-studio/commit/cdb0024100675c8fa1fb3b57970db04d18e42844) | `index-qb4s-Rlv.js` | Markup, notes, PNG sharing and repair library. Private Lofty back in review build only. READY and HTTP 200 verified. |
 | 2026-12-17 | [v15 preview](https://swatch-studio-test-37poctqbq-acs-c4a9.vercel.app) | [7bf0b9d7](https://github.com/eldaje/swatch-studio/commit/7bf0b9d74000ff90175b17ab558e24dce4c4836c) | `index-BSyE1gnX.js` | Mobile layout detection, element preview and owner field repair. Private Lofty back in review build only. |
@@ -115,7 +116,7 @@ These were static uploads. The table matches served JS filenames to archived bui
 
 1. Check the branch and working tree. Edit this file alongside the change. Record checks passed, failed and skipped. Stage intended files explicitly. Check the full outgoing range, including staged changes.
 2. Commit and push. A push alone is not a deployment. Never rewrite shared history to add labels retrospectively.
-3. For an authorized preview, deploy the tested static output from a clean checkout with an authenticated Vercel CLI. These commands link the output directory to the existing project. Confirm the account and project before continuing. Do not use `--prod` for a preview.
+3. Include deployment to the shared test site in each completed review release unless Andrew requests otherwise. This is a release step for the builder. Use only the public sample output with empty client config. Verify the linked project is acs-c4a9/swatch-studio-test before targeting its stable alias. Use a protected preview separately for private review only. No customer production promotion or merge.
 
 ```sh
 git status --short --branch
@@ -125,14 +126,14 @@ git diff --cached --name-only origin/feature/studio -- | grep -Fx HANDOFF.md
 git commit -m "docs: refresh builder handoff"  # use a descriptive subject for code changes
 git push origin HEAD:feature/studio
 
-# Only when a preview is requested, after the full checks above
+# After checks, deploy public files to the shared test project only
 git rev-parse HEAD
 npx vercel link dist --project swatch-studio-test --scope acs-c4a9 --yes
-npx vercel deploy dist --scope acs-c4a9 --yes --meta sourceSha="$(git rev-parse HEAD)"
+npx vercel deploy dist --prod --scope acs-c4a9 --yes --meta sourceSha="$(git rev-parse HEAD)"
 ```
 
-4. Verify READY, open the preview, compare the JS entry against `dist/index.html`, and smoke-test Save, side switching and export. Record its **source SHA**, clean URL, environment, date, artwork variant and checks in this file. The recording commit necessarily follows the deployed source. For a failed deploy, record the failure and keep the last good URL.
-5. **Tag each successful deployment in the commit subject** using `[deploy YYYY-MM-DD preview vN] item, item, item`. Use the actual Mountain date, environment, version and delivered items. Example only, `[deploy 2026-12-17 preview v9] save destinations, alignment, opposite-side inks`. Commit the updated handoff with that subject and push. This is a message convention, not a Git tag or a new deployment. Read the log with `git log --oneline --grep='^\[deploy '`. Do not create a second handoff file.
+4. Verify READY, open the shared test URL, compare the JS entry against `dist/index.html`, and smoke-test Save, side switching and export. Record its **source SHA**, clean URL, environment, date, artwork variant and checks in this file. The recording commit necessarily follows the deployed source. For a failed deploy, record the failure and keep the last good URL.
+5. **Tag each successful deployment in the commit subject** using `[deploy YYYY-MM-DD test vN] item, item, item`. Use the actual Mountain date, environment, version and delivered items. Example only, `[deploy 2026-12-17 preview v9] save destinations, alignment, opposite-side inks`. Commit the updated handoff with that subject and push. This is a message convention, not a Git tag or a new deployment. Read the log with `git log --oneline --grep='^\[deploy '`. Do not create a second handoff file.
 
 ## Code map
 
