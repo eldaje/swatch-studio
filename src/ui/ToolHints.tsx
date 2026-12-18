@@ -21,6 +21,7 @@ export function ToolHints() {
       if (
         !b ||
         !label ||
+        b.classList.contains("holdAction") ||
         !e.isPrimary ||
         e.button !== 0 ||
         !b.querySelector("svg.lucide")

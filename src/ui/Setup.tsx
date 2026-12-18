@@ -33,6 +33,7 @@ export function Setup({
   const [focus, highlight] = useState("");
   const [detail, detailLevel] = useState(9);
   const [beforeTrace, restoreMasks] = useState<Design>();
+  const [busy, working] = useState(false);
   const [uploaded, U] = useState(false),
     [previous, undoType] = useState<string[]>([]);
   const svg = d.pages[page];
@@ -55,9 +56,13 @@ export function Setup({
   async function run(fn: () => Promise<void>) {
     try {
       E("");
+      working(true);
+      await new Promise((resolve) => setTimeout(resolve, 20));
       await fn();
     } catch (err) {
       E(String(err).slice(0, 200));
+    } finally {
+      working(false);
     }
   }
   function load(x: Design) {
@@ -133,8 +138,9 @@ export function Setup({
       <h2>{fresh && !uploaded ? "New from upload" : "Design setup"}</h2>
       <div className="row">
         <label className="btn primary">
-          Open design
+          <span role="status">{busy ? "Processing…" : "Open design"}</span>
           <input
+            disabled={busy}
             hidden
             type="file"
             multiple
@@ -142,6 +148,14 @@ export function Setup({
             onChange={(e) => {
               const files = Array.from(e.target.files ?? []);
               e.target.value = "";
+              if (
+                files.length > 100 ||
+                files.reduce((sum, file) => sum + file.size, 0) >
+                  32 * 1024 * 1024
+              ) {
+                E("Choose up to 100 pages and 32 MB per import.");
+                return;
+              }
               if (files.length > 1) {
                 run(async () => {
                   if (!files.every((f) => /\.svg$/i.test(f.name)))

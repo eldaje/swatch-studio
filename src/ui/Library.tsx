@@ -1,3 +1,4 @@
+import { Hold } from "./Hold";
 import { Connections } from "./Connections";
 import { snapshots, removeSnapshot, type Sheet } from "../core/uploads";
 import { overlay } from "../core/markup";
@@ -225,8 +226,6 @@ export function Library({
                       page,
                       run: () => open(x),
                       remove: async () => {
-                        if (!confirm("Remove this copy from this device?"))
-                          return;
                         try {
                           if (sheet) {
                             await removeSnapshot(entry.id);
@@ -257,7 +256,7 @@ export function Library({
               remove:
                 x === d && d.saved.some((v) => v.values === values)
                   ? () => {
-                      if (confirm("Delete this saved version?")) {
+                      {
                         update({
                           ...d,
                           saved: d.saved.filter((v) => v.values !== values),
@@ -444,9 +443,9 @@ export function Library({
                         </button>
                       )}
                       {remove && (
-                        <button title="Remove copy" onClick={remove}>
+                        <Hold label="Remove copy" run={remove}>
                           <Trash2 />
-                        </button>
+                        </Hold>
                       )}
                     </div>
                   </div>
@@ -635,7 +634,7 @@ export function Library({
           </details>
           <details>
             <summary>Information</summary>
-            <p>Swatch Studio · v19.3 · Build 19.3 · 18 Dec 2026</p>
+            <p>Swatch Studio · v19.4 · Build 19.4 · 18 Dec 2026</p>
 
             <details>
               <summary>Component licenses</summary>

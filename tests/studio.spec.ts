@@ -1,4 +1,4 @@
-import { openMode } from "./navigation";
+import { holdRestore, openMode } from "./navigation";
 import { test, expect } from "@playwright/test";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -123,7 +123,7 @@ test("file mode, project round trip, PNG pixels and PDF conversion", async ({
   expect(pixels).toEqual([1050, 600, true, 26, 54, 40]);
   const project = await save("Project JSON");
   await page.getByTitle("Close").click();
-  await page.getByTitle("Reset").click();
+  await page.getByTitle("Reset").click({ delay: 680 });
   await page.getByTitle("Setup").click();
   await page
     .locator("input[type=file]")
@@ -179,7 +179,7 @@ test("portrait trim, tap a field and restore original", async ({ page }) => {
   await page
     .getByRole("button", { name: "Terracotta Ink", exact: true })
     .click();
-  await page.getByTitle("Reset").click();
+  await page.getByTitle("Reset").click({ delay: 680 });
   await expect(page.locator(".art [data-id=front] path")).toHaveAttribute(
     "fill",
     "#3d4c00",
@@ -218,7 +218,7 @@ test("outline, independent working drafts, comparison and restore", async ({
   await page.getByLabel("Version name").fill("Ink");
   await page.getByRole("button", { name: "To library", exact: true }).click();
   await button("Apply pair").click();
-  await button("Restore defaults").click();
+  await holdRestore(page);
   await expect(outline).toHaveAttribute("stroke", "#3d4c00");
   await expect(page.locator(".art [data-id=back] rect")).toHaveAttribute(
     "fill",
@@ -279,7 +279,7 @@ test("Lofty style swaps both lettering layers independently of artwork", async (
   await expect(art("line").locator("path")).toHaveCount(8);
   await page.getByTitle("Undo").click();
   await expect(art("line").locator("path")).toHaveCount(1);
-  await click("Restore defaults");
+  await holdRestore(page);
   await expect(art("line").locator("path")).toHaveCount(8);
 });
 test("pinch, pan and full screen preserve card and export", async ({
@@ -453,7 +453,7 @@ test("finish and remix previews are reversible and portable", async ({
   await page.getByTitle("Close").click();
   await page.getByTitle("Undo").click();
   await expect(page.locator(".art [data-material=Paper]")).toHaveCount(1);
-  await click("Restore defaults");
+  await holdRestore(page);
   await expect(bg).toHaveAttribute("fill", "#ffffff");
 });
 test("badge edges and center are independent", async ({ page }, info) => {
@@ -493,7 +493,7 @@ test("badge edges and center are independent", async ({ page }, info) => {
   await click("None");
   await expect(page.locator(".art [data-badge=inner]")).toHaveCount(0);
   await click("Exit full screen");
-  await click("Restore defaults");
+  await holdRestore(page);
   await expect(page.locator(".art [data-badge=center]")).toHaveAttribute(
     "fill",
     "#ffffff",

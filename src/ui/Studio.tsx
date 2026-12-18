@@ -1,3 +1,5 @@
+import { Hold } from "./Hold";
+import { Wipe } from "./Wipe";
 import { movable } from "../core/geometry";
 import { ToolHints } from "./ToolHints";
 import { nearby } from "../core/precision";
@@ -97,6 +99,7 @@ function Studio() {
   const [d, set] = useState(start),
     [combo, C] = useState(false),
     [modal, M] = useState(""),
+    [wipe, setWipe] = useState(false),
     [prop, S] = useState<Prop>("fill"),
     [hide, H] = useState(false),
     [fav, F] = useState(false),
@@ -494,6 +497,7 @@ function Studio() {
   ];
   const dialog = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    setWipe(false);
     dialog.current?.scrollTo(0, 0);
   }, [modal]);
   function openCompare() {
@@ -735,7 +739,9 @@ function Studio() {
                               )
                             }
                           >
-                            <span aria-hidden="true">{side(page)} ⇄</span>
+                            <span className="flipSide" aria-hidden="true">
+                              {side(page)} <span>⇄</span>
+                            </span>
                           </button>
                         ),
                       )
@@ -811,11 +817,10 @@ function Studio() {
                     >
                       <Redo2 />
                     </button>
-                    <button
-                      aria-label="Restore defaults"
-                      title="Restore draft defaults"
+                    <Hold
+                      label="Restore defaults"
                       disabled={!Object.keys(d.values).length}
-                      onClick={() => {
+                      run={() => {
                         if (
                           pref.confirmRestore &&
                           !confirm("Restore draft defaults?")
@@ -826,7 +831,7 @@ function Studio() {
                       }}
                     >
                       <RotateCcw />
-                    </button>
+                    </Hold>
                   </>
                 }
                 editor={
@@ -1222,17 +1227,16 @@ function Studio() {
                   Edit group
                 </button>
               )}
-              <button
-                title="Reset selected field"
-                aria-label="Reset selected field"
-                onClick={() => {
+              <Hold
+                label="Reset selected field"
+                run={() => {
                   const next = { ...d.values };
                   for (const x of group(d, f)) delete next[x.id];
                   change(next);
                 }}
               >
                 <RotateCcw />
-              </button>
+              </Hold>
               {combo && (
                 <button
                   disabled={!paint || list.length < 2}
@@ -1901,94 +1905,120 @@ function Studio() {
                     </button>
                   ))}
                 </div>
-                <p>Choose up to four versions. Tap a preview to use it.</p>
-                <div className="row picks">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={includeCurrent}
-                      onChange={() => {
-                        if (!includeCurrent) Q(selected.slice(-3));
-                        showCurrent(!includeCurrent);
-                      }}
-                    />
-                    Current · {d.active}
-                  </label>
-                  {versions.map((x, i) => (
-                    <label key={i}>
-                      <input
-                        type="checkbox"
-                        checked={selected.includes(i)}
-                        onChange={() =>
-                          Q(
-                            selected.includes(i)
-                              ? selected.filter((j) => j !== i)
-                              : [
-                                  ...selected.slice(includeCurrent ? -2 : -3),
-                                  i,
-                                ],
-                          )
-                        }
-                      />
-                      {x.name}
-                    </label>
-                  ))}
+                <div className="compareTabs">
+                  <button aria-pressed={!wipe} onClick={() => setWipe(false)}>
+                    Side by side
+                  </button>
+                  <button aria-pressed={wipe} onClick={() => setWipe(true)}>
+                    Before / after
+                  </button>
                 </div>
-                <div
-                  className="compare"
-                  style={
-                    {
-                      "--preview-width":
-                        (32 * previewWidth) / previewHeight + "vh",
-                    } as React.CSSProperties
-                  }
-                >
-                  {includeCurrent && (
-                    <div className="current">
-                      <div
-                        dangerouslySetInnerHTML={{
-                          __html: render(d, comparePage, d.values, "current"),
-                        }}
-                      />
-                      Current · {d.active}
-                    </div>
-                  )}
-                  {selected.map((i) => {
-                    const x = versions[i];
-                    if (!x) return null;
-                    return (
-                      <button
-                        key={i}
-                        title={
-                          d.alternate && i === 1
-                            ? "Switch drafts"
-                            : "Apply to current draft"
-                        }
-                        onClick={() => {
-                          if (d.alternate && i === 1) return switchDraft();
-                          change(x.values);
-                          M("");
-                        }}
-                      >
-                        <div
-                          dangerouslySetInnerHTML={{
-                            __html: render(
-                              d,
-                              comparePage,
-                              x.values,
-                              "preview" + i,
-                            ),
+                {wipe ? (
+                  <Wipe
+                    stage={art.current!.closest(".stage")!}
+                    d={d}
+                    page={comparePage}
+                    versions={versions}
+                  />
+                ) : (
+                  <>
+                    <p>Choose up to four versions. Tap a preview to use it.</p>
+                    <div className="row picks">
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={includeCurrent}
+                          onChange={() => {
+                            if (!includeCurrent) Q(selected.slice(-3));
+                            showCurrent(!includeCurrent);
                           }}
                         />
-                        {x.name}
-                      </button>
-                    );
-                  })}
-                </div>
-                <p>
-                  Tap a saved preview to apply it to draft {d.active}. Switch
-                  drafts to keep both versions editable.
-                </p>
+                        Current · {d.active}
+                      </label>
+                      {versions.map((x, i) => (
+                        <label key={i}>
+                          <input
+                            type="checkbox"
+                            checked={selected.includes(i)}
+                            onChange={() =>
+                              Q(
+                                selected.includes(i)
+                                  ? selected.filter((j) => j !== i)
+                                  : [
+                                      ...selected.slice(
+                                        includeCurrent ? -2 : -3,
+                                      ),
+                                      i,
+                                    ],
+                              )
+                            }
+                          />
+                          {x.name}
+                        </label>
+                      ))}
+                    </div>
+                    <div
+                      className="compare"
+                      style={
+                        {
+                          "--preview-width":
+                            (32 * previewWidth) / previewHeight + "vh",
+                        } as React.CSSProperties
+                      }
+                    >
+                      {includeCurrent && (
+                        <div className="current">
+                          <div
+                            dangerouslySetInnerHTML={{
+                              __html: render(
+                                d,
+                                comparePage,
+                                d.values,
+                                "current",
+                              ),
+                            }}
+                          />
+                          Current · {d.active}
+                        </div>
+                      )}
+                      {selected.map((i) => {
+                        const x = versions[i];
+                        if (!x) return null;
+                        return (
+                          <button
+                            key={i}
+                            title={
+                              d.alternate && i === 1
+                                ? "Switch drafts"
+                                : "Apply to current draft"
+                            }
+                            onClick={() => {
+                              if (d.alternate && i === 1) return switchDraft();
+                              change(x.values);
+                              M("");
+                            }}
+                          >
+                            <div
+                              dangerouslySetInnerHTML={{
+                                __html: render(
+                                  d,
+                                  comparePage,
+                                  x.values,
+                                  "preview" + i,
+                                ),
+                              }}
+                            />
+                            {x.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p>
+                      Tap a saved preview to apply it to draft {d.active}.
+                      Switch drafts to keep both versions editable.
+                    </p>
+                  </>
+                )}
                 {!d.alternate && (
                   <button onClick={switchDraft}>Try a copy</button>
                 )}

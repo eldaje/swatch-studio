@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { openMode } from "./navigation";
+import { holdRestore, openMode } from "./navigation";
 test("pinned workspace, keyboard, field, history and isolated reference", async ({
   page,
 }, info) => {
@@ -16,7 +16,7 @@ test("pinned workspace, keyboard, field, history and isolated reference", async 
   const after = await value.innerText();
   await page.keyboard.press("ArrowLeft");
   await expect(value).not.toHaveText(after);
-  await click("Restore defaults");
+  await holdRestore(page);
   await expect(field).toHaveValue("contacts");
   await click("Menu");
   await click("Settings");
@@ -206,4 +206,49 @@ test("compact dock, centered titles, thumbnail favorites and preferences", async
   await click("Library");
   await click("Favorites");
   await expect(page.locator(".shelfItem")).toHaveCount(1);
+});
+
+test("hold cancels on early release or drag off, keyboard restores and undo recovers", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Deep Navy", exact: true }).click();
+  const color = page.locator(".choice code");
+  const reset = page.getByRole("button", { name: "Restore defaults" });
+  await reset.click();
+  await expect(color).toHaveText("#111A2C");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Hold to confirm" }),
+  ).toBeVisible();
+  await reset.hover();
+  await page.mouse.down();
+  await page.mouse.move(5, 5);
+  await page.mouse.up();
+  await expect(color).toHaveText("#111A2C");
+  await reset.focus();
+  await page.keyboard.down("Space");
+  await expect(page.getByText(/Release to confirm/)).toBeVisible();
+  await page.keyboard.up("Space");
+  await expect(color).toHaveText("#A59D00");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(color).toHaveText("#111A2C");
+});
+test("before after wipe stays on canvas and leaves the draft untouched", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Deep Navy", exact: true }).click();
+  await openMode(page, "Compare");
+  await page.getByRole("button", { name: "Before / after" }).click();
+  const split = page.getByLabel("Before and current split");
+  await expect(split).toBeVisible();
+  const b = (await split.boundingBox())!;
+  await split.click({ position: { x: b.width * 0.77, y: b.height / 2 } });
+  expect(+(await split.inputValue())).toBeGreaterThan(65);
+  await split.press("Home");
+  await expect(split).toHaveValue("0");
+  await expect(page.locator(".wipeArt [data-id=name]")).toHaveCount(2);
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.locator(".choice code")).toHaveText("#111A2C");
 });

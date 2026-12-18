@@ -15,6 +15,8 @@ import {
 export const ns = "http://www.w3.org/2000/svg";
 const png = /^data:image\/(png|jpeg|webp);base64,[\w+/=]+$/;
 export function clean(source: string) {
+  if (/<!DOCTYPE[^>]*\[|<!ENTITY/i.test(source))
+    throw Error("SVG entity declarations are unsupported");
   const doc = new DOMParser().parseFromString(source, "image/svg+xml");
   const root = doc.documentElement;
   if (root.localName !== "svg") throw Error("Invalid SVG");

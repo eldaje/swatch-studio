@@ -682,3 +682,191 @@
     padding-inline: 10px;
   }
 }
+.workspace .compareTabs,
+.workspace .wipe label,
+.workspace .wipeLabels {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-block: 8px;
+}
+.workspace .compareTabs button,
+.workspace .wipe select {
+  flex: 1;
+  min-width: 0;
+}
+.workspace .compareTabs button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--panel);
+}
+.workspace .wipeArt {
+  position: relative;
+  margin: auto;
+  overflow: hidden;
+  isolation: isolate;
+  background: #eee;
+  min-height: 44px;
+}
+.workspace .wipeArt > div,
+.workspace .wipeArt svg,
+.workspace .wipeArt input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  display: block;
+}
+.workspace .wipeArt span {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  background: white;
+  box-shadow: 0 0 3px #000;
+}
+.workspace .wipeArt span:before {
+  content: "↔";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  color: #19232e;
+  background: white;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  box-shadow: 0 1px 6px #0004;
+}
+.workspace .wipeArt input {
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.workspace .wipeArt:focus-within {
+  outline: 3px solid var(--highlight);
+  outline-offset: 2px;
+}
+.workspace .wipeLabels {
+  justify-content: space-between;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.workspace .wipeLabels span:last-child {
+  flex: none;
+}
+.workspace button.holdAction {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.workspace .holdAction[data-state="holding"] {
+  outline: 2px solid var(--highlight);
+  outline-offset: -2px;
+}
+.holdHint i {
+  display: block;
+  height: 3px;
+  background: currentColor;
+  transform-origin: left;
+  margin-top: 4px;
+  animation: holdFill linear both;
+}
+@keyframes holdFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace button:not(:disabled) {
+    transition:
+      background-color 110ms ease-out,
+      box-shadow 110ms ease-out;
+  }
+  .workspace button:active:not(:disabled) {
+    box-shadow: inset 0 0 0 2px var(--highlight);
+  }
+  .workspace .compareTabs + .wipe {
+    animation: studioAppear 150ms ease-out;
+  }
+  @keyframes studioAppear {
+    from {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace *,
+  .toolHint * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .holdHint i {
+    display: none;
+  }
+}
+.workspace .stage .markChoice button,
+.workspace .stage .zoomTools button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.workspace .stage .zoomTools {
+  container-type: inline-size;
+}
+@container (max-width:375px) {
+  .workspace .stage .zoomTools button {
+    flex: 1 1 44px;
+    min-width: 44px;
+    padding-inline: 0;
+    font-size: 12px;
+  }
+  .workspace .stage .zoomTools output {
+    font-size: 11px;
+  }
+  .workspace .flipSide span {
+    display: none;
+  }
+}
+@media (max-width: 365px), (orientation: landscape) and (max-width: 710px) {
+  .workspace .stage .zoomTools {
+    gap: 1px;
+    padding-inline: 0;
+    overflow-x: auto;
+    justify-content: safe center;
+  }
+}
+.workspace aside .tabs button,
+.workspace aside .usage {
+  min-height: 44px;
+}
+.workspace .stage:has(.wipeSurface) {
+  position: relative;
+  z-index: 31;
+}
+.workspace .stage:has(.wipeSurface) > :not(.wipeSurface) {
+  display: none;
+}
+.wipeSurface {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 8px;
+}
+.workspace .wipeSurface .wipeArt {
+  margin: 0;
+  min-height: 0;
+}
+.workspace .wipeSurface .wipeArt input {
+  touch-action: none;
+}

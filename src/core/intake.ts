@@ -400,12 +400,15 @@ export async function intake(file: File) {
   );
   const doc = await pdf.getDocument({
     data,
+    maxImageSize: 32000000,
     isEvalSupported: false,
     useWorkerFetch: false,
   }).promise;
   const pages: string[] = [];
   const scans = new Map<number, Design>();
   try {
+    if (doc.numPages > 100)
+      throw Error("Split the PDF into files of up to 100 pages.");
     for (let i = 1; i <= doc.numPages; i++) {
       const p = await doc.getPage(i);
       const G = (
