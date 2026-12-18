@@ -130,8 +130,8 @@ test("editable markup, share, legend, clean PNG and library copies", async ({
   await click("Menu");
   await click("Library");
   await page.getByText(/· Markup ·/).click();
+  await click("Open");
   await expect(page.locator(".art [data-mark]")).toHaveCount(7);
-  await click("Menu");
   await click("Field repair");
   await page.getByLabel("Selection canvas").click({ position: { x: 9, y: 9 } });
   await click("Save to library");
@@ -142,8 +142,43 @@ test("editable markup, share, legend, clean PNG and library copies", async ({
   await click("Menu");
   await click("Library");
   await page.getByText(/· Repair ·/).click();
+  await click("Open");
   await expect(page.getByLabel("Field", { exact: true })).toHaveValue(
     "repair1",
   );
   await expect(page.locator(".art [data-mark]")).toHaveCount(7);
+});
+
+test("move a linked annotation and undo it without changing the artwork", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await openMode(page, "Markup");
+  const canvas = page.getByLabel("Annotation canvas");
+  await canvas.click();
+  await page.getByLabel("Note", { exact: true }).fill("Preserve me");
+  await page.getByLabel("Link field").selectOption("name");
+  await click("Done");
+  await click("Move");
+  const pin = canvas.locator("g[data-mark] circle").first();
+  const original = await pin.getAttribute("cx");
+  const box = (await pin.boundingBox())!;
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 38, y - 15, { steps: 6 });
+  await page.mouse.up();
+  await expect(pin).not.toHaveAttribute("cx", original!);
+  await expect(page.getByLabel("Note", { exact: true })).toHaveValue(
+    "Preserve me",
+  );
+  await expect(page.getByLabel("Link field")).toHaveValue("name");
+  await click("Undo markup");
+  await expect(pin).toHaveAttribute("cx", original!);
+  await click("Redo markup");
+  await expect(pin).not.toHaveAttribute("cx", original!);
+  await expect(canvas.locator("g[data-mark]")).toHaveCount(1);
 });

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import {
+  Move,
   MapPin,
   Type,
   Pencil,
@@ -16,10 +17,18 @@ import {
 import type { Design } from "../core/model";
 import { saveSnapshot } from "../core/uploads";
 import { render } from "../core/art";
-import { emptyLayer, inks, notes, type Mark, type Layer } from "../core/marks";
+import {
+  emptyLayer,
+  inks,
+  notes,
+  type Mark,
+  type Point,
+  type Layer,
+} from "../core/marks";
 import { paper, annotatedPNG, markShape } from "../core/markup";
 import "./markup.css";
 const tools = {
+  Move,
   Pin: MapPin,
   Text: Type,
   Draw: Pencil,
@@ -102,12 +111,26 @@ export function Markup({
     select("");
     change({ items: source.at(-1), visible: true });
   }
+  const moving = useRef<{ mark: Mark; start: Point; endpoint: number } | null>(
+    null,
+  );
   function start(e: Event) {
     if (pan || !visible || !e.isPrimary || e.button !== 0) return;
     const id = (e.target as Element)
       .closest("[data-mark]")
       ?.getAttribute("data-mark");
     const hit = here.find((m) => m.id === id);
+    if (tool === "Move") {
+      if (!hit) select("");
+      if (hit) {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        const endpoint = Number(
+          (e.target as Element).getAttribute("data-end") ?? -1,
+        );
+        moving.current = { mark: hit, start: position(e), endpoint };
+      }
+      return;
+    }
     select("");
     if (tool === "Erase") {
       if (hit) commit(items.filter((m) => m !== hit));
@@ -147,6 +170,31 @@ export function Markup({
     preview(m);
   }
   function drag(e: Event, end = false) {
+    if (moving.current && e.isPrimary) {
+      const { mark, start, endpoint } = moving.current;
+      const pt = position(e);
+      const shift = (key: keyof Point) =>
+        mark.points.reduce(
+          (delta, q) => Math.max(-q[key], Math.min(1 - q[key], delta)),
+          pt[key] - start[key],
+        );
+      const dx = shift("x"),
+        dy = shift("y");
+      const updated = {
+        ...mark,
+        points: mark.points.map((q, i) =>
+          endpoint < 0 ? { x: q.x + dx, y: q.y + dy } : endpoint === i ? pt : q,
+        ),
+      };
+      if (end) {
+        select(mark.id);
+        if (pt.x !== start.x || pt.y !== start.y)
+          commit(items.map((m) => (m.id === mark.id ? updated : m)));
+        moving.current = null;
+        preview(undefined);
+      } else preview(updated);
+      return;
+    }
     const m = active.current;
     if (!m || !e.isPrimary) return;
     const p = position(e);
@@ -216,6 +264,8 @@ export function Markup({
         {Object.entries(tools).map(([name, Icon]) => (
           <button
             aria-pressed={!pan && tool === name}
+            title={name}
+            aria-label={name}
             key={name}
             onClick={() => {
               move(false);
@@ -225,7 +275,6 @@ export function Markup({
             }}
           >
             <Icon />
-            {name}
           </button>
         ))}
       </div>
@@ -269,13 +318,34 @@ export function Markup({
             onPointerMove={(e) => drag(e)}
             onPointerUp={(e) => drag(e, true)}
             onPointerCancel={() => {
+              moving.current = null;
               active.current = undefined;
               preview(undefined);
             }}
             dangerouslySetInnerHTML={{
               __html: visible
-                ? (draft ? [...here, draft] : here)
-                    .map((m) => markShape(m, W, H, captions))
+                ? (draft
+                    ? [...here.filter((m) => m.id !== draft.id), draft]
+                    : here
+                  )
+                    .map((m) => {
+                      const body = markShape(m, W, H, captions);
+                      if (tool !== "Move" || m.id !== selected) return body;
+                      return (
+                        body +
+                        m.points
+                          .filter(
+                            (_, i) =>
+                              !i ||
+                              (m.kind === "Arrow" && i === m.points.length - 1),
+                          )
+                          .map(
+                            (q, i) =>
+                              `<circle data-mark="${m.id}" data-end="${m.kind === "Arrow" ? i : -1}" cx="${q.x * W}" cy="${q.y * H}" r="${Math.min(W, H) * 0.028}" fill="white" stroke="#333" stroke-width="3"/>`,
+                          )
+                          .join("")
+                      );
+                    })
                     .join("")
                 : "",
             }}
@@ -328,7 +398,9 @@ export function Markup({
                 ? "Tap a mark or its edge to erase it."
                 : tool === "Pin" || tool === "Text"
                   ? "Tap to place or edit a mark."
-                  : "Drag across the design."}
+                  : tool === "Move"
+                    ? "Drag a mark or select an arrow to adjust its ends."
+                    : "Drag across the design."}
         </small>
       )}
       <div className="markRow">
