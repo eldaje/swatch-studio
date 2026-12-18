@@ -43,7 +43,6 @@ test("layout intake separates repeated ink, reverse type and an outlined control
     c.fill();
     return canvas.toDataURL().split(",")[1];
   });
-  await click("Menu");
   await click("Setup");
   const file = page.locator("input[type=file]").first();
   await file.setInputFiles({
@@ -170,7 +169,6 @@ test("owner can refine a raster mask and restore its original detection", async 
     c.fillRect(110, 110, 30, 30);
     return canvas.toDataURL().split(",")[1];
   });
-  await click("Menu");
   await click("Setup");
   await page
     .locator("input[type=file]")
@@ -186,7 +184,6 @@ test("owner can refine a raster mask and restore its original detection", async 
   await field.selectOption("mask1");
   const layer = page.locator('.art image[data-id="mask1"]');
   const before = await layer.getAttribute("href");
-  await click("Menu");
   await click("Field repair");
   await page.getByLabel("Repair destination").selectOption("current");
   await click("Clear");
@@ -196,7 +193,6 @@ test("owner can refine a raster mask and restore its original detection", async 
   await click("Update field");
   await expect(page.locator(".repair")).toHaveCount(0);
   expect(await layer.getAttribute("href")).not.toBe(before);
-  await click("Menu");
   await click("Field repair");
   await page.getByText("Field options", { exact: true }).click();
   await click("Restore detection");

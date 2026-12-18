@@ -17,6 +17,17 @@ type Overrides = Partial<Record<Part, string>>;
 export type Theme = Overrides & {
   skin?: string;
   left?: boolean;
+  prefs?: {
+    delay?: boolean;
+    roomy?: boolean;
+    swipeOff?: boolean;
+    free?: boolean;
+    guidesOff?: boolean;
+    confirmRestore?: boolean;
+    combo?: boolean;
+    modes?: string[];
+    bottom?: boolean;
+  };
   saved?: Record<string, Overrides>;
 };
 export function switchTheme(t: Theme, skin: string): Theme {
@@ -25,7 +36,7 @@ export function switchTheme(t: Theme, skin: string): Theme {
     ...t.saved,
     [currentTheme(t).id]: { Workspace, Canvas, Accent, Highlight },
   };
-  return { ...saved[skin], skin, saved, left: t.left };
+  return { ...saved[skin], skin, saved, prefs: t.prefs, left: t.left };
 }
 export function currentTheme(t: Theme) {
   return (

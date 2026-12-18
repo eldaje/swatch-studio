@@ -16,6 +16,8 @@ import { useRef, useState, useLayoutEffect, type RefObject } from "react";
 import { origin, bounds, movable, type Pose } from "../core/geometry";
 import type { Design, Field, Values } from "../core/model";
 export function Objects({
+  free,
+  guidesOff,
   repair,
   previewValues,
   art,
@@ -28,6 +30,8 @@ export function Objects({
   color,
   change,
 }: {
+  free?: boolean;
+  guidesOff?: boolean;
   repair?: () => void;
   previewValues: (v: Values | undefined) => void;
   art: RefObject<HTMLDivElement | null>;
@@ -43,7 +47,7 @@ export function Objects({
   const row = d.values[f.id] ?? {};
   const pose = row.pose ?? origin;
   const [reference, match] = useState("");
-  const [snap, toggle] = useState(true);
+  const [snap, toggle] = useState(!free);
   const [box, measure] = useState<ReturnType<typeof bounds>>();
   const drag = useRef<{ x: number; y: number; pose: Pose } | null>(null);
   const [draft, setDraft] = useState<Pose>();
@@ -173,7 +177,7 @@ export function Objects({
                 />
               </pattern>
             </defs>
-            {snap && (
+            {snap && !guidesOff && (
               <rect
                 x={v.x}
                 y={v.y}

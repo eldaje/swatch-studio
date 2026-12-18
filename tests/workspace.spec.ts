@@ -19,6 +19,7 @@ test("pinned workspace, keyboard, field, history and isolated reference", async 
   await click("Restore defaults");
   await expect(field).toHaveValue("contacts");
   await click("Menu");
+  await click("Settings");
   await click("History");
   await expect(page.locator(".logEntry").first()).toBeVisible();
   await click("Close");
@@ -36,7 +37,8 @@ test("pinned workspace, keyboard, field, history and isolated reference", async 
     page.getByRole("button", { name: "Draft B", exact: true }),
   ).toHaveCount(0);
   await click("Close");
-  await click("Create");
+  await click("Setup");
+  await click("Project actions");
   await click("Duplicate draft A");
   await click("Save");
   const download = page.waitForEvent("download");
@@ -127,7 +129,8 @@ test("new source staging, palette filters and hand preference", async ({
   await page.goto("/");
   const click = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
-  await click("Create");
+  await click("Setup");
+  await click("Project actions");
   await click("New from upload");
   await expect(page.getByRole("dialog").getByText("Open design")).toBeVisible();
   await expect(
@@ -149,6 +152,7 @@ test("new source staging, palette filters and hand preference", async ({
   await expect(page.locator("aside .colors button")).toHaveCount(5);
   await click("Menu");
   await click("Settings");
+  await page.getByText("Layout and interaction").click();
   await page.getByLabel("Left-handed controls").check();
   await click("Close");
   await page.reload();
@@ -156,4 +160,50 @@ test("new source staging, palette filters and hand preference", async ({
     "flex-direction",
     "row-reverse",
   );
+});
+
+test("compact dock, centered titles, thumbnail favorites and preferences", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Menu");
+  const dialog = page.getByRole("dialog");
+  expect((await dialog.boundingBox())!.height).toBeLessThanOrEqual(90);
+  await page.screenshot({
+    path: "test-results/dock-" + info.project.name + ".png",
+  });
+  await click("Library");
+  const box = (await dialog.boundingBox())!,
+    heading = (await dialog
+      .getByRole("heading", { name: "Library" })
+      .boundingBox())!;
+  expect(
+    Math.abs(box.x + box.width / 2 - heading.x - heading.width / 2),
+  ).toBeLessThan(2);
+  if (info.project.name === "phone")
+    expect(
+      await page
+        .locator(".shelf")
+        .evaluate(
+          (el) => getComputedStyle(el).gridTemplateColumns.split(" ").length,
+        ),
+    ).toBe(4);
+  await page.locator(".shelfItem>button").first().click();
+  await click("Favorite item");
+  await click("Close");
+  await click("Menu");
+  await click("Settings");
+  await page.getByText("Layout and interaction").click();
+  await page.getByLabel("Comfortable spacing").check();
+  await page.reload();
+  await expect(page.locator(".workspace")).toHaveAttribute(
+    "data-roomy",
+    "true",
+  );
+  await click("Menu");
+  await click("Library");
+  await click("Favorites");
+  await expect(page.locator(".shelfItem")).toHaveCount(1);
 });

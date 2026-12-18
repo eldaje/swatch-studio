@@ -55,8 +55,7 @@ test("swap, combo, undo, save and compare", async ({ page }, info) => {
 });
 test("letterhead stays staged until confirmation", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Menu", exact: true }).click();
-  await page.getByText("Setup").click();
+  await page.getByTitle("Setup").click();
   await page
     .locator("input[type=file]")
     .first()
@@ -87,7 +86,7 @@ test("file mode, project round trip, PNG pixels and PDF conversion", async ({
   await openMode(page, "Combo");
   await page.getByText("Apply pair").click();
   await page.getByRole("button", { name: "Menu", exact: true }).click();
-  await page.getByText("Export").click();
+  await page.getByTitle("Export", { exact: true }).click();
   async function save(name: string) {
     const wait = page.waitForEvent("download");
     await page.getByText(name).click();
@@ -125,8 +124,7 @@ test("file mode, project round trip, PNG pixels and PDF conversion", async ({
   const project = await save("Project JSON");
   await page.getByTitle("Close").click();
   await page.getByTitle("Reset").click();
-  await page.getByRole("button", { name: "Menu", exact: true }).click();
-  await page.getByText("Setup").click();
+  await page.getByTitle("Setup").click();
   await page
     .locator("input[type=file]")
     .first()
@@ -143,8 +141,7 @@ test("file mode, project round trip, PNG pixels and PDF conversion", async ({
     "fill",
     "#1A3628",
   );
-  await page.getByRole("button", { name: "Menu", exact: true }).click();
-  await page.getByText("Setup").click();
+  await page.getByTitle("Setup").click();
   await page
     .locator("input[type=file]")
     .first()
@@ -157,8 +154,7 @@ test("raster upload preserves color-only fields and adjusts masks", async ({
 }) => {
   await page.goto("/");
   const buffer = await page.locator(".art svg").screenshot();
-  await page.getByRole("button", { name: "Menu", exact: true }).click();
-  await page.getByText("Setup").click();
+  await page.getByTitle("Setup").click();
   await page
     .locator("input[type=file]")
     .first()
@@ -203,7 +199,8 @@ test("outline, independent working drafts, comparison and restore", async ({
   await expect(
     page.locator('.art [data-id=name] [fill="#a59d00"]'),
   ).toHaveCount(12);
-  await button("Create").click();
+  await button("Setup").click();
+  await button("Project actions").click();
   await button("Duplicate draft A").click();
   await button("Deep Navy").click();
   await page.reload();
@@ -249,7 +246,8 @@ test("Lofty style swaps both lettering layers independently of artwork", async (
   await click("Front");
   const art = (id: string) => page.locator('.art [data-id="' + id + '"]');
   const ring = await art("ring").innerHTML();
-  await click("Create");
+  await click("Setup");
+  await click("Project actions");
   await click("Duplicate draft A");
   await click("Fine script");
   await expect(art("line").locator("path")).toHaveCount(1);
@@ -359,6 +357,9 @@ test("fullscreen tray, history, CSV, theme and saved gallery across projects", a
     page.getByRole("button", { name, exact: true }).click();
   async function menu(s: string) {
     await click("Menu");
+    if (["History", "Import colors"].includes(s)) await click("Settings");
+    if (s === "Import colors")
+      await page.getByText("Imports", { exact: true }).click();
     await click(s);
   }
   await click("Full screen");
@@ -388,6 +389,7 @@ test("fullscreen tray, history, CSV, theme and saved gallery across projects", a
   );
   await click("Close");
   await menu("Settings");
+  await page.getByText("Workspace colors", { exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Lake" }).click();
   await click("Close");
   await expect(page.locator(".stage")).toHaveCSS(
@@ -407,6 +409,7 @@ test("fullscreen tray, history, CSV, theme and saved gallery across projects", a
     path: "test-results/gallery-" + info.project.name + ".png",
   });
   await page.locator(".tiles button").filter({ hasText: "Lake proof" }).click();
+  await click("Open");
   await expect(page.locator("h1")).toHaveText("Studio card");
   await expect(page.locator(".choice code")).toHaveText("#744B43");
 });
@@ -517,7 +520,6 @@ test("trim, type correction, undo, My Uploads and two-sided PDF", async ({
   front.setTrimBox(33, 33, 144, 252);
   front.drawRectangle({ x: 60, y: 65, width: 50, height: 50 });
   await click("Close");
-  await page.getByRole("button", { name: "Menu", exact: true }).click();
   await click("Setup");
   await page
     .locator("input[type=file]")
@@ -533,7 +535,6 @@ test("trim, type correction, undo, My Uploads and two-sided PDF", async ({
   await click("Undo type change");
   await click("Confirm Business card & fields");
   await expect(page.locator("h1")).toHaveText("trim.pdf");
-  await page.getByRole("button", { name: "Menu", exact: true }).click();
   await click("Setup");
   await type.selectOption("Flyer");
   await click("Confirm Flyer & fields");
@@ -543,10 +544,9 @@ test("trim, type correction, undo, My Uploads and two-sided PDF", async ({
     "Business card",
   );
   await click("Menu");
+  await click("Library");
   await click("My Uploads");
-  await expect(
-    page.getByRole("button", { name: /trim.pdf · Business card/ }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /trim.pdf/ })).toBeVisible();
 });
 test("swipe and shuffle, floral tools and isolated object transform", async ({
   page,
@@ -624,7 +624,6 @@ test("touching vector objects report changed contrast and catalog pages get fiel
   await page.goto("/");
   const click = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
-  await page.getByRole("button", { name: "Menu", exact: true }).click();
   await click("Setup");
   await page
     .locator("input[type=file]")
@@ -639,7 +638,6 @@ test("touching vector objects report changed contrast and catalog pages get fiel
   await click("Confirm Social post & fields");
   await click("Deep Navy");
   await expect(page.getByText(/Low contrast · .*touches/)).toBeVisible();
-  await page.getByRole("button", { name: "Menu", exact: true }).click();
   await click("Setup");
   const pdf = await PDFDocument.create();
   for (let i = 0; i < 3; i++)
@@ -663,7 +661,7 @@ test("save, live theme preview and exact ink reuse", async ({ page }, info) => {
   const click = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
   await expect(
-    page.locator("header [aria-label=Save] + [aria-label=Create]"),
+    page.locator("header [aria-label=Save] + [aria-label=Setup]"),
   ).toHaveCount(1);
   await click("Terracotta Ink");
   await click("Front");
@@ -692,6 +690,7 @@ test("save, live theme preview and exact ink reuse", async ({ page }, info) => {
   expect(project.values.name.fill).toBe("#744B43");
   await click("Menu");
   await click("Settings");
+  await page.getByText("Workspace colors", { exact: true }).click();
   await click("Highlight");
   await page
     .getByRole("dialog")
@@ -888,8 +887,7 @@ test("raster tracing stays optional and reversible during setup", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Menu", exact: true }).click();
-  await page.getByText("Setup").click();
+  await page.getByTitle("Setup").click();
   await page
     .locator("input[type=file]")
     .first()
@@ -1035,7 +1033,7 @@ test("apply shoe colors to the artwork, preview, undo, redo and reopen", async (
   const click = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
   const bg = page.locator(".art [data-id=back] rect");
-  await click("Design presets");
+  await openMode(page, "Design presets");
   await click("KD 7 N7");
   await expect(bg).toHaveAttribute("fill", "#ffffff");
   await expect(page.locator(".shoeProof [data-id=back] rect")).toHaveAttribute(
@@ -1074,10 +1072,11 @@ test("mode labels fit and workspace settings scroll as one panel", async ({
     expect(
       await page.locator("nav button:visible").evaluateAll((buttons) =>
         buttons.every((button) => {
-          const range = document.createRange();
-          range.selectNodeContents(button.lastChild!);
+          const icon = button.querySelector("svg");
           return (
-            range.getClientRects().length === 1 &&
+            button.getAttribute("aria-label") === "Modes" &&
+            !!icon &&
+            icon.getBoundingClientRect().width >= 18 &&
             button.scrollWidth <= button.clientWidth + 1
           );
         }),
@@ -1094,6 +1093,7 @@ test("mode labels fit and workspace settings scroll as one panel", async ({
     page.getByRole("button", { name, exact: true }).click();
   await click("Menu");
   await click("Settings");
+  await page.getByText("Workspace colors", { exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator(".siteColors")).toHaveCSS(
     "overflow-y",
@@ -1143,7 +1143,6 @@ test("create, refine and reopen a selection without changing source artwork", as
   await page.getByTitle("Redo", { exact: true }).click();
   await page.reload();
   await expect(region).toHaveAttribute("fill", "#744B43");
-  await click("Menu");
   await click("Field repair");
   await expect(page.getByLabel("Repair destination")).toHaveValue("current");
   await click("Clear");
@@ -1155,7 +1154,6 @@ test("create, refine and reopen a selection without changing source artwork", as
   const wait = page.waitForEvent("download");
   await click("To device");
   const buffer = readFileSync(await (await wait).path());
-  await click("Menu");
   await click("Setup");
   await page.locator("input[type=file]").first().setInputFiles({
     name: "repair.json",

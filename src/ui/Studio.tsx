@@ -15,7 +15,18 @@ import { printJob } from "../core/print";
 import { Layers2 } from "lucide-react";
 import { Explorer } from "./Explorer";
 import type { Design } from "../core/model";
-import { Menu } from "lucide-react";
+import {
+  Menu,
+  MousePointer2,
+  WandSparkles,
+  Blend as Invert,
+  Copy,
+  Grid2X2,
+  ArrowLeft,
+  FolderOpen,
+  PaintBucket,
+  Dices,
+} from "lucide-react";
 import { Library, sections } from "./Library";
 import { themeKey, archive, projectID } from "../core/storage";
 import { record } from "../core/library";
@@ -130,6 +141,7 @@ function Studio() {
     }
   }, [theme]);
   function openProject(x: Design) {
+    pickObject(false);
     filterGroup("All");
     if (
       projectID(d) !== projectID(x) &&
@@ -320,8 +332,20 @@ function Studio() {
     };
   }, [cleanSvg, d, f, paint, ghost]);
   useEffect(() => {
-    T(localStore.write(d));
-  }, [d]);
+    if (!theme.prefs?.delay) {
+      T(localStore.write(d));
+      return;
+    }
+    const flush = () => T(localStore.write(d));
+    const timer = window.setTimeout(flush, 400);
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", flush);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", flush);
+    };
+  }, [d, theme.prefs?.delay]);
   useEffect(() => {
     art.current
       ?.querySelectorAll("[data-id]")
@@ -336,6 +360,7 @@ function Studio() {
       );
   }, [d, f, combo, svg]);
   function choose(x: Field) {
+    pickObject(false);
     filterGroup("All");
     F(false);
     H(false);
@@ -386,7 +411,10 @@ function Studio() {
         e.preventDefault();
         cycle(e.key === "ArrowLeft" ? -1 : 1);
       }
-      if (e.key === "Escape") M("");
+      if (e.key === "Escape") {
+        pickObject(false);
+        M("");
+      }
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -486,6 +514,7 @@ function Studio() {
   useEffect(() => {
     try {
       const view = JSON.parse(localStorage.getItem(viewKey) ?? "null");
+      if (!view) C(!!theme.prefs?.combo);
       if (view) {
         C(view.combo === true);
         if (view.field === d.target && props.includes(view.prop)) S(view.prop);
@@ -500,30 +529,70 @@ function Studio() {
       );
     } catch {}
   }, [viewKey, d.target, p, combo]);
+  const [picking, pickObject] = useState(false);
+  const pref = theme.prefs ?? {};
   const modeButtons = (
     <>
       <button
+        title={combo ? "Edit" : "Combo"}
+        aria-label={combo ? "Edit" : "Combo"}
         onClick={() => {
           C(!combo);
           M("");
         }}
       >
         <Layers />
-        {combo ? "Edit" : "Combo"}
       </button>
-      <button onClick={() => M("texture")}>Texture Explorer</button>
-      <button onClick={() => M("remix")}>Remix</button>
-      <button aria-label="Compare" title="Compare" onClick={openCompare}>
-        <Columns2 />
-      </button>
-      <button onClick={() => M("markup")}>
-        <Pencil />
-        Markup
-      </button>
+      {(
+        pref.modes ?? [
+          "Design presets",
+          "Texture Explorer",
+          "Remix",
+          "Compare",
+          "Markup",
+        ]
+      ).map((name) => {
+        const Icon =
+          name === "Design presets"
+            ? SwatchBook
+            : name === "Texture Explorer"
+              ? PaintBucket
+              : name === "Remix"
+                ? Dices
+                : name === "Compare"
+                  ? Columns2
+                  : Pencil;
+        if (name === "Design presets" && modal !== "modes") return null;
+        return (
+          <button
+            title={name}
+            aria-label={name}
+            key={name}
+            onClick={() =>
+              name === "Compare"
+                ? openCompare()
+                : M(
+                    name === "Design presets"
+                      ? "shoes"
+                      : name === "Texture Explorer"
+                        ? "texture"
+                        : name.toLowerCase(),
+                  )
+            }
+          >
+            <Icon />
+          </button>
+        );
+      })}
     </>
   );
   return (
-    <div className="workspace" data-left={!!theme.left}>
+    <div
+      className="workspace"
+      data-left={!!theme.left}
+      data-roomy={!!pref.roomy}
+      data-bottom={!!pref.bottom}
+    >
       <header>
         <button aria-label="Menu" onClick={() => M("Menu")}>
           <Menu />
@@ -543,18 +612,26 @@ function Studio() {
         >
           <Bookmark />
         </button>
-        <button aria-label="Create" title="Create" onClick={() => M("create")}>
+        <button
+          aria-label={owner ? "Setup" : "Create"}
+          title={owner ? "Setup" : "Create"}
+          onClick={() => M(owner ? "setup" : "create")}
+        >
           <Plus />
         </button>
-        <button
-          className="presetLaunch"
-          aria-label="Design presets"
-          onClick={() => M("shoes")}
-        >
-          <SwatchBook />
-        </button>
+        {(!pref.modes || pref.modes.includes("Design presets")) && (
+          <button
+            className="presetLaunch"
+            aria-label="Design presets"
+            onClick={() => M("shoes")}
+          >
+            <SwatchBook />
+          </button>
+        )}
         <nav>
-          <button onClick={() => M("modes")}>Modes</button>
+          <button aria-label="Modes" title="Modes" onClick={() => M("modes")}>
+            <Grid2X2 />
+          </button>
         </nav>
       </header>
       <main data-type={d.type}>
@@ -566,7 +643,7 @@ function Studio() {
         <section>
           <div className="rail">
             <small>Workspace</small>
-            {modeButtons}
+            <div className="modeGrid">{modeButtons}</div>
             <hr />
             <small>{side(page)} layers</small>
             {fields.map((x) => (
@@ -727,6 +804,11 @@ function Studio() {
                       title="Restore draft defaults"
                       disabled={!Object.keys(d.values).length}
                       onClick={() => {
+                        if (
+                          pref.confirmRestore &&
+                          !confirm("Restore draft defaults?")
+                        )
+                          return;
                         change({});
                         say("Draft restored · Undo available");
                       }}
@@ -738,6 +820,8 @@ function Studio() {
                 editor={
                   mode && (
                     <Objects
+                      free={pref.free}
+                      guidesOff={pref.guidesOff}
                       previewValues={preview}
                       key={f.id}
                       art={art}
@@ -847,7 +931,7 @@ function Studio() {
                 }
                 resetKey={page + "-" + width + "-" + height}
                 onSwipe={(delta) => {
-                  if (!mode) cycle(delta);
+                  if (!mode && !pref.swipeOff && !picking) cycle(delta);
                 }}
               >
                 <div
@@ -864,6 +948,14 @@ function Studio() {
                       node.closest("[data-id]")?.getAttribute("data-id") ??
                       (node.hasAttribute("data-badge") ? "ring" : "");
                     const item = fields.find((x) => x.id === hit);
+                    if (picking) {
+                      if (item) {
+                        choose(item);
+                        pickObject(false);
+                        show("Options");
+                      }
+                      return;
+                    }
                     if (
                       !item &&
                       owner &&
@@ -927,7 +1019,17 @@ function Studio() {
             {" "}
             <div className="fieldLine">
               {" "}
-              <span className="spacer" />
+              <button
+                title="Select object"
+                aria-label="Select object"
+                aria-pressed={picking}
+                onClick={() => {
+                  show("");
+                  pickObject(!picking);
+                }}
+              >
+                <MousePointer2 />
+              </button>
               <button
                 className="editObject"
                 title="Object controls"
@@ -1001,8 +1103,28 @@ function Studio() {
                 ])}
               </select>
             </div>
+            {picking && (
+              <small role="status">
+                Tap an object on the design to open its tools.
+              </small>
+            )}
             <div className="contextActions">
-              {" "}
+              {owner && (
+                <button title="Field repair" onClick={() => M("repair")}>
+                  <WandSparkles />
+                </button>
+              )}
+              {combo && d.pages.length === 2 && (
+                <button
+                  title={"Copy " + side(page) + " → " + side(1 - page)}
+                  onClick={() => copy()}
+                >
+                  <Copy />
+                </button>
+              )}
+              <button title="Invert colors" onClick={() => copy(true)}>
+                <Invert />
+              </button>{" "}
               {d.markup?.items.some((m) => m.page === page) && (
                 <button
                   onClick={() =>
@@ -1048,11 +1170,11 @@ function Studio() {
               {combo && (
                 <button
                   disabled={!paint || list.length < 2}
+                  aria-label="Shuffle"
                   title="Reorder swatches only"
                   onClick={shuffle}
                 >
                   <Shuffle />
-                  Shuffle
                 </button>
               )}
             </div>
@@ -1126,14 +1248,6 @@ function Studio() {
             )}
             {combo && (
               <>
-                <div className="row transfer">
-                  <button onClick={() => copy(true)}>Invert colors</button>
-                  {d.pages.length === 2 && (
-                    <button onClick={() => copy()}>
-                      Copy {side(page)} → {side(1 - page)}
-                    </button>
-                  )}
-                </div>
                 {!!library.length && (
                   <details className="presets">
                     <summary>Pairing presets · {library.length}</summary>
@@ -1400,7 +1514,19 @@ function Studio() {
           >
             {sections.includes(modal) && (
               <div className="panelNav">
-                <button onClick={() => M("Menu")}>‹ Menu</button>
+                <button
+                  title="Back"
+                  onClick={() =>
+                    M(
+                      ["History", "Import colors"].includes(modal)
+                        ? "Settings"
+                        : "Menu",
+                    )
+                  }
+                >
+                  <ArrowLeft />
+                </button>
+                <h2>{modal === "Gallery" ? "Library" : modal}</h2>
                 <button title="Close" onClick={() => M("")}>
                   <X />
                 </button>
@@ -1414,11 +1540,11 @@ function Studio() {
             {modal === "modes" ? (
               <>
                 <h2>Modes</h2>
-                <div className="menuGrid">{modeButtons}</div>
+                <div className="modeGrid">{modeButtons}</div>
               </>
             ) : modal === "create" ? (
               <>
-                <h2>Create</h2>
+                <h2>Project</h2>
                 <div className="menuGrid">
                   {owner && (
                     <>
@@ -1577,6 +1703,15 @@ function Studio() {
               />
             ) : sections.includes(modal) || modal === "Menu" ? (
               <Library
+                compare={(values) => {
+                  const index = versions.findIndex((v) => v.values === values);
+                  if (index >= 0) {
+                    showPage(page);
+                    showCurrent(true);
+                    Q([index]);
+                    M("compare");
+                  }
+                }}
                 d={d}
                 section={modal}
                 navigate={M}
@@ -1589,11 +1724,22 @@ function Studio() {
                 update={set}
               />
             ) : modal === "setup" || modal === "upload" ? (
-              <Setup
-                fresh={modal === "upload"}
-                current={d}
-                done={openProject}
-              />
+              <>
+                {modal === "setup" && (
+                  <button
+                    className="projectTools"
+                    title="Project actions"
+                    onClick={() => M("create")}
+                  >
+                    <FolderOpen />
+                  </button>
+                )}
+                <Setup
+                  fresh={modal === "upload"}
+                  current={d}
+                  done={openProject}
+                />
+              </>
             ) : modal === "export" ? (
               <>
                 <h2>Export design</h2>

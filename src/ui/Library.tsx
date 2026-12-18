@@ -13,20 +13,23 @@ import { Samples } from "./Samples";
 import notices from "../core/notices.txt?raw";
 import { recent, forget, reopen } from "../core/uploads";
 import { colorName, paintName } from "../core/paint";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { colors, type Design, type Values } from "../core/model";
-import { projectID, projects } from "../core/storage";
+import { themeKey, projectID, projects } from "../core/storage";
 import { versionTitle, readCSV } from "../core/library";
 import { render, download } from "../core/art";
 import { Templates } from "./Templates";
 import {
-  History,
-  WandSparkles,
+  Copy,
+  Columns2,
+  Clock,
+  Heart,
+  Upload,
+  Check,
+  Trash2,
   Folder,
   PanelsTopLeft,
   Settings,
-  FileSpreadsheet,
-  Settings2,
   Download,
 } from "lucide-react";
 export const sections = [
@@ -35,10 +38,10 @@ export const sections = [
   "Templates",
   "Settings",
   "Import colors",
-  "My Uploads",
 ];
 export function Library({
   d,
+  compare,
   section,
   navigate,
   open,
@@ -50,6 +53,7 @@ export function Library({
   update,
 }: {
   d: Design;
+  compare: (v: Values) => void;
   section: string;
   navigate: (s: string) => void;
   open: (x: Design) => void;
@@ -70,10 +74,10 @@ export function Library({
   const [raw, R] = useState(""),
     [note, N] = useState(""),
     [part, P] = useState<Part>("Canvas");
-  const [collection] = useState(() => projects(d));
+  const collection = useMemo(() => projects(d), [d]);
   const [uploads, refresh] = useState<Awaited<ReturnType<typeof recent>>>([]);
   useEffect(() => {
-    if (section === "My Uploads")
+    if (section === "Gallery" && owner)
       recent()
         .then(refresh)
         .catch(() => N("Device storage unavailable"));
@@ -103,76 +107,154 @@ export function Library({
       navigate("");
     } else open({ ...x, values: v });
   }
+  const prefs = theme.prefs ?? {};
+  const setPrefs = (patch: typeof prefs) =>
+    style({
+      ...theme,
+      skin: currentTheme(theme).id,
+      prefs: { ...prefs, ...patch },
+    });
+  const modes = prefs.modes ?? [
+    "Design presets",
+    "Texture Explorer",
+    "Remix",
+    "Compare",
+    "Markup",
+  ];
+  const [filter, F] = useState("Recent"),
+    [query, search] = useState(""),
+    [chosen, select] = useState("");
+  const [stars, star] = useState<string[]>(() => {
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem(themeKey + ".stars") ?? "[]",
+      );
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  });
+  function favorite(id: string) {
+    const next = stars.includes(id)
+      ? stars.filter((x) => x !== id)
+      : [...stars, id];
+    star(next);
+    try {
+      localStorage.setItem(themeKey + ".stars", JSON.stringify(next));
+    } catch {
+      N("Favorites unavailable after reload");
+    }
+  }
+  function option(key: Exclude<keyof typeof prefs, "modes">, name: string) {
+    return (
+      <label className="reach">
+        <input
+          type="checkbox"
+          checked={!!prefs[key]}
+          onChange={() => setPrefs({ [key]: !prefs[key] })}
+        />
+        {name}
+      </label>
+    );
+  }
+  const gallery =
+    section !== "Gallery"
+      ? []
+      : [
+          ...[...sheets, ...uploads]
+            .sort((a, b) => b.when - a.when)
+            .flatMap((entry) => {
+              try {
+                const x = reopen(entry),
+                  sheet = "page" in entry;
+                const page = sheet ? Number(entry.page) : 0;
+                return [
+                  {
+                    id: (sheet ? "sheet" : "upload") + entry.id,
+                    kind: sheet ? "Projects" : "My Uploads",
+                    name: entry.title,
+                    x,
+                    values: x.values,
+                    page,
+                    run: () => open(x),
+                    remove: async () => {
+                      if (!confirm("Remove this copy from this device?"))
+                        return;
+                      try {
+                        if (sheet) {
+                          await removeSnapshot(entry.id);
+                          list(await snapshots());
+                        } else {
+                          await forget(entry.id);
+                          refresh(await recent());
+                        }
+                        select("");
+                      } catch {
+                        N("Delete failed");
+                      }
+                    },
+                  },
+                ];
+              } catch {
+                return [];
+              }
+            }),
+          ...entries.map(({ name, x, values }) => ({
+            id: projectID(x) + name + versionTitle(x, values),
+            kind: "Versions",
+            name,
+            x,
+            values,
+            page: 0,
+            run: () => restore(x, values),
+            remove:
+              x === d && d.saved.some((v) => v.values === values)
+                ? () => {
+                    if (confirm("Delete this saved version?")) {
+                      update({
+                        ...d,
+                        saved: d.saved.filter((v) => v.values !== values),
+                      });
+                      select("");
+                    }
+                  }
+                : undefined,
+          })),
+        ].filter(
+          (t) =>
+            (filter === "Recent" ||
+              filter === t.kind ||
+              (filter === "Favorites" && stars.includes(t.id))) &&
+            (t.name + " " + t.x.title)
+              .toLowerCase()
+              .includes(query.toLowerCase()),
+        );
   return (
     <>
-      {section !== "Settings" && (
-        <h2>{section === "Gallery" ? "Library" : section}</h2>
-      )}
       {section === "Menu" && (
-        <div className="menuGrid">
-          {owner && (
-            <button onClick={() => navigate("setup")}>
-              <Settings2 />
-              Setup
-            </button>
-          )}
-          <button onClick={() => navigate("export")}>
-            <Download />
-            Export
-          </button>
-          {owner && (
-            <button onClick={() => navigate("repair")}>
-              <WandSparkles />
-              Field repair
-            </button>
-          )}
-          {sections.map((s, i) => {
-            const Icon = [
-              History,
-              Folder,
-
-              PanelsTopLeft,
-              Settings,
-              FileSpreadsheet,
-              Folder,
-            ][i];
-            return !owner && [2, 4, 5].includes(i) ? null : (
-              <button key={s} onClick={() => navigate(s)}>
+        <div className="dock">
+          {(
+            [
+              ["Settings", Settings],
+              ["Gallery", Folder],
+              ["Templates", PanelsTopLeft],
+              ["export", Download],
+            ] as const
+          ).map(([key, Icon]) => {
+            const name =
+              key === "Gallery" ? "Library" : key === "export" ? "Export" : key;
+            return key === "Templates" && !owner ? null : (
+              <button
+                key={key}
+                title={name}
+                aria-label={name}
+                onClick={() => navigate(key)}
+              >
                 <Icon />
-                {s === "Gallery" ? "Library" : s}
               </button>
             );
           })}
         </div>
-      )}
-      {section === "My Uploads" && owner && (
-        <>
-          <p>
-            Original imports on this device. Edited versions are in Library.
-          </p>
-          <button onClick={() => navigate("setup")}>Open design</button>
-          {!uploads.length && (
-            <p>{note || "Your confirmed uploads will appear here."}</p>
-          )}
-          {uploads.map((u) => (
-            <div className="row upload" key={u.id}>
-              <button onClick={() => open(reopen(u))}>
-                {u.title} · {u.design.type} · {u.design.pages.length} pages
-              </button>
-              <button
-                aria-label={"Remove " + u.title}
-                onClick={async () => {
-                  if (confirm("Remove this upload from this device?")) {
-                    await forget(u.id);
-                    refresh(await recent());
-                  }
-                }}
-              >
-                Remove
-              </button>
-            </div>
-          ))}
-        </>
       )}
       {section === "History" && (
         <>
@@ -201,82 +283,125 @@ export function Library({
       )}
       {section === "Gallery" && (
         <>
-          {sheets.length > 0 && (
-            <>
-              <h3>Editable projects</h3>
-              <div className={section === "Gallery" ? "tiles" : "saves"}>
-                {sheets.map((sheet, i) => {
-                  try {
-                    const x = reopen(sheet);
-                    return (
-                      <div key={sheet.id}>
+          <div className="dock filters">
+            {(
+              [
+                ["Recent", Clock],
+                ["Favorites", Heart],
+                ["Projects", Folder],
+                ["My Uploads", Upload],
+              ] as const
+            ).map(([key, Icon]) =>
+              key === "My Uploads" && !owner ? null : (
+                <button
+                  key={key}
+                  title={key}
+                  aria-pressed={filter === key}
+                  onClick={() => {
+                    F(key);
+                    select("");
+                  }}
+                >
+                  <Icon />
+                </button>
+              ),
+            )}
+            {owner && (
+              <button title="Templates" onClick={() => navigate("Templates")}>
+                <PanelsTopLeft />
+              </button>
+            )}
+          </div>
+          <input
+            type="search"
+            aria-label="Search library"
+            placeholder={"Search · " + filter}
+            value={query}
+            onChange={(e) => search(e.target.value)}
+          />
+          {note && <p role="status">{note}</p>}
+          {!gallery.length && <p>No matching items in {filter}.</p>}
+          <div className="tiles shelf">
+            {gallery.map(({ id, x, page, values, name, run, remove }, i) => (
+              <div className="shelfItem" key={id + i}>
+                <button
+                  title={name}
+                  aria-label={name}
+                  aria-expanded={chosen === id + i}
+                  onClick={() => select(chosen === id + i ? "" : id + i)}
+                >
+                  <span
+                    className="thumbArt"
+                    dangerouslySetInnerHTML={{
+                      __html: overlay(
+                        render(x, page, values, "thumb" + i),
+                        x,
+                        page,
+                      ),
+                    }}
+                  />
+                  <span>{name}</span>
+                </button>
+                {chosen === id + i && (
+                  <div className="shelfDetails">
+                    <b>
+                      {x.title} · {name}
+                    </b>
+                    <small>
+                      {x.type} · {x.pages.length} view(s) ·{" "}
+                      {versionTitle(x, values)}
+                    </small>
+                    <div className="dock">
+                      <button className="primary" onClick={run}>
+                        Open
+                      </button>
+                      <button
+                        title="Favorite item"
+                        aria-pressed={stars.includes(id)}
+                        onClick={() => favorite(id)}
+                      >
+                        <Heart />
+                      </button>
+                      {x === d && values !== d.values && (
                         <button
-                          style={{ width: "100%" }}
-                          onClick={() => open(x)}
+                          title="Compare with current"
+                          onClick={() => compare(values)}
                         >
-                          {section === "Gallery" && (
-                            <div className="proofs">
-                              <div
-                                dangerouslySetInnerHTML={{
-                                  __html: overlay(
-                                    render(
-                                      x,
-                                      sheet.page,
-                                      x.values,
-                                      "sheet" + i,
-                                    ),
-                                    x,
-                                    sheet.page,
-                                  ),
-                                }}
-                              />
-                            </div>
-                          )}
-                          {sheet.title}
+                          <Columns2 />
                         </button>
+                      )}
+                      {owner && (
                         <button
-                          onClick={async () => {
-                            if (confirm("Delete this library copy?"))
-                              try {
-                                await removeSnapshot(sheet.id);
-                                list(await snapshots());
-                              } catch {
-                                N("Delete failed");
-                              }
+                          title="Duplicate project"
+                          onClick={() => {
+                            const title = prompt(
+                              "Project name",
+                              x.title + " copy",
+                            )?.trim();
+                            if (!title) return;
+                            if (
+                              collection.some(
+                                (project) => project.title === title,
+                              )
+                            ) {
+                              N("Choose an unused name.");
+                              return;
+                            }
+                            open({ ...x, values, title, history: [] });
                           }}
                         >
-                          Delete copy
+                          <Copy />
                         </button>
-                      </div>
-                    );
-                  } catch {
-                    return <p key={sheet.id}>Cannot open {sheet.title}</p>;
-                  }
-                })}
-              </div>
-              <h3>Versions</h3>
-            </>
-          )}
-          {!entries.length && <p>Your named versions will appear here.</p>}
-          <div className={section === "Gallery" ? "tiles" : "saves"}>
-            {entries.map(({ name, x, values }, i) => (
-              <button key={i} onClick={() => restore(x, values)}>
-                {section === "Gallery" && (
-                  <div className="proofs">
-                    {x.pages.map((_, j) => (
-                      <div
-                        key={j}
-                        dangerouslySetInnerHTML={{
-                          __html: render(x, j, values, "g" + i + "p" + j),
-                        }}
-                      />
-                    ))}
+                      )}
+                      {remove && (
+                        <button title="Remove copy" onClick={remove}>
+                          <Trash2 />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )}
-                <span>{name}</span>
-                <small>{x.title}</small>
-                <code>{versionTitle(x, values)}</code>
-              </button>
+              </div>
             ))}
           </div>
         </>
@@ -296,78 +421,168 @@ export function Library({
       )}
       {section === "Settings" && (
         <>
-          {owner && <Connections />}
-          <label className="reach">
-            <input
-              type="checkbox"
-              checked={!!theme.left}
-              onChange={() => style({ ...theme, left: !theme.left })}
-            />{" "}
-            Left-handed controls
-          </label>
-          <Switcher theme={theme} change={style} />
-          {owner && <Samples open={open} />}
-          <b className="settingsTitle">Workspace colors</b>
-          <div className="row themeTabs">
-            {(["Workspace", "Canvas", "Accent", "Highlight"] as const).map(
-              (k) => (
-                <button
-                  key={k}
-                  className={part === k ? "on" : ""}
-                  onClick={() => P(k)}
-                >
-                  {k}
-                </button>
-              ),
-            )}
-          </div>
-          <h3>
-            <i
-              style={{
-                background: theme[part] ?? "var(--" + part.toLowerCase() + ")",
-              }}
-            />{" "}
-            {(currentTheme(theme).id === "custom" || part !== "Canvas") &&
-            theme[part]
-              ? paintName(d, theme[part]!) + " " + theme[part]
-              : "Default"}
-          </h3>
-          {part === "Canvas" && currentTheme(theme).id !== "custom" && (
-            <p>Choosing a canvas color switches to Custom workspace.</p>
-          )}
-          <div className="colors siteColors">
-            {palette.map(({ name, hex }, i) => (
-              <button
-                key={i}
-                aria-label={colorName(hex, name)}
-                title={colorName(hex, name) + " " + hex}
-                style={{ background: hex }}
-                className={theme[part] === hex ? "chosen" : ""}
-                onClick={() =>
+          <details>
+            <summary>Layout and interaction</summary>
+            <label className="reach">
+              <input
+                type="checkbox"
+                checked={!!theme.left}
+                onChange={() =>
                   style({
-                    ...(part === "Canvas" && currentTheme(theme).id !== "custom"
-                      ? {
-                          ...switchTheme(theme, "custom"),
-                          Highlight:
-                            theme.Highlight ?? theme.saved?.custom?.Highlight,
-                        }
-                      : theme),
-                    skin: part === "Canvas" ? "custom" : currentTheme(theme).id,
-                    [part]: hex,
+                    ...theme,
+                    skin: currentTheme(theme).id,
+                    left: !theme.left,
                   })
                 }
-              />
-            ))}
-          </div>
-          <button onClick={() => style({})}>Reset workspace</button>
-
+              />{" "}
+              Left-handed controls
+            </label>
+            {option("roomy", "Comfortable spacing")}
+            {option("bottom", "Bottom header on phones")}
+            {option("free", "Start with snapping off")}
+            {option("guidesOff", "Hide alignment grid")}
+            {option("swipeOff", "Disable swipe to swap")}
+          </details>
           <details>
-            <summary>Component licenses</summary>
-            <pre style={{ whiteSpace: "pre-wrap" }}>
-              {notices}
-              {"\n"}
-              {fontNotices}
-            </pre>
+            <summary>Projects</summary>
+            {option("delay", "Wait 400 ms after edits to autosave")}
+            {option("confirmRestore", "Confirm before restoring defaults")}
+          </details>
+          <details>
+            <summary>Modes</summary>
+            {option("combo", "Start new projects in Combo")}
+            {[
+              "Design presets",
+              "Texture Explorer",
+              "Remix",
+              "Compare",
+              "Markup",
+            ].map((mode) => (
+              <div key={mode} className="row">
+                <label className="reach">
+                  <input
+                    type="checkbox"
+                    checked={modes.includes(mode)}
+                    onChange={() =>
+                      setPrefs({
+                        modes: modes.includes(mode)
+                          ? modes.filter((x) => x !== mode)
+                          : [...modes, mode],
+                      })
+                    }
+                  />
+                  {mode}
+                </label>
+                <button
+                  disabled={!modes.includes(mode) || modes[0] === mode}
+                  title={"Move first · " + mode}
+                  onClick={() =>
+                    setPrefs({
+                      modes: [mode, ...modes.filter((x) => x !== mode)],
+                    })
+                  }
+                >
+                  ↑
+                </button>
+              </div>
+            ))}
+          </details>
+          {owner && (
+            <details>
+              <summary>Imports</summary>
+              <button onClick={() => navigate("upload")}>Import design</button>
+              <button onClick={() => navigate("Import colors")}>
+                Import colors
+              </button>
+            </details>
+          )}
+          <button className="historyLink" onClick={() => navigate("History")}>
+            History
+          </button>
+          {owner && <Connections />}
+          <Switcher theme={theme} change={style} />
+          {owner && <Samples open={open} />}
+          <details>
+            <summary>Workspace colors</summary>
+            <div className="row themeTabs">
+              {(["Workspace", "Canvas", "Accent", "Highlight"] as const).map(
+                (k) => (
+                  <button
+                    key={k}
+                    title={k}
+                    aria-label={k}
+                    aria-pressed={part === k}
+                    style={{ background: "var(--" + k.toLowerCase() + ")" }}
+                    onClick={() => P(k)}
+                  >
+                    {part === k && <Check />}
+                  </button>
+                ),
+              )}
+            </div>
+            <h3>
+              {part} ·
+              <i
+                style={{
+                  background:
+                    theme[part] ?? "var(--" + part.toLowerCase() + ")",
+                }}
+              />{" "}
+              {(currentTheme(theme).id === "custom" || part !== "Canvas") &&
+              theme[part]
+                ? paintName(d, theme[part]!) + " " + theme[part]
+                : "Default"}
+            </h3>
+            {part === "Canvas" && currentTheme(theme).id !== "custom" && (
+              <p>Choosing a canvas color switches to Custom workspace.</p>
+            )}
+            <div className="colors siteColors">
+              {palette.map(({ name, hex }, i) => (
+                <button
+                  key={i}
+                  aria-label={colorName(hex, name)}
+                  title={colorName(hex, name) + " " + hex}
+                  style={{ background: hex }}
+                  className={theme[part] === hex ? "chosen" : ""}
+                  onClick={() =>
+                    style({
+                      ...(part === "Canvas" &&
+                      currentTheme(theme).id !== "custom"
+                        ? {
+                            ...switchTheme(theme, "custom"),
+                            Highlight:
+                              theme.Highlight ?? theme.saved?.custom?.Highlight,
+                          }
+                        : theme),
+                      skin:
+                        part === "Canvas" ? "custom" : currentTheme(theme).id,
+                      [part]: hex,
+                    })
+                  }
+                />
+              ))}
+            </div>
+            <button onClick={() => style({ ...theme, [part]: undefined })}>
+              Reset {part.toLowerCase()}
+            </button>
+            <button
+              onClick={() => style({ skin: "chron", prefs, left: theme.left })}
+            >
+              Reset appearance
+            </button>
+          </details>
+          <details>
+            <summary>Information</summary>
+            <p>Swatch Studio · v18 · Build 18 · 17 Dec 2026</p>
+
+            <details>
+              <summary>Component licenses</summary>
+              <pre style={{ whiteSpace: "pre-wrap" }}>
+                {notices}
+                {"\n"}
+                {fontNotices}
+              </pre>
+            </details>
           </details>
         </>
       )}

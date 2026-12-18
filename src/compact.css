@@ -1,0 +1,390 @@
+.workspace {
+  --space: 8px;
+  --pad: 12px;
+}
+.workspace[data-roomy="true"] {
+  --space: 12px;
+  --pad: 16px;
+}
+.workspace :is(button, .btn, summary, select) {
+  min-height: 44px;
+}
+.workspace button:has(> svg:only-child):is([title], [aria-label]) {
+  min-width: 44px;
+}
+.workspace button > svg.lucide {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.workspace button:focus-visible {
+  outline: 3px solid var(--highlight);
+  outline-offset: 1px;
+}
+.workspace header {
+  display: grid;
+  grid-template-columns: 44px 44px 1fr 44px 44px;
+  gap: 4px;
+}
+.workspace header .spacer {
+  display: none;
+}
+.workspace header .brand {
+  grid-column: 3;
+  grid-row: 1;
+  text-align: center;
+  justify-self: center;
+}
+.workspace header .presetLaunch {
+  grid-column: 2;
+  grid-row: 1;
+}
+.workspace header .saveDraft {
+  grid-column: 4;
+  grid-row: 1;
+}
+.workspace header .saveDraft + button {
+  grid-column: 5;
+  grid-row: 1;
+}
+.workspace header button,
+.workspace .panelNav button,
+.workspace .close,
+.workspace .projectTools {
+  width: 44px;
+  padding: 0;
+  margin: 0;
+}
+.workspace header .brand strong {
+  justify-content: center;
+}
+.workspace :is(.modeGrid, .dock, .contextActions) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space);
+}
+.workspace .modeGrid,
+.workspace .dock {
+  justify-content: center;
+}
+.workspace .rail .modeGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  gap: 8px;
+}
+.workspace
+  :is(.modeGrid, .dock, .contextActions, .transfer)
+  button:has(svg.lucide) {
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  flex: none;
+}
+.workspace :is(.dock, .fieldLine, .themeTabs) button[aria-pressed="true"],
+.workspace .shelf button[aria-expanded="true"] {
+  outline: 2px solid var(--highlight);
+  outline-offset: 1px;
+}
+.workspace .transfer {
+  justify-content: flex-start;
+}
+.workspace .overlay:has([data-view="Menu"]) {
+  place-items: start;
+  padding: calc(var(--head) + 4px) 8px;
+  background: #15172620;
+}
+.workspace .overlay [data-view="Menu"] {
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  backdrop-filter: blur(18px);
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  border-radius: 16px;
+  box-shadow: 0 6px 24px #0002;
+}
+.workspace [data-view="Menu"] .close {
+  order: 2;
+}
+.workspace [role="dialog"]:not([data-view="markup"], [data-view="repair"]) {
+  padding: var(--pad);
+}
+.workspace [role="dialog"] h2 {
+  text-align: center;
+  justify-content: center;
+  font-size: 19px;
+}
+.workspace [role="dialog"] > .close ~ h2 {
+  display: grid;
+  place-items: center;
+  padding-inline: 46px 2px;
+}
+.workspace [role="dialog"] > .projectTools {
+  float: left;
+}
+.workspace [data-view="setup"] > .projectTools ~ h2 {
+  padding: 0;
+}
+.workspace [role="dialog"] .panelNav {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  position: sticky;
+  top: calc(-1 * var(--pad));
+  background: var(--panel);
+  padding: 6px 0;
+  z-index: 3;
+  border-bottom: 1px solid var(--line);
+}
+.workspace .panelNav h2 {
+  margin: 0;
+}
+.workspace [data-view="Settings"] details {
+  padding: 4px 0;
+}
+.workspace [data-view="Settings"] summary {
+  line-height: 44px;
+  font-weight: 600;
+}
+.workspace [data-view="Settings"] .reach {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  flex: 1;
+  margin: 0;
+}
+.workspace [data-view="Settings"] .historyLink {
+  display: flex;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  padding: 0;
+  width: 100%;
+  justify-content: start;
+}
+.workspace .themeTabs {
+  justify-content: space-evenly;
+  margin: 8px 0;
+  scroll-margin-top: 72px;
+}
+.workspace .themeTabs button {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 1px solid #888;
+  padding: 0;
+}
+.workspace .themeTabs svg {
+  background: white;
+  color: #222;
+  border-radius: 50%;
+  padding: 2px;
+}
+.workspace [data-view="Gallery"] {
+  width: min(94vw, 960px);
+}
+.workspace .filters {
+  margin: 8px auto;
+}
+.workspace [type="search"] {
+  width: 100%;
+  min-height: 44px;
+}
+.workspace .tiles.shelf {
+  display: grid;
+  grid-auto-flow: dense;
+  grid-template-columns: repeat(auto-fill, minmax(106px, 1fr));
+  gap: 8px;
+  align-items: start;
+}
+.shelfItem {
+  display: contents;
+}
+.workspace .shelfItem > button {
+  width: 100%;
+  min-width: 0;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 8px;
+}
+.workspace .shelf .thumbArt {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  background: #ededed;
+}
+.workspace .shelf .thumbArt svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.shelfItem button > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  width: 100%;
+  font-size: 12px;
+}
+.shelfDetails {
+  grid-column: 1/-1;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+}
+.workspace .markEditor .nibs {
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.workspace .nibs button {
+  min-width: 44px;
+  max-width: 50px;
+  flex: 1;
+  padding: 0;
+}
+.workspace .markRow.inks {
+  flex-wrap: wrap;
+}
+.workspace .markRow.inks button {
+  min-width: 44px;
+}
+.workspace .markRow textarea {
+  min-width: 0;
+}
+.workspace .markEditor .markRow:first-child {
+  flex-wrap: wrap;
+  padding: 0;
+}
+.workspace .markRow:first-child h2 {
+  flex-basis: 100%;
+  margin: auto;
+}
+.workspace .markEditor .markStage {
+  min-height: 120px;
+}
+@media (max-width: 1050px) {
+  .workspace header {
+    grid-template-columns: 44px 44px 1fr 44px 44px;
+    grid-template-rows: 1fr;
+    padding-inline: 6px;
+  }
+  .workspace header nav {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .workspace header .presetLaunch {
+    display: none;
+  }
+  .workspace header .brand strong {
+    white-space: normal;
+    line-height: 1.03;
+  }
+  .workspace .tiles.shelf {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .workspace[data-bottom="true"] header {
+    order: 2;
+  }
+  .workspace[data-bottom="true"] .overlay:has([data-view="Menu"]) {
+    align-items: end;
+  }
+}
+@media (max-width: 550px) {
+  .workspace .tiles.shelf {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 380px) {
+  .workspace header .brand strong {
+    font-size: 15px;
+  }
+  .workspace .markEditor .nibs {
+    max-width: 212px;
+  }
+}
+
+.workspace .markEditor .markRow {
+  flex-wrap: wrap;
+}
+.workspace .markEditor .nibs button {
+  flex: 0 0 44px;
+}
+.workspace .markEditor .markRow.inks input {
+  min-width: 52px;
+}
+.workspace [role="dialog"] .markEditor h2 {
+  min-height: 36px;
+}
+.workspace [role="dialog"] .markEditor .markRow:first-child {
+  gap: 4px;
+}
+.workspace .shelf .shelfDetails .dock svg {
+  width: 20px;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .workspace .markEditor {
+    display: flex;
+    height: auto;
+    width: 46%;
+    margin: 0 0 0 auto;
+    padding-right: 40px;
+  }
+  .workspace .markEditor .markStage {
+    position: fixed;
+    left: 8px;
+    top: 8px;
+    width: 51vw;
+    height: calc(100dvh - 16px);
+  }
+  .workspace .overlay [data-view="markup"] > .close {
+    position: fixed;
+  }
+  .workspace .markEditor:has(img) {
+    width: 100%;
+    padding-right: 44px;
+  }
+}
+@media (min-width: 701px), (orientation: landscape) and (min-width: 500px) {
+  .workspace .liveSettings {
+    padding: 0;
+    place-items: center end;
+  }
+  .workspace .liveSettings [data-view="Settings"] {
+    width: var(--side);
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+}
+@media (max-width: 1050px) {
+  .workspace[data-bottom="true"]
+    .overlay:has(
+      :is(
+        [data-view="modes"],
+        [data-view="texture"],
+        [data-view="remix"],
+        [data-view="compare"],
+        [data-view="shoes"]
+      )
+    ) {
+    padding-bottom: var(--head);
+  }
+}
+@media (max-width: 700px) and (orientation: portrait), (max-width: 499px) {
+  .workspace .liveSettings [data-view="Settings"] {
+    max-height: calc(100dvh - var(--stage) - var(--head));
+  }
+  .workspace[data-bottom="true"] .liveSettings {
+    padding-bottom: var(--head);
+  }
+}
