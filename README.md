@@ -2,7 +2,16 @@
 
 A browser-only proofing tool for swapping approved properties on existing artwork. The studio has no drawing tools, accounts, uploads to a server, tracking, remote fonts or backend. Client-side approval limits the interface. It does not protect files from someone editing the source.
 
-## v18 navigation
+## v19 precision controls
+
+- Hold an icon with a label for half a second to see its action. Release without activating it. Tap normally to run the action.
+- Use Select object and tap the artwork. When several fields share that area, choose a layer in the object toolbar. Hit testing samples up to 12 CSS pixels around the tap. Use the main field list for hidden layers.
+- Choose the page or another object as the alignment reference. Move snaps edges and centers. Scale uses the closest valid width, height or original scale. Change sensitivity in Settings → Layout and interaction or untick Snap in the tool.
+- Under Markup → Move, select a mark for one-unit nudges. Drag the handles of an arrow, circle or highlight to reshape the annotation. These edits stay in the markup layer.
+- Field repair → Wand → Subtract with wand removes sampled regions. Adjust tolerance before the next stroke. Connected matching stops at protected pixels. Match across page still permits disconnected areas.
+- Library → Versions filters out uploads and editable snapshots. Name sorts by project and then version. Thumbnails render near the visible gallery area.
+
+## Navigation
 
 The top bar centers the studio name. On phones use the grid icon for modes. On desktop use the left rail. The bookmark saves. The plus opens design setup in owner builds. Open its folder for project actions, including duplicate draft. The menu dock opens Settings, Library, Templates and Export. Client builds omit owner tools.
 
@@ -110,7 +119,7 @@ Use the ⇄ toggle to reach the front and choose Signature or Fine script, inclu
 ## Local workspace and integrations
 
 - The canvas stays in place while the inspector scrolls. In landscape the two sit side by side. On desktop the left rail lists modes and layers. Tap Modes on smaller screens. Double-tap artwork for object controls. Under Settings, Left-handed controls reverses the canvas toolbar and field header.
-- The bookmark is the entry to Save. The adjacent + opens creation, library, templates and draft switching. Blank workspace waits for an existing design. The working project is untouched until confirmation. Custom clients keep their approved sources.
+- The bookmark is the entry to Save. The adjacent + opens Setup for owners. Its folder opens project actions including templates and draft switching. Blank workspace waits for an existing design. The working project is untouched until confirmation. Custom clients keep their approved sources.
 - The version 1 project adds an optional reference value map alongside the active and alternate drafts. Each imported map is checked against field approvals. The local view remembers Combo and the selected property separately by project. No migration, accounts or sync are required.
 - Owner Settings → Connections accepts optional public HTTPS endpoints for a print service and a review API. Saving validates addresses locally and keeps them in this browser under the mode and client key. No provider ships, nothing is transmitted, and project files omit these settings. Never paste credentials. Use Clear to forget the endpoints.
 - Future hosts can call `bindConnections(readConnections(), adapters)` from `src/core/connections.ts`. Print preflight passes the existing print manifest. Review passes structured markup, which may contain private notes. Leave methods unbound in offline builds. Before enabling live calls, add explicit send controls, destination review, server-side credentials and error handling. Print PDF and JSON export remain manual.

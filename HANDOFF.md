@@ -1,6 +1,6 @@
 # Swatch Studio — builder handoff
 
-**Updated 2026-12-17 · America/Denver · v18 on the shared test site**
+**Updated 2026-12-18 · America/Denver · v19 in review · v18 on the shared test site**
 
 Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v17 application commit](https://github.com/eldaje/swatch-studio/commit/545be576be904c8a19c883d94683c1a06f27ea3c) is deployed to preview. The shared test project now serves v18 with public artwork. The private review files remain separate. No merge.
 
@@ -8,8 +8,12 @@ Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/st
 
 ## Where work stopped
 
+- **v19 review** · [application commit](https://github.com/eldaje/swatch-studio/commit/9dc68f03c83a2ae953b55fdd4ee85f1d22a30eae). Shared test remains on v18. PR #1 stays open. No deployment for this revision. Keep the private back out of Git.
+- **Changes** · src/ui/ToolHints.tsx handles long presses. src/core/precision.ts holds hit sampling and nearest snap logic. Studio and Objects offer a layer chooser, configurable snaps and guides that follow zoom and rotation. Markup handles extend to circles and highlights with fine nudging. Repair can subtract a wand sample. Selection respects protected pixels. Intake preserves separate SVG primitives. Layout checks near-flat RGB neighborhoods for compressed surfaces. No project schema changes.
+- **Remaining** · Real iPhone Safari and Apple Pencil are untested. Thin strokes and complex artwork may still need zoom or manual field selection. The gallery defers SVG rendering but still reads stored projects. Name sorting and Versions filtering are local. Tags and reliable dates on legacy versions remain future work. Test on device before the next save and recovery pass.
+
 - **v18 review** · [application commit](https://github.com/eldaje/swatch-studio/commit/93fead8d81552c306feb6422353d58b1c4d7f5d0). The 70px Menu dock opens Settings, Library, Templates and Export. + opens Setup directly for owners. The folder in Setup opens project actions. Field repair is on the inspector. Phones use the grid icon for modes including presets. Desktop uses the rail. Selection opens the tapped object's options. Invert respects the existing approval and lock rules.
-- **Layout** · src/compact.css loads last. Settings → Layout and interaction, Projects and Modes control local preferences. Autosave defaults to immediate with optional 400 ms delay and page-hide flush. Keep theme preferences separate from exports. Library offers device favorites, search, uploads, snapshots and named versions. Compare shortcuts require a compatible current draft. Versions lack date and tag metadata. Large galleries still render eagerly. Thin marks can be difficult to select at low zoom.
+- **Layout** · src/compact.css loads last. Settings → Layout and interaction, Projects and Modes control local preferences. Autosave defaults to immediate with optional 400 ms delay and page-hide flush. Keep theme preferences separate from exports. Library offers device favorites, search, uploads, snapshots and named versions. Compare shortcuts require a compatible current draft. Versions lack date and tag metadata. See v19 for gallery and markup changes.
 - **Markup** · Move uses normalized points, one undo entry per drag, handles for arrow endpoints, and preserves field links. Selection handles are editor-only. Touch a detected item inside the artwork, not the surrounding padding. Check touch precision on physical iPhone next.
 
 - **v17 · Release 1.** One scrollable inspector, fixed canvas, phone landscape split, desktop rail. Bookmark saves. See v18 for the updated + shortcut. Menu → Library replaces Saves and Gallery. Modes houses Combo, Compare, Texture Explorer, Remix and Markup. Compare → Set reference stores independent validated values. Geometry and approved field definitions remain project-wide. No separate artwork clone. Keep the v1 project and old approvals compatible.
@@ -19,7 +23,7 @@ Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/st
 ## Earlier milestones
 
 - **v16 schematic review.** Modes → Markup adds an independent page overlay, six inks, variable stroke, pins, captions, text, shapes, zoom, session undo, copy and optional legend PNG. Save to library here or in Field repair stores a dated full project under Library. Keep this separate from swatch-only versions so masks and notes survive. Regular PNG, PDF and spec must remain clean.
-- **Next for markup.** Verify Save Image and touch precision on physical iOS. Test large drawings against browser memory and IndexedDB quota. Consider lazy thumbnails and a searchable notes list. Session undo resets on close, project undo can restore earlier notes, and previews have separate browser storage. Keep Save → To device available. No AI integration yet.
+- **Next for markup.** Verify Save Image and touch precision on physical iOS. Test large drawings against browser memory and IndexedDB quota. Consider a searchable notes list. Session undo resets on close, project undo can restore earlier notes, and previews have separate browser storage. Keep Save → To device available. No AI integration yet.
 
 - **v15 layout detection and field repair.** General raster intake separates flat surfaces, hollow controls, labels and text blocks before falling back to bin masks. Tall portraits suggest Mobile / web. The private original produced 22 fields at 780 × 1688. The earlier annotated capture also includes browser controls and dashed overlays. Never use those as the artwork reference. No filename matching or original image in Git.
 - **Repair behavior.** Inspector → Field repair or Object controls → Repair. Owner only. Refine automatic traced or raster regions, or add manual selections. Keep changes reversible, avoid broadening client approvals and store geometry separately from swatch values. Geometry applies across versions. Existing projects keep their old fields until reimported from the original image. See README for limits and the optional reference test.
@@ -77,6 +81,8 @@ npm run e2e
 ```
 
 Both builds must exist before Playwright. Web output is `dist/`. The DIY file is `dist-offline/swatch-studio.html`. Open it directly and check that no external requests occur. Screenshots go to `test-results/`. Run `npm run format` before staging changed TypeScript or CSS.
+
+**v19 checks** · Local ESLint, strict TypeScript, 22 Vitest checks, web and offline builds and 72 Chromium Playwright checks passed. Inspected layouts at 320, 390, 768, 844 and 1440 widths. A 101-item simulated gallery rendered 28 thumbnails initially and 33 at the end on a 390px viewport. Both private HTML packages made zero HTTP requests during markup and save smoke tests. Physical iPhone verification is pending.
 
 **v18 checks** · ESLint, strict TypeScript, 19 Vitest checks, 64 Playwright checks and both builds passed locally. Extra screen checks covered 320, 390, 768, 844 and 1440 widths. Both private HTML variants ran without HTTP requests during markup and save. No physical Safari or live API test. The shared test deployment uses the public build. Vercel returned READY and HTTP 200 with matching JS and CSS. A local smoke test of the same static files switched sides, saved to Library and downloaded a front PNG.
 
