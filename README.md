@@ -2,6 +2,14 @@
 
 A browser-only proofing tool for swapping approved properties on existing artwork. The studio has no drawing tools, accounts, uploads to a server, tracking, remote fonts or backend. Client-side approval limits the interface. It does not protect files from someone editing the source.
 
+## v18 navigation
+
+The top bar centers the studio name. On phones use the grid icon for modes. On desktop use the left rail. The bookmark saves. The plus opens design setup in owner builds. Open its folder for project actions, including duplicate draft. The menu dock opens Settings, Library, Templates and Export. Client builds omit owner tools.
+
+In the inspector, activate the pointer and tap a detected shape to open its controls. In Markup, use Move to drag an existing mark. Select an arrow to expose its endpoint handles. Ordinary exports omit markup. Library thumbnails expand to reveal actions. The heart here favorites a library item separately from color favorites.
+
+In Settings, expand Layout and interaction for handedness, spacing, toolbar placement, snapping, grid and swipes. Projects offers confirmation before restore and an optional short autosave delay. Modes lets you hide secondary tools or move one first. Use Workspace colors to preview chrome changes, Imports for CSV and artwork, and Information for build details and notices. Keep Connections offline until a provider is approved.
+
 ## Development
 
 Use Node 24 and npm. Run `npm ci`, then `npm run dev`. Use the URL printed by Vite.
@@ -34,9 +42,9 @@ Run both builds and `npx playwright install chromium` before browser tests. On L
 
 ## Layouts and field repair
 
-Upload the original screenshot in Menu → Setup. Tall portrait images above a 1.85 height-to-width ratio suggest Mobile / web. Confirm or correct the type before opening. For flat layouts, tap the preview or use Preview detected field. A single highlight shows the exact selection, including holes. The highlighted field becomes the initial target. Use Build a Combo to select by tapping the artwork. Full screen helps with thin borders.
+Upload the original screenshot in + → Setup. Tall portrait images above a 1.85 height-to-width ratio suggest Mobile / web. Confirm or correct the type before opening. For flat layouts, tap the preview or use Preview detected field. A single highlight shows the exact selection, including holes. The highlighted field becomes the initial target. Use Build a Combo to select by tapping the artwork. Full screen helps with thin borders.
 
-In the owner studio and DIY edition, choose Menu → Field repair or Object controls → Repair. Choose New field or Refine for an eligible region. The canvas shows the original source. Use Wand for touching pixels and Match across page for disconnected colors. Tolerance changes the latest wand stroke. Brush and Erase add or remove pixels. Lasso draws a freehand area. Polygon joins tapped points. Pinch, Pan or use the zoom controls. Refine edges offers edge sensitivity for connected picks, expansion, contraction, smoothing, interior gap fills, speck removal and a one-pixel inner border.
+In the owner studio and DIY edition, choose Inspector → Field repair or Object controls → Repair. Choose New field or Refine for an eligible region. The canvas shows the original source. Use Wand for touching pixels and Match across page for disconnected colors. Tolerance changes the latest wand stroke. Brush and Erase add or remove pixels. Lasso draws a freehand area. Polygon joins tapped points. Pinch, Pan or use the zoom controls. Refine edges offers edge sensitivity for connected picks, expansion, contraction, smoothing, interior gap fills, speck removal and a one-pixel inner border.
 
 Field options offers automatic naming, a role for new fields, and optional shading on image regions. Restore detection reverts a refined automatic mask. The selection has 12 undo steps. Committing creates one studio undo step. Geometry is shared across versions, so save a project copy first if you want to preserve old geometry. New SVG and PDF selections are independent color overlays sampled at 1200 px on the long side. Original live text and paths stay intact. New overlays do not reconstruct hidden content or track moved artwork.
 
@@ -48,7 +56,7 @@ Open Modes → Markup on the page you want to review. Tap for a pin or text box,
 
 The eye toggles the full layer across pages. Captions toggles inline pin text. Copy notes gives the current page’s numbered list. Export image always includes the layer, with an optional legend for the full pin notes. On iPhone use Share / Photos → Save Image where supported, or hold the preview or download the PNG. The browser controls Photos access. Standard artwork exports stay clean.
 
-Save to library in Markup saves the full editable project. In Field repair it applies the selection and saves the resulting project. Find these dated copies under Menu → Library → Editable projects. Opening a copy replaces the working project. Save current work first. These copies use IndexedDB scoped to this origin and build. Browser data can be cleared, storage may fill and preview URLs change. For portability use Save → To device and reimport that JSON in Setup.
+Save to library in Markup saves the full editable project. In Field repair it applies the selection and saves the resulting project. Find these dated copies under Menu → Library → Projects. Opening a copy replaces the working project. Save current work first. These copies use IndexedDB scoped to this origin and build. Browser data can be cleared, storage may fill and preview URLs change. For portability use Save → To device and reimport that JSON in Setup.
 
 The optional markup object has version 1, visible, captions and items. Each item stores an id, zero-based page, kind, normalized x/y points measured from top left, ink, size relative to a 1000-unit short edge, note and optional field ID. Pins have a positive number unique on their page. Notes are local plain text. No AI service receives them.
 
@@ -128,7 +136,7 @@ Remix previews up to four approved pairs per batch. Each option shows the pages 
 
 ## v8 review
 
-See [the checklist](ROADMAP.md) for current coverage. Open Setup to import and confirm a design. Menu → My Uploads keeps the original confirmed projects in IndexedDB. The working copy, history and saved versions still use localStorage. Export project JSON as a portable backup. Clearing browser data clears local projects.
+See [the checklist](ROADMAP.md) for current coverage. Open Setup to import and confirm a design. Menu → Library → My Uploads keeps the original confirmed projects in IndexedDB. The working copy, history and saved versions still use localStorage. Export project JSON as a portable backup. Clearing browser data clears local projects.
 
 Choose Build a Combo → Pairing presets to apply or invert a pair. Copy matches by role and order on two-page designs. Invert colors exchanges the current background and first lettering inks on the visible page. The optional sourceColors array approves additional original ink hex values for the project. Field allowlists still apply.
 
@@ -140,7 +148,7 @@ The color-name lookup, file decoding, upload storage, palette actions and render
 
 ## v9 review
 
-The header bookmark opens two destinations in both modes. To library adds a named version to Library on the current browser and origin. To device downloads an editable project JSON with the named version, drafts and project history. Use Menu → Setup → Open design to reopen it in the owner app. Menu → Export contains the PNG, PDF and specification downloads. Client builds retain Export and omit owner Setup.
+The header bookmark opens two destinations in both modes. To library adds a named version to Library on the current browser and origin. To device downloads an editable project JSON with the named version, drafts and project history. Use + → Setup → Open design to reopen it in the owner app. Menu → Export contains the PNG, PDF and specification downloads. Client builds retain Export and omit owner Setup.
 
 ### Apply a shoe palette to artwork
 

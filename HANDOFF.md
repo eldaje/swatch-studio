@@ -1,24 +1,28 @@
 # Swatch Studio — builder handoff
 
-**Updated 2026-12-17 · America/Denver · v17 in preview · v5 on the shared test site**
+**Updated 2026-12-17 · America/Denver · v18 in review · v17 in preview · v5 on the shared test site**
 
-Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v17 application commit](https://github.com/eldaje/swatch-studio/commit/545be576be904c8a19c883d94683c1a06f27ea3c) is deployed to preview. This push records the verified preview. No merge or production promotion.
+Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v17 application commit](https://github.com/eldaje/swatch-studio/commit/545be576be904c8a19c883d94683c1a06f27ea3c) is deployed to preview. The v18 review files are separate from that deployment. No merge or production promotion.
 
 **Start here on every turn.** Edit this file in place with **every push**, including documentation and fixes. Keep the current snapshot short. Use Git history for older notes. Before pushing, replace stale status, priorities, checks and risks, then follow the release procedure below.
 
 ## Where work stopped
 
-- **v17 · Release 1.** One scrollable inspector, fixed canvas, phone landscape split, desktop rail. Bookmark saves, + creates or duplicates. Menu → Library replaces Saves and Gallery. Modes houses Combo, Compare, Texture Explorer, Remix and Markup. Compare → Set reference stores independent validated values. Geometry and approved field definitions remain project-wide. No separate artwork clone. Keep the v1 project and old approvals compatible.
+- **v18 review** · [application commit](https://github.com/eldaje/swatch-studio/commit/93fead8d81552c306feb6422353d58b1c4d7f5d0). The 70px Menu dock opens Settings, Library, Templates and Export. + opens Setup directly for owners. The folder in Setup opens project actions. Field repair is on the inspector. Phones use the grid icon for modes including presets. Desktop uses the rail. Selection opens the tapped object's options. Invert respects the existing approval and lock rules.
+- **Layout** · src/compact.css loads last. Settings → Layout and interaction, Projects and Modes control local preferences. Autosave defaults to immediate with optional 400 ms delay and page-hide flush. Keep theme preferences separate from exports. Library offers device favorites, search, uploads, snapshots and named versions. Compare shortcuts require a compatible current draft. Versions lack date and tag metadata. Large galleries still render eagerly. Thin marks can be difficult to select at low zoom.
+- **Markup** · Move uses normalized points, one undo entry per drag, handles for arrow endpoints, and preserves field links. Selection handles are editor-only. Touch a detected item inside the artwork, not the surrounding padding. Check touch precision on physical iPhone next.
+
+- **v17 · Release 1.** One scrollable inspector, fixed canvas, phone landscape split, desktop rail. Bookmark saves. See v18 for the updated + shortcut. Menu → Library replaces Saves and Gallery. Modes houses Combo, Compare, Texture Explorer, Remix and Markup. Compare → Set reference stores independent validated values. Geometry and approved field definitions remain project-wide. No separate artwork clone. Keep the v1 project and old approvals compatible.
 - **Connections.** Menu → Settings → Connections in the owner build stores two optional local HTTPS endpoints. Print preflight and markup review have adapter interfaces. No provider, transport, credentials, live test or order flow. Do not automatically send artwork or notes. Keep credentials on a future server, preserve manual print export and offline operation.
 - **Audit.** Local v16 tests reproduced the cramped UI. The tested swatch sequence did record History, cycle via arrows and retain Name after restore. Do not claim every device-specific issue reproduced. Added explicit coverage, release field focus on selection and record undo/redo of value edits. Native iPhone verification is pending.
 
 ## Earlier milestones
 
 - **v16 schematic review.** Modes → Markup adds an independent page overlay, six inks, variable stroke, pins, captions, text, shapes, zoom, session undo, copy and optional legend PNG. Save to library here or in Field repair stores a dated full project under Library. Keep this separate from swatch-only versions so masks and notes survive. Regular PNG, PDF and spec must remain clean.
-- **Next for markup.** Verify Save Image and touch precision on physical iOS. Test large drawings against browser memory and IndexedDB quota. Consider lazy thumbnails, moving annotations and a searchable notes list. Session undo resets on close, project undo can restore earlier notes, and previews have separate browser storage. Keep Save → To device available. No AI integration yet.
+- **Next for markup.** Verify Save Image and touch precision on physical iOS. Test large drawings against browser memory and IndexedDB quota. Consider lazy thumbnails and a searchable notes list. Session undo resets on close, project undo can restore earlier notes, and previews have separate browser storage. Keep Save → To device available. No AI integration yet.
 
 - **v15 layout detection and field repair.** General raster intake separates flat surfaces, hollow controls, labels and text blocks before falling back to bin masks. Tall portraits suggest Mobile / web. The private original produced 22 fields at 780 × 1688. The earlier annotated capture also includes browser controls and dashed overlays. Never use those as the artwork reference. No filename matching or original image in Git.
-- **Repair behavior.** Menu → Field repair or Object controls → Repair. Owner only. Refine automatic traced or raster regions, or add manual selections. Keep changes reversible, avoid broadening client approvals and store geometry separately from swatch values. Geometry applies across versions. Existing projects keep their old fields until reimported from the original image. See README for limits and the optional reference test.
+- **Repair behavior.** Inspector → Field repair or Object controls → Repair. Owner only. Refine automatic traced or raster regions, or add manual selections. Keep changes reversible, avoid broadening client approvals and store geometry separately from swatch values. Geometry applies across versions. Existing projects keep their old fields until reimported from the original image. See README for limits and the optional reference test.
 - **Next detection work.** Validate compressed screenshots, alternate fonts, split columns, gradients and overlapping shapes. Add better edge snapping, feathered masks and semantic material recognition. Check physical iPhone touch and memory. SVG/PDF additions are independent overlays. No OCR or AI model in this release.
 - **v14 UI polish.** Editor actions share one strip and Object controls sits beside the field heading. The desktop preview stays in reach while scrolling the inspector. Menu, Save and Export share spacing. Settings has one scroll area with navigation above the tabs. Preserve separate field reset and draft restore, full-screen swipes, accessible names and 44 px touch targets. No model, client configuration, art renderer or file format changes. Check real iOS Safari sticky positioning and short landscape screens next.
 - **v13 artwork presets.** Presets next to Save previews all five shoe palettes on editable designs. Compare to current, invert, apply to active page or all and undo as one edit. Owner Apply adds the displayed inks to the project. Clients need preapproved inks. Keep surface materials independent. Locked groups and groups crossing a single-page selection stay intact. For documents over two pages only the current page is shown. Review contrast on midtone backgrounds. Check the detected roles if a generic upload maps poorly.
@@ -34,7 +38,7 @@ Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/st
 ## Next work, in proposed order
 
 1. Test iPhone Safari rotation, notches, keyboard, pinch, Settings and full-screen object movement. Keep existing release checks green.
-2. Release 2 — clarify item vs page vs project saves, smart autosave and optional State Start chooser. Local auto-resume remains the default.
+2. Release 2 — clarify item vs page vs project saves, autosave recovery and optional State Start chooser. Local auto-resume remains the default.
 3. Release 3 — editable Current beside a locked baseline, tags, date/product filters and deterministic field and contrast differences. Show unmatched fields explicitly. Avoid an invented composite score.
 4. Release 4 — only after approval, sync and conflict handling, audit and provider integrations. Keep offline and client restrictions. Verify provider and contract before enabling a send.
 
@@ -74,7 +78,9 @@ npm run e2e
 
 Both builds must exist before Playwright. Web output is `dist/`. The DIY file is `dist-offline/swatch-studio.html`. Open it directly and check that no external requests occur. Screenshots go to `test-results/`. Run `npm run format` before staging changed TypeScript or CSS.
 
-**Last application checks** — v17 passed lint, strict TypeScript, 19 unit tests, both builds and 60 Playwright tests locally. Pinned workspace tested at 320 × 680, 390 × 844, 568 × 320, 844 × 390, 768 × 1024 and 1280 × 800. Tested both packaged single files with zero HTTP requests during markup, library save and PNG preview. Tested private web output and both packaged variants locally. No physical device, live provider or production test. Application [GitHub Actions run 50219597518](https://github.com/eldaje/swatch-studio/actions/runs/50219597518) passed.
+**v18 checks** · ESLint, strict TypeScript, 19 Vitest checks, 64 Playwright checks and both builds passed locally. Extra screen checks covered 320, 390, 768, 844 and 1440 widths. Both private HTML variants ran without HTTP requests during markup and save. No physical Safari or live API test. No deployment of these files.
+
+**Prior checks** — v17 passed lint, strict TypeScript, 19 unit tests, both builds and 60 Playwright tests locally. Pinned workspace tested at 320 × 680, 390 × 844, 568 × 320, 844 × 390, 768 × 1024 and 1280 × 800. Tested both packaged single files with zero HTTP requests during markup, library save and PNG preview. Tested private web output and both packaged variants locally. No physical device, live provider or production test. Application [GitHub Actions run 50219597518](https://github.com/eldaje/swatch-studio/actions/runs/50219597518) passed.
 
 ## Deployments
 

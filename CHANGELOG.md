@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.0.0 — Unreleased
+- v18 adds compact dock navigation, centered headings, direct Setup, thumbnail search and favorites, workspace preferences, object selection, and moving markup with arrow endpoint editing.
 - v17 keeps the canvas in view, consolidates mobile modes and the library, adds Create, contextual field tabs, palette filters and handed controls, and separates reference values from drafts.
 - Add local print and review endpoint settings and adapter interfaces. No network transport or credentials ship.
 - Add independent markup, numbered notes, zoom, annotated PNG sharing and full editable library copies from Markup and Field repair.
