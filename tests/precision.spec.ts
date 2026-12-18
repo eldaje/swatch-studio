@@ -219,7 +219,12 @@ test("compact controls keep artwork visible and flag paint crossings only in the
   await expect(page.locator(".metrics")).toContainText("Center offset");
   await click("Center horizontally");
   await expect(page.locator(".metrics")).toContainText("X 0");
+  // Chromium cannot resize a native fullscreen window. Exit before rotating,
+  // then re-enter fullscreen so the landscape assertion covers the same UI.
+  await click("Exit full screen");
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
   await page.setViewportSize({ width: 844, height: 390 });
+  await click("Full screen");
   await expect
     .poll(async () => (await art.boundingBox())!.height)
     .toBeGreaterThan(305);
