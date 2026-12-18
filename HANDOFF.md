@@ -1,15 +1,16 @@
 # Swatch Studio — builder handoff
 
-**Updated 2026-12-18 · America/Denver · v19.2 on the shared test site**
+**Updated 2026-12-18 · America/Denver · v19.3 on the shared test site**
 
-Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v17 application commit](https://github.com/eldaje/swatch-studio/commit/545be576be904c8a19c883d94683c1a06f27ea3c) is deployed to preview. The shared test project now serves v19.2 with public artwork. The private review files remain separate. No merge.
+Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v17 application commit](https://github.com/eldaje/swatch-studio/commit/545be576be904c8a19c883d94683c1a06f27ea3c) is deployed to preview. The shared test project now serves v19.3 with public artwork. The private review files remain separate. No merge.
 
 **Start here on every turn.** Edit this file in place with **every push**, including documentation and fixes. Keep the current snapshot short. Use Git history for older notes. Before pushing, replace stale status, priorities, checks and risks, then follow the release procedure below.
 
 ## Where work stopped
 
-- **v19.2 review** · [Application commit](https://github.com/eldaje/swatch-studio/commit/0a570b9408e913cd4e7bb6f2050666bd963fe52c). Use the four-arrow icon next to the field. Tap the centered object title to switch layers without exiting fullscreen. Move and Scale stay active for unlocked movable layers. Align to another layer for center offsets. Wordmark styles return on Done.
-- **Guides** · src/core/contacts.ts samples paint at 560px on the long edge. src/ui/Objects.tsx draws overlap marks outside the artwork and names affected fields. Treat contacts as advisory. Thin strokes, clipped artwork, transparent layers and unsupported SVG paint can miss contacts. Large layered documents need device profiling. Check whether users want an optional fine nudge and scale stepper for small lettering.
+- **v19.3 review** · [Application commit](https://github.com/eldaje/swatch-studio/commit/0dbdf9c53b27e88c29c4ce42ee6c8c20432cd6be). Four arrows → Move or Scale → sliders opens src/ui/Precision.tsx. Adjust nudges in artwork units, scale 20–300%, rotation ±180°. Grid has independent visibility and 10/20/40/80 divisions in local preferences. Tap the centered layer title to switch fields. Undo and redo keep placement open for value changes.
+- **Placement** · src/core/placement.ts manages translation links independently of color groups. Scale and angle remain per layer. Locked or hidden members prevent partial moves. Overlap permissions are symmetric per pair. Optional moveGroup and allowOverlap travel in version 1 field values. Earlier strict readers cannot import files containing these keys. Keep the existing artwork, palettes and clean export behavior intact.
+- **Guides** · src/core/contacts.ts samples paint at 560px on the long edge. src/ui/Objects.tsx draws overlap marks outside the artwork and names affected fields. Treat contacts as advisory. Thin strokes, clipped artwork, transparent layers and unsupported SVG paint can miss contacts. Large layered documents need device profiling. Warnings evaluate the selected layer. Check linked peers individually against third layers.
 - **Move** · src/ui/Objects.tsx previews directly on the selected SVG nodes. src/core/geometry.ts normalizes browser matrices and shares the same transform logic with export. Commit once on release, roll back on cancellation. Avoid reserializing the full SVG on each drag. The iPhone recordings showed a blank page after the grid appeared. No device stack trace was available.
 - **Remaining** · Real iPhone Safari and Apple Pencil are untested. Thin strokes and complex artwork may still need zoom or manual field selection. The gallery defers SVG rendering but still reads stored projects. Name sorting and Versions filtering are local. Tags and reliable dates on legacy versions remain future work. Test on device before the next save and recovery pass.
 
@@ -83,6 +84,8 @@ npm run e2e
 
 Both builds must exist before Playwright. Web output is `dist/`. The DIY file is `dist-offline/swatch-studio.html`. Open it directly and check that no external requests occur. Screenshots go to `test-results/`. Run `npm run format` before staging changed TypeScript or CSS.
 
+**v19.3 checks** · Local lint, strict TS, both builds, 23 Vitest and 78 Chromium Playwright tests passed. Fixed an initial Undo exit, then reran the full suite. Tested 320 and 390 widths plus desktop. Offline linked nudge and drag made zero HTTP requests. Physical Safari pending.
+
 **v19.2 checks** · ESLint, strict TS, 22 unit and 76 Chromium Playwright checks passed, both builds. Checked 320, 390, 440 and 844 widths. Verified full-screen layer changes, contact warnings and center offsets, plus offline movement with no HTTP requests. Physical Safari still pending.
 
 **v19.1 checks** · ESLint, strict TS, 22 unit and 74 Playwright checks passed in Chromium across phone and desktop. Both builds passed. Touch regression covers Piercing and Badge · Center in Fine script, fullscreen, canceled drag, commit and undo with DOMMatrix.fromMatrix unavailable. A 440px static smoke test retained the badge placement across reload. Verify on physical iPhone Safari next.
@@ -95,12 +98,13 @@ Both builds must exist before Playwright. Web output is `dist/`. The DIY file is
 
 ## Deployments
 
-The test project is `acs-c4a9/swatch-studio-test`. **[Shared test URL](https://swatch-studio-test.vercel.app) serves v19.2.** Use this link for the latest public review. Protected links require Vercel access. Share temporary links privately and never commit access parameters.
+The test project is `acs-c4a9/swatch-studio-test`. **[Shared test URL](https://swatch-studio-test.vercel.app) serves v19.3.** Use this link for the latest public review. Protected links require Vercel access. Share temporary links privately and never commit access parameters.
 
 These were static uploads. The table matches served JS filenames to archived builds. Git SHAs identify the corresponding public code revision, not an exact Git checkout of the private artwork. The public repo substitutes sample contact lines. Dates are Mountain time.
 
 | Date | Version and environment | Public code | Verified JS entry | Changes |
 | --- | --- | --- | --- | --- |
+| 2026-12-18 | [v19.3 shared test](https://swatch-studio-test-mai9b6f54-acs-c4a9.vercel.app) | [0dbdf9c5](https://github.com/eldaje/swatch-studio/commit/0dbdf9c53b27e88c29c4ce42ee6c8c20432cd6be) | `index-BkxOeUU7.js` | Placement precision, grid, links and intentional overlaps. READY, stable URL HTTP 200 with matching JS and CSS. |
 | 2026-12-18 | [v19.2 shared test](https://swatch-studio-test-l3hqwmv27-acs-c4a9.vercel.app) | [0a570b94](https://github.com/eldaje/swatch-studio/commit/0a570b9408e913cd4e7bb6f2050666bd963fe52c) | `index-CuL-28pu.js` | Compact object editing and live overlap guides. READY. Shared test with ?build=19.2 returned 200 with matching JS and CSS. |
 | 2026-12-18 | [v19.1 shared test](https://swatch-studio-test-7d4mnisbp-acs-c4a9.vercel.app) | [ce2fb16c](https://github.com/eldaje/swatch-studio/commit/ce2fb16c89f530b9887adc64698e591a7e5eeeef) | `index-DtkwqMFW.js` | Dropdown Object mode and Move fix. READY, stable URL HTTP 200, JS and CSS matched. |
 | 2026-12-18 | [v19 shared test](https://swatch-studio-test-pewaxzyfl-acs-c4a9.vercel.app) | [9dc68f03](https://github.com/eldaje/swatch-studio/commit/9dc68f03c83a2ae953b55fdd4ee85f1d22a30eae) | `index-DpniST4o.js` | Public sample. READY, stable URL HTTP 200, JS and CSS matched. Local static smoke passed for snap settings, side switch, library save and front PNG. |
