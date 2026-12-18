@@ -311,3 +311,54 @@ it("validates versioned, page-specific notes and rejects broken links", () => {
     "#1 Center",
   ]);
 });
+import {
+  connections,
+  bindConnections,
+  emptyConnections,
+} from "../src/core/connections";
+it("keeps integration adapters inert until explicitly configured and bound", async () => {
+  const d = card(),
+    config = {
+      ...emptyConnections,
+      print: "https://print.example/prepare",
+      api: "https://review.example/check",
+    };
+  for (const print of [
+    "javascript:alert(1)",
+    "https://user:password@print.example",
+    "http://print.example",
+    "https://print.example/?token=x",
+    "https://print.example/#key",
+  ])
+    expect(connections.safeParse({ ...config, print }).success).toBe(false);
+  expect(bindConnections(config).review).toBeUndefined();
+  let sent = 0;
+  const bound = bindConnections(config, {
+    print: (url) => ({
+      preflight: async (job) => {
+        sent++;
+        return [url, job.format];
+      },
+      quote: async () => ({ currency: "USD", amountMinor: 0 }),
+    }),
+    api: (url) => ({
+      review: async (body) => {
+        sent++;
+        return [url, String(body.version)];
+      },
+    }),
+  });
+  expect(sent).toBe(0);
+  expect(await bound.preflight!(d)).toEqual([config.print, "application/pdf"]);
+  expect(await bound.review!(d)).toEqual([config.api, "1"]);
+  expect(sent).toBe(2);
+});
+it("checks locked references against field approvals separately from drafts", () => {
+  const d = card();
+  expect(() =>
+    validate({ ...d, reference: { name: { fill: "#012345" } } }),
+  ).toThrow();
+  expect(
+    validate({ ...d, reference: { name: { fill: "#744B43" } } }).alternate,
+  ).toBeUndefined();
+});

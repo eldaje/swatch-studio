@@ -23,8 +23,8 @@ export function Samples({ open }: { open: (d: Design) => void }) {
     <details className="sampleShelf">
       <summary>Sample library</summary>
       <p>
-        Choose a design to trace its colors. In Build a Combo, tap a region to
-        edit its group or ungroup it.
+        Choose a design to trace its colors. Tap a region to edit its group or
+        ungroup it.
       </p>
       <div>
         {samples.map(({ name, url, i, cols }) => (

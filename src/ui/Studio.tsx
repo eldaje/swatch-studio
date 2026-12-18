@@ -8,7 +8,7 @@ import { Blend } from "./Blend";
 import { neighbors, touching } from "../core/contact";
 import { SideInks } from "./SideInks";
 import { Objects } from "./Objects";
-import { paintName, reversePair, transfer } from "../core/paint";
+import { sideInks, paintName, reversePair, transfer } from "../core/paint";
 import { exportPDF } from "../core/art";
 import { Textures } from "./Textures";
 import { printJob } from "../core/print";
@@ -25,7 +25,10 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import {
   SwatchBook,
   Download,
-  ArrowLeftRight,
+  Plus,
+  SlidersHorizontal,
+  ListFilter,
+  Pencil,
   Layers,
   Heart,
   ChevronLeft,
@@ -34,7 +37,6 @@ import {
   Redo2,
   RotateCcw,
   Shuffle,
-  Pin,
   Lock,
   LockOpen,
   X,
@@ -76,6 +78,7 @@ const properties = (f: Field) =>
   );
 type Action = { project: Design } | { values: Values };
 function Studio() {
+  const [paletteGroup, filterGroup] = useState("All");
   const [near, contact] = useState<Field[]>([]);
   const [d, set] = useState(start),
     [combo, C] = useState(false),
@@ -127,6 +130,7 @@ function Studio() {
     }
   }, [theme]);
   function openProject(x: Design) {
+    filterGroup("All");
     if (
       projectID(d) !== projectID(x) &&
       !archive(d) &&
@@ -190,7 +194,7 @@ function Studio() {
             center: "Center",
           } as Partial<Record<Prop, string>>
         )[key] ?? key)
-      : key === "stroke" && outline(f)
+      : key === "stroke"
         ? "Outline"
         : key;
   const hiddenEdge = p === "inner" && !d.values.ring?.inner;
@@ -217,10 +221,32 @@ function Studio() {
       return !list.length || list.includes(v);
     }),
   );
+  const groups = Object.entries(d.palette).map(([name, entries]) => ({
+    name,
+    inks: new Set(
+      entries.flatMap((v) =>
+        "hex" in v ? [v.hex] : [v.dark.hex, v.light?.hex, v.accent?.hex],
+      ),
+    ),
+  }));
+  if (paletteGroup === "Used in design" || paletteGroup === "Other side")
+    groups.push({
+      name: paletteGroup,
+      inks: new Set(
+        d.pages.flatMap((_, i) =>
+          paletteGroup === "Other side" && i === page
+            ? []
+            : sideInks(d, i).map((c) => c.hex),
+        ),
+      ),
+    });
+  const matching = groups.find((g) => g.name === paletteGroup);
   const filtered = [...new Set(choices)].filter(
     (v) =>
       !paint ||
-      ((!hide || ratio(d, f, v, p) >= 3) && (!fav || d.favorites.includes(v))),
+      ((!matching || matching.inks.has(v)) &&
+        (!hide || ratio(d, f, v, p) >= 3) &&
+        (!fav || d.favorites.includes(v))),
   );
   const [order, arrange] = useState<string[]>([]);
   const list = order.length
@@ -310,6 +336,11 @@ function Studio() {
       );
   }, [d, f, combo, svg]);
   function choose(x: Field) {
+    filterGroup("All");
+    F(false);
+    H(false);
+    arrange([]);
+    say("");
     show("");
     S(properties(x)[0]);
     set({ ...d, target: x.id });
@@ -341,6 +372,9 @@ function Studio() {
     function key(e: KeyboardEvent) {
       if (
         !modal &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !e.metaKey &&
         !mode &&
         !(
           e.target instanceof HTMLSelectElement ||
@@ -348,8 +382,10 @@ function Studio() {
           e.target instanceof HTMLTextAreaElement
         ) &&
         ["ArrowLeft", "ArrowRight"].includes(e.key)
-      )
+      ) {
+        e.preventDefault();
         cycle(e.key === "ArrowLeft" ? -1 : 1);
+      }
       if (e.key === "Escape") M("");
     }
     window.addEventListener("keydown", key);
@@ -421,6 +457,7 @@ function Studio() {
     { name: "Defaults", values: {} },
     ...(d.alternate ? [{ name: "Draft " + other, values: d.alternate }] : []),
     ...d.saved,
+    ...(d.reference ? [{ name: "Ref Lock", values: d.reference }] : []),
   ];
   const dialog = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -429,15 +466,64 @@ function Studio() {
   function openCompare() {
     showPage(page);
     showCurrent(true);
-    const first = d.alternate ? 1 : 0;
-    Q([
-      first,
-      ...d.saved.map((_, i) => versions.length - d.saved.length + i).slice(-2),
-    ]);
+    const first = d.reference ? versions.length - 1 : d.alternate ? 1 : 0;
+    Q([first, ...d.saved.map((_, i) => i + (d.alternate ? 2 : 1)).slice(-2)]);
     M("compare");
   }
-  return (
+  useEffect(() => {
+    if (!notice) return;
+    const id = setTimeout(() => say(""), 4000);
+    return () => clearTimeout(id);
+  }, [notice]);
+  const inspector = useRef<HTMLElement>(null);
+  useEffect(() => {
+    inspector.current?.scrollTo(0, 0);
+  }, [f.id, combo, p]);
+  const viewKey = useMemo(
+    () => themeKey + ".view." + projectID(d),
+    [d.pages, d.title],
+  );
+  useEffect(() => {
+    try {
+      const view = JSON.parse(localStorage.getItem(viewKey) ?? "null");
+      if (view) {
+        C(view.combo === true);
+        if (view.field === d.target && props.includes(view.prop)) S(view.prop);
+      }
+    } catch {}
+  }, [viewKey]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        viewKey,
+        JSON.stringify({ field: d.target, prop: p, combo }),
+      );
+    } catch {}
+  }, [viewKey, d.target, p, combo]);
+  const modeButtons = (
     <>
+      <button
+        onClick={() => {
+          C(!combo);
+          M("");
+        }}
+      >
+        <Layers />
+        {combo ? "Edit" : "Combo"}
+      </button>
+      <button onClick={() => M("texture")}>Texture Explorer</button>
+      <button onClick={() => M("remix")}>Remix</button>
+      <button aria-label="Compare" title="Compare" onClick={openCompare}>
+        <Columns2 />
+      </button>
+      <button onClick={() => M("markup")}>
+        <Pencil />
+        Markup
+      </button>
+    </>
+  );
+  return (
+    <div className="workspace" data-left={!!theme.left}>
       <header>
         <button aria-label="Menu" onClick={() => M("Menu")}>
           <Menu />
@@ -448,144 +534,59 @@ function Studio() {
           </strong>
           <h1 title={d.title}>{d.title}</h1>
         </div>
-        <button className="primary saveDraft" onClick={save}>
-          <Bookmark />
-          Save
-        </button>
         <span className="spacer" />
+        <button
+          aria-label="Save"
+          title="Save"
+          className="primary saveDraft"
+          onClick={save}
+        >
+          <Bookmark />
+        </button>
+        <button aria-label="Create" title="Create" onClick={() => M("create")}>
+          <Plus />
+        </button>
         <button
           className="presetLaunch"
           aria-label="Design presets"
           onClick={() => M("shoes")}
         >
           <SwatchBook />
-          Presets
         </button>
-        <small className="status">
-          {stored ? "●  Saved locally" : "Storage full · save to device"}
-        </small>
+        <nav>
+          <button onClick={() => M("modes")}>Modes</button>
+        </nav>
       </header>
-      <main>
+      <main data-type={d.type}>
         {!stored && (
           <p className="warn">
             Local save unavailable. Export project JSON before closing.
           </p>
         )}
-        <div className="bar">
-          <div>
-            <small>
-              {d.type} / {d.pages.length}{" "}
-              {d.type === "Business card"
-                ? d.pages.length === 1
-                  ? "side"
-                  : "sides"
-                : d.pages.length === 1
-                  ? "page"
-                  : "pages"}
-            </small>
-          </div>
-          <nav>
-            <button className={!combo ? "on" : ""} onClick={() => C(false)}>
-              <ArrowLeftRight />
-              Quick Swap
-            </button>
-            <button className={combo ? "on" : ""} onClick={() => C(true)}>
-              <Layers />
-              Build a Combo
-            </button>
-          </nav>
-        </div>
         <section>
+          <div className="rail">
+            <small>Workspace</small>
+            {modeButtons}
+            <hr />
+            <small>{side(page)} layers</small>
+            {fields.map((x) => (
+              <button
+                key={x.id}
+                aria-pressed={x === f}
+                aria-label={"Select " + x.name}
+                onClick={() => choose(x)}
+              >
+                <i
+                  style={{
+                    background: d.values[x.id]?.fill ?? x.fill ?? x.stroke,
+                  }}
+                />
+                {x.name}
+              </button>
+            ))}
+          </div>
           <article>
             <div className="stage">
-              <div className="tools">
-                {d.markup?.items.some((m) => m.page === page) && (
-                  <button
-                    onClick={() =>
-                      set({
-                        ...d,
-                        markup: { ...d.markup!, visible: !d.markup!.visible },
-                      })
-                    }
-                  >
-                    {d.markup.visible ? "Hide markup" : "Show markup"}
-                  </button>
-                )}
-                {d.pages.map((_, i) => (
-                  <button
-                    key={i}
-                    disabled={!d.fields.some((x) => x.page === i && !x.ignore)}
-                    className={page === i ? "on" : ""}
-                    onClick={() =>
-                      choose(
-                        d.fields.find(
-                          (x) =>
-                            x.page === i && !x.ignore && x.role === "lettering",
-                        ) ?? d.fields.find((x) => x.page === i && !x.ignore)!,
-                      )
-                    }
-                  >
-                    {side(i)}
-                  </button>
-                ))}
-                <span className="spacer" />
-                <button
-                  title="Undo"
-                  disabled={!past.length}
-                  onClick={() => {
-                    const last = past.at(-1)!;
-                    N([
-                      ...future,
-                      "project" in last ? { project: d } : { values: d.values },
-                    ]);
-                    show("");
-                    Q([]);
-                    set(
-                      "project" in last
-                        ? last.project
-                        : { ...d, values: last.values },
-                    );
-                    B(past.slice(0, -1));
-                  }}
-                >
-                  <Undo2 />
-                </button>
-                <button
-                  title="Redo"
-                  disabled={!future.length}
-                  onClick={() => {
-                    const last = future.at(-1)!;
-                    B([
-                      ...past,
-                      "project" in last ? { project: d } : { values: d.values },
-                    ]);
-                    show("");
-                    Q([]);
-                    set(
-                      "project" in last
-                        ? last.project
-                        : { ...d, values: last.values },
-                    );
-                    N(future.slice(0, -1));
-                  }}
-                >
-                  <Redo2 />
-                </button>
-                <button
-                  title="Reset"
-                  aria-label={
-                    combo ? "Reset all fields" : "Reset selected field"
-                  }
-                  onClick={() => {
-                    const next = { ...d.values };
-                    for (const x of combo ? d.fields : group(d, f))
-                      delete next[x.id];
-                    change(next);
-                  }}
-                >
-                  <RotateCcw />
-                </button>
-              </div>
               {canSwitch(d, page) && (
                 <div
                   className="markChoice"
@@ -617,6 +618,123 @@ function Studio() {
                 </div>
               )}
               <Zoom
+                toolbar={
+                  <>
+                    {" "}
+                    {d.pages.length === 2 ? (
+                      d.pages.map((_, i) =>
+                        page === i ? null : (
+                          <button
+                            key={i}
+                            aria-label={side(i)}
+                            title={"Show " + side(i)}
+                            disabled={
+                              !d.fields.some((x) => x.page === i && !x.ignore)
+                            }
+                            className={page === i ? "on" : ""}
+                            onClick={() =>
+                              choose(
+                                d.fields.find(
+                                  (x) =>
+                                    x.page === i &&
+                                    !x.ignore &&
+                                    x.role === "lettering",
+                                ) ??
+                                  d.fields.find(
+                                    (x) => x.page === i && !x.ignore,
+                                  )!,
+                              )
+                            }
+                          >
+                            <span aria-hidden="true">{side(page)} ⇄</span>
+                          </button>
+                        ),
+                      )
+                    ) : d.pages.length > 2 ? (
+                      <select
+                        aria-label="Page"
+                        value={page}
+                        onChange={(e) =>
+                          choose(
+                            d.fields.find(
+                              (x) =>
+                                !x.ignore && x.page === Number(e.target.value),
+                            )!,
+                          )
+                        }
+                      >
+                        {d.pages.map((_, i) => (
+                          <option
+                            key={i}
+                            disabled={
+                              !d.fields.some((x) => !x.ignore && x.page === i)
+                            }
+                            value={i}
+                          >
+                            {side(i)}
+                          </option>
+                        ))}
+                      </select>
+                    ) : null}
+                    <button
+                      title="Undo"
+                      disabled={!past.length}
+                      onClick={() => {
+                        const last = past.at(-1)!;
+                        N([
+                          ...future,
+                          "project" in last
+                            ? { project: d }
+                            : { values: d.values },
+                        ]);
+                        show("");
+                        Q([]);
+                        set(
+                          "project" in last
+                            ? last.project
+                            : record(d, last.values),
+                        );
+                        B(past.slice(0, -1));
+                      }}
+                    >
+                      <Undo2 />
+                    </button>
+                    <button
+                      title="Redo"
+                      disabled={!future.length}
+                      onClick={() => {
+                        const last = future.at(-1)!;
+                        B([
+                          ...past,
+                          "project" in last
+                            ? { project: d }
+                            : { values: d.values },
+                        ]);
+                        show("");
+                        Q([]);
+                        set(
+                          "project" in last
+                            ? last.project
+                            : record(d, last.values),
+                        );
+                        N(future.slice(0, -1));
+                      }}
+                    >
+                      <Redo2 />
+                    </button>
+                    <button
+                      aria-label="Restore defaults"
+                      title="Restore draft defaults"
+                      disabled={!Object.keys(d.values).length}
+                      onClick={() => {
+                        change({});
+                        say("Draft restored · Undo available");
+                      }}
+                    >
+                      <RotateCcw />
+                    </button>
+                  </>
+                }
                 editor={
                   mode && (
                     <Objects
@@ -738,7 +856,7 @@ function Studio() {
                   className={
                     "art " +
                     (f.traced && outlines ? "contours " : "") +
-                    (combo ? "interactive" : "")
+                    "interactive"
                   }
                   onClick={(e) => {
                     const node = e.target as Element;
@@ -770,7 +888,7 @@ function Studio() {
                       taps.current.time = 0;
                       return;
                     }
-                    if (!combo) return;
+
                     const part = (e.target as Element).getAttribute(
                       "data-badge",
                     );
@@ -798,107 +916,28 @@ function Studio() {
                   dangerouslySetInnerHTML={{ __html: svg }}
                 />
               </Zoom>
-              <div className="hint">
-                {combo
-                  ? "Tap artwork to select a field"
-                  : "Swipe or use ← → to swap"}
-                {d.pages[0].includes('data-id="flora"') && (
-                  <span className="numbers">
-                    {page ? "   ·   3.5 × 2 in" : "   ·   2 × 3.5 in"}
-                  </span>
-                )}
-              </div>
-            </div>
-            <div className="draftbar">
-              <strong>Draft {d.active}</strong>
-              <button onClick={switchDraft}>
-                {d.alternate ? "Switch to " + other : "Try a copy"}
-              </button>
-              <span className="spacer" />
-              <button
-                disabled={!Object.keys(d.values).length}
-                onClick={() => change({})}
-              >
-                <RotateCcw />
-                Restore defaults
-              </button>
-            </div>
-            <div className="row actionStrip">
-              {f.traced ? (
-                <button
-                  aria-pressed={outlines}
-                  onClick={() => outlineView(!outlines)}
-                >
-                  {outlines ? "Hide contours" : "Show contours"}
-                </button>
-              ) : (
-                <button onClick={() => M("texture")}>Texture Explorer</button>
-              )}
-              {owner && f.traced && (
-                <button
-                  disabled={
-                    locked ||
-                    group(d, f).some((x) => !x.traced || x.page !== page)
-                  }
-                  onClick={() => M("regions")}
-                >
-                  Edit group
-                </button>
-              )}
-              <button onClick={() => M("remix")}>Remix</button>
-
-              <button onClick={openCompare}>
-                <Columns2 />
-                Compare
-                {combo && d.saved.length > 0 ? " (" + d.saved.length + ")" : ""}
-              </button>
-              {combo ? (
-                <>
-                  <button
-                    disabled={!paint || list.length < 2}
-                    title="Reorder swatches only"
-                    onClick={shuffle}
-                  >
-                    <Shuffle />
-                    Shuffle
-                  </button>
-                </>
-              ) : (
-                <button
-                  onClick={() => {
-                    if (
-                      d.alternate &&
-                      !confirm("Replace draft " + other + " with this version?")
-                    )
-                      return;
-                    set({ ...d, alternate: d.values });
-                    M("pinned");
-                  }}
-                >
-                  {d.alternate ? "Replace draft " + other : "Set reference"}
-                </button>
-              )}
-            </div>
+            </div>{" "}
             {notice && (
               <p className="note" role="status">
                 {notice}
               </p>
             )}
           </article>
-          <aside>
-            <div className="row">
-              <small>
-                <Pin /> {combo ? "Selected field" : "Pinned field"}
-              </small>
+          <aside ref={inspector}>
+            {" "}
+            <div className="fieldLine">
+              {" "}
               <span className="spacer" />
               <button
                 className="editObject"
+                title="Object controls"
+                aria-label="Object controls"
                 onClick={() => {
                   show("Options");
                   art.current?.scrollIntoView({ block: "center" });
                 }}
               >
-                Object controls
+                <SlidersHorizontal />
               </button>
               {combo && (
                 <button
@@ -920,52 +959,105 @@ function Studio() {
                   Ungroup {f.group}
                 </button>
               )}
+              <select
+                aria-label="Field"
+                value={
+                  f.id +
+                  (badge && ["stroke", "inner", "center"].includes(p)
+                    ? ":" + p
+                    : p === "stroke" && outline(f)
+                      ? ":outline"
+                      : "")
+                }
+                onChange={(e) => {
+                  const [id, part] = e.target.value.split(":");
+                  choose(fields.find((x) => x.id === id)!);
+                  if (part) S(part === "outline" ? "stroke" : (part as Prop));
+                  e.target.blur();
+                }}
+              >
+                {fields.flatMap((x) => [
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                    {x.group ? " · " + x.group : ""}
+                  </option>,
+                  ...(x.id === "ring"
+                    ? ["Outer border", "Inner border", "Center"].map(
+                        (name, i) => (
+                          <option
+                            key={name}
+                            value={"ring:" + ["stroke", "inner", "center"][i]}
+                          >
+                            Badge · {name}
+                          </option>
+                        ),
+                      )
+                    : []),
+                  outline(x) && (
+                    <option key={x.id + ":outline"} value={x.id + ":outline"}>
+                      {x.name} outline
+                    </option>
+                  ),
+                ])}
+              </select>
             </div>
-            <select
-              aria-label="Field"
-              value={
-                f.id +
-                (badge && ["stroke", "inner", "center"].includes(p)
-                  ? ":" + p
-                  : p === "stroke" && outline(f)
-                    ? ":outline"
-                    : "")
-              }
-              onChange={(e) => {
-                const [id, part] = e.target.value.split(":");
-                choose(fields.find((x) => x.id === id)!);
-                if (part) S(part === "outline" ? "stroke" : (part as Prop));
-              }}
-            >
-              {fields.flatMap((x) => [
-                <option key={x.id} value={x.id}>
-                  {x.name}
-                  {x.group ? " · " + x.group : ""}
-                </option>,
-                ...(x.id === "ring"
-                  ? ["Outer border", "Inner border", "Center"].map(
-                      (name, i) => (
-                        <option
-                          key={name}
-                          value={"ring:" + ["stroke", "inner", "center"][i]}
-                        >
-                          Badge · {name}
-                        </option>
-                      ),
-                    )
-                  : []),
-                outline(x) && (
-                  <option key={x.id + ":outline"} value={x.id + ":outline"}>
-                    {x.name} outline
-                  </option>
-                ),
-              ])}
-            </select>
+            <div className="contextActions">
+              {" "}
+              {d.markup?.items.some((m) => m.page === page) && (
+                <button
+                  onClick={() =>
+                    set({
+                      ...d,
+                      markup: { ...d.markup!, visible: !d.markup!.visible },
+                    })
+                  }
+                >
+                  {d.markup.visible ? "Hide markup" : "Show markup"}
+                </button>
+              )}
+              {f.traced ? (
+                <button
+                  aria-pressed={outlines}
+                  onClick={() => outlineView(!outlines)}
+                >
+                  {outlines ? "Hide contours" : "Show contours"}
+                </button>
+              ) : null}
+              {owner && f.traced && (
+                <button
+                  disabled={
+                    locked ||
+                    group(d, f).some((x) => !x.traced || x.page !== page)
+                  }
+                  onClick={() => M("regions")}
+                >
+                  Edit group
+                </button>
+              )}
+              <button
+                title="Reset selected field"
+                aria-label="Reset selected field"
+                onClick={() => {
+                  const next = { ...d.values };
+                  for (const x of group(d, f)) delete next[x.id];
+                  change(next);
+                }}
+              >
+                <RotateCcw />
+              </button>
+              {combo && (
+                <button
+                  disabled={!paint || list.length < 2}
+                  title="Reorder swatches only"
+                  onClick={shuffle}
+                >
+                  <Shuffle />
+                  Shuffle
+                </button>
+              )}
+            </div>
             <div className={badge ? "tabs badgeTabs" : "tabs"}>
-              {(badge
-                ? properties(f)
-                : props.filter((k) => k !== "inner" && k !== "center")
-              ).map((k) => (
+              {properties(f).map((k) => (
                 <button
                   key={k}
                   disabled={!properties(f).includes(k)}
@@ -976,6 +1068,11 @@ function Studio() {
                 </button>
               ))}
             </div>
+            {!f.font && (f.role === "lettering" || f.id === "mark") && (
+              <small className="fontReason">
+                Outlined or raster text · Font requires live text
+              </small>
+            )}
             {f.traced && p === "fill" && <Blend d={d} f={f} change={change} />}
             {p === "inner" && (
               <button disabled={locked || hiddenEdge} onClick={removeEdge}>
@@ -1084,6 +1181,7 @@ function Studio() {
                   <span className="spacer" />
                   <button
                     title="Favorite"
+                    aria-pressed={liked}
                     onClick={() =>
                       set({
                         ...d,
@@ -1112,22 +1210,59 @@ function Studio() {
                         : "contrast"}
                   </span>
                   <span className="spacer" />
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={hide}
-                      onChange={() => H(!hide)}
-                    />{" "}
-                    Hide faint
-                  </label>
-                </div>
-                {used}
-                <div className="row library">
-                  <small>Approved colors</small>
-                  <span className="spacer" />
-                  <button className={fav ? "on" : ""} onClick={() => F(!fav)}>
-                    <Heart /> Favorites
-                  </button>
+                  {d.pages.length === 2 && (
+                    <button
+                      className="usage"
+                      aria-pressed={paletteGroup === "Other side"}
+                      onClick={() => {
+                        filterGroup(
+                          paletteGroup === "Other side" ? "All" : "Other side",
+                        );
+                        F(false);
+                      }}
+                    >
+                      Used on {side(1 - page).toLowerCase()}
+                    </button>
+                  )}
+                  <details className="paletteFilter">
+                    <summary aria-label="Filter palette">
+                      <ListFilter />
+                      {hide || fav || paletteGroup !== "All"
+                        ? "Filtered"
+                        : "Filter"}
+                    </summary>
+                    <select
+                      aria-label="Palette group"
+                      value={paletteGroup}
+                      onChange={(e) => filterGroup(e.target.value)}
+                    >
+                      <option>All</option>
+                      <option>Used in design</option>
+                      {d.pages.length === 2 && <option>Other side</option>}
+                      {groups
+                        .filter((g) => g.name in d.palette)
+                        .map((g) => (
+                          <option key={g.name}>{g.name}</option>
+                        ))}
+                    </select>
+                    <button
+                      aria-label="Favorites"
+                      aria-pressed={fav}
+                      title="Favorites"
+                      className={fav ? "on" : ""}
+                      onClick={() => F(!fav)}
+                    >
+                      <Heart />
+                    </button>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={hide}
+                        onChange={() => H(!hide)}
+                      />{" "}
+                      Hide faint
+                    </label>
+                  </details>
                 </div>
                 <div className="colors">
                   {list.map((v) => (
@@ -1178,9 +1313,12 @@ function Studio() {
                   ? "Locked"
                   : !list.length
                     ? "No matches"
-                    : (index >= 0 ? index + 1 : "Original") +
-                      " / " +
-                      list.length}
+                    : index >= 0
+                      ? (paint ? "Color " : "Option ") +
+                        (index + 1) +
+                        " of " +
+                        list.length
+                      : "Current outside " + list.length + " choices"}
               </span>
               <button
                 disabled={locked || !list.length}
@@ -1190,6 +1328,19 @@ function Studio() {
                 <ChevronRight />
               </button>
             </div>
+            {used}
+            {paint && (
+              <details className="where">
+                <summary>Where used · {current}</summary>
+                {d.pages.map((_, i) => (
+                  <p key={i}>
+                    {side(i)} ·{" "}
+                    {sideInks(d, i).find((c) => c.hex === current.toUpperCase())
+                      ?.fields || "Unused"}
+                  </p>
+                ))}
+              </details>
+            )}
             {near.map((g) => {
               const r = touching(d, f, g);
               const edited = [f, g].some((x) => {
@@ -1208,12 +1359,6 @@ function Studio() {
                 </p>
               ) : null;
             })}
-            {!f.font && (f.role === "lettering" || f.id === "mark") && (
-              <p>
-                Font changes require live text. This field is outlined or
-                rasterized.
-              </p>
-            )}
             {combo &&
               fields
                 .filter(
@@ -1266,7 +1411,63 @@ function Studio() {
                 <X />
               </button>
             )}
-            {modal === "markup" ? (
+            {modal === "modes" ? (
+              <>
+                <h2>Modes</h2>
+                <div className="menuGrid">{modeButtons}</div>
+              </>
+            ) : modal === "create" ? (
+              <>
+                <h2>Create</h2>
+                <div className="menuGrid">
+                  {owner && (
+                    <>
+                      <button onClick={() => M("upload")}>
+                        New from upload
+                      </button>
+                      <button onClick={() => M("Templates")}>Templates</button>
+                      <button onClick={() => M("blank")}>
+                        Blank workspace
+                      </button>
+                    </>
+                  )}
+                  <button onClick={() => M("Gallery")}>Library</button>
+                  <button
+                    onClick={() => {
+                      if (
+                        !d.alternate ||
+                        confirm("Replace draft " + other + " with a copy?")
+                      ) {
+                        set({
+                          ...d,
+                          active: other,
+                          values: d.values,
+                          alternate: d.values,
+                        });
+                        B([]);
+                        N([]);
+                        M("");
+                      }
+                    }}
+                  >
+                    Duplicate draft {d.active}
+                  </button>
+                  {d.alternate && (
+                    <button onClick={switchDraft}>Switch to {other}</button>
+                  )}
+                </div>
+              </>
+            ) : modal === "blank" && owner ? (
+              <>
+                <h2>Blank workspace</h2>
+                <p>
+                  Choose a source to begin. Your current work stays open until
+                  you confirm.
+                </p>
+                <button onClick={() => M("upload")}>Upload</button>
+                <button onClick={() => M("Gallery")}>Library</button>
+              </>
+            ) : modal === "markup" ? (
               <Markup d={d} page={page} update={set} />
             ) : modal === "shoes" ? (
               <DesignPresets
@@ -1342,7 +1543,7 @@ function Studio() {
                   <Bookmark />
                   <span>
                     To library
-                    <small>Keep in Saves and Gallery on this browser</small>
+                    <small>Keep in Library on this browser</small>
                   </span>
                 </button>
                 <button
@@ -1381,14 +1582,18 @@ function Studio() {
                 navigate={M}
                 open={openProject}
                 change={change}
-                save={save}
+
                 owner={owner}
                 theme={theme}
                 style={style}
                 update={set}
               />
-            ) : modal === "setup" ? (
-              <Setup current={d} done={openProject} />
+            ) : modal === "setup" || modal === "upload" ? (
+              <Setup
+                fresh={modal === "upload"}
+                current={d}
+                done={openProject}
+              />
             ) : modal === "export" ? (
               <>
                 <h2>Export design</h2>
@@ -1455,11 +1660,24 @@ function Studio() {
                   </div>
                 </details>
               </>
-            ) : modal === "pinned" ? (
-              <h2>Reference saved as draft {other}</h2>
             ) : (
               <>
                 <h2>Compare designs</h2>
+                <button
+                  onClick={() => {
+                    if (
+                      !d.reference ||
+                      confirm("Replace the locked reference?")
+                    ) {
+                      set({ ...d, reference: structuredClone(d.values) });
+                      Q([d.reference ? versions.length - 1 : versions.length]);
+                      showCurrent(true);
+                    }
+                  }}
+                >
+                  <Lock />
+                  {d.reference ? "Replace reference" : "Set reference"}
+                </button>
                 <div className="row">
                   {d.pages.map((_, i) => (
                     <button
@@ -1567,7 +1785,7 @@ function Studio() {
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }
 export default Studio;

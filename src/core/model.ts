@@ -188,6 +188,7 @@ export const schema = z.object({
     .default(["Georgia", "Arial", "Courier New"]),
   values: state.default({}),
   alternate: state.optional(),
+  reference: state.optional(),
   active: z.enum(["A", "B"]).default("A"),
   history: z
     .array(
@@ -284,6 +285,7 @@ export function validate(input: unknown) {
   for (const values of [
     d.values,
     d.alternate ?? {},
+    d.reference ?? {},
     ...d.history.map((c) => c.values),
     ...d.saved.map((c) => c.values),
   ])

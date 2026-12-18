@@ -166,7 +166,7 @@ export function Markup({
     wait(true);
     try {
       await saveSnapshot(d, "Markup", page);
-      say("Saved to library · Menu → Saves");
+      say("Saved to library · Menu → Library");
     } catch {
       say("Could not save. Export the project JSON to keep your work.");
     } finally {

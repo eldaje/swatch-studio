@@ -1,6 +1,8 @@
 # Changelog
 
 ## 1.0.0 — Unreleased
+- v17 keeps the canvas in view, consolidates mobile modes and the library, adds Create, contextual field tabs, palette filters and handed controls, and separates reference values from drafts.
+- Add local print and review endpoint settings and adapter interfaces. No network transport or credentials ship.
 - Add independent markup, numbered notes, zoom, annotated PNG sharing and full editable library copies from Markup and Field repair.
 - Detect individual layout elements and text blocks on flat screenshots. Mobile / web is a correctable type suggestion. Highlight one field during intake.
 - Added owner field repair with connected or page-wide color selection, brush, erase, lasso, polygon, edge controls, zoom, undo, and project persistence.

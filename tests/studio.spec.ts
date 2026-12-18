@@ -1,3 +1,4 @@
+import { openMode } from "./navigation";
 import { test, expect } from "@playwright/test";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -11,7 +12,8 @@ test("swap, combo, undo, save and compare", async ({ page }, info) => {
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await expect(page.getByLabel("Field", { exact: true })).toHaveValue("name");
-  await expect(button("font")).toBeDisabled();
+  await expect(button("font")).toHaveCount(0);
+  await expect(page.locator(".fontReason")).toBeVisible();
   await expect(page.locator("input[type=color]")).toHaveCount(0);
   await expect(
     page.locator('.art [data-id=name] [fill="#a59d00"]'),
@@ -27,7 +29,7 @@ test("swap, combo, undo, save and compare", async ({ page }, info) => {
   await expect(
     page.locator('.art [data-id=name] [fill="#744B43"]'),
   ).toHaveCount(12);
-  await button("Build a Combo").click();
+  await openMode(page, "Combo");
   await button("Apply pair").click();
   await expect(page.locator(".art [data-id=back] rect")).toHaveAttribute(
     "fill",
@@ -48,7 +50,7 @@ test("swap, combo, undo, save and compare", async ({ page }, info) => {
   await button("Save").click();
   await page.getByLabel("Version name").fill("Forest");
   await page.getByRole("button", { name: "To library", exact: true }).click();
-  await button("Compare (1)").click();
+  await openMode(page, "Compare");
   await expect(button("Forest")).toBeVisible();
 });
 test("letterhead stays staged until confirmation", async ({ page }) => {
@@ -82,7 +84,7 @@ test("file mode, project round trip, PNG pixels and PDF conversion", async ({
   await page.goto(
     pathToFileURL(resolve("dist-offline/swatch-studio.html")).href,
   );
-  await page.getByText("Build a Combo").click();
+  await openMode(page, "Combo");
   await page.getByText("Apply pair").click();
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   await page.getByText("Export").click();
@@ -164,7 +166,7 @@ test("raster upload preserves color-only fields and adjusts masks", async ({
   await expect(page.locator(".mask").first()).toBeVisible();
   await page.getByRole("button", { name: /Confirm .*fields/ }).click();
   await expect(page.locator("h1")).toHaveText("proof.png");
-  await expect(page.getByText("font", { exact: true })).toBeDisabled();
+  await expect(page.getByText("font", { exact: true })).toHaveCount(0);
   await page
     .getByRole("button", { name: "Terracotta Ink", exact: true })
     .click();
@@ -172,10 +174,10 @@ test("raster upload preserves color-only fields and adjusts masks", async ({
 });
 test("portrait trim, tap a field and restore original", async ({ page }) => {
   await page.goto("/");
-  await page.getByText("Front", { exact: true }).click();
+  await page.getByRole("button", { name: "Front", exact: true }).click();
   const bounds = await page.locator(".art svg").boundingBox();
   expect(bounds!.width / bounds!.height).toBeCloseTo(144 / 252, 2);
-  await page.getByText("Build a Combo").click();
+  await openMode(page, "Combo");
   await page.locator(".art [data-id=front] path").dispatchEvent("click");
   await expect(page.getByLabel("Field", { exact: true })).toHaveValue("front");
   await page
@@ -201,11 +203,12 @@ test("outline, independent working drafts, comparison and restore", async ({
   await expect(
     page.locator('.art [data-id=name] [fill="#a59d00"]'),
   ).toHaveCount(12);
-  await button("Try a copy").click();
+  await button("Create").click();
+  await button("Duplicate draft A").click();
   await button("Deep Navy").click();
   await page.reload();
   await expect(outline).toHaveAttribute("stroke", "#111A2C");
-  await button("Compare").click();
+  await openMode(page, "Compare");
   await expect(
     page.locator(".current [data-id=name] [stroke]").first(),
   ).toHaveAttribute("stroke", "#111A2C");
@@ -213,7 +216,7 @@ test("outline, independent working drafts, comparison and restore", async ({
     button("Draft A").locator("[data-id=name] [stroke]").first(),
   ).toHaveAttribute("stroke", "#744B43");
   await button("Draft A").click();
-  await button("Build a Combo").click();
+  await openMode(page, "Combo");
   await button("Save").click();
   await page.getByLabel("Version name").fill("Ink");
   await page.getByRole("button", { name: "To library", exact: true }).click();
@@ -226,7 +229,7 @@ test("outline, independent working drafts, comparison and restore", async ({
   );
   await button("Undo").click();
   await expect(outline).toHaveAttribute("stroke", "#744B43");
-  await button("Compare (1)").click();
+  await openMode(page, "Compare");
   await expect(button("Ink")).toBeVisible();
   await expect(button("Draft B")).toBeVisible();
   await page.getByRole("dialog").getByText("Front", { exact: true }).click();
@@ -246,7 +249,8 @@ test("Lofty style swaps both lettering layers independently of artwork", async (
   await click("Front");
   const art = (id: string) => page.locator('.art [data-id="' + id + '"]');
   const ring = await art("ring").innerHTML();
-  await click("Try a copy");
+  await click("Create");
+  await click("Duplicate draft A");
   await click("Fine script");
   await expect(art("line").locator("path")).toHaveCount(1);
   expect(await art("ring").innerHTML()).toBe(ring);
@@ -254,7 +258,7 @@ test("Lofty style swaps both lettering layers independently of artwork", async (
   await expect(
     page.getByRole("button", { name: "Fine script" }),
   ).toHaveAttribute("aria-pressed", "true");
-  await click("Compare");
+  await openMode(page, "Compare");
   await expect(page.locator(".compare button [data-id=line] path")).toHaveCount(
     8,
   );
@@ -390,8 +394,7 @@ test("fullscreen tray, history, CSV, theme and saved gallery across projects", a
     "background-color",
     "rgb(20, 51, 90)",
   );
-  await menu("Saves");
-  await click("Save current version");
+  await click("Save");
   await page.getByLabel("Version name").fill("Lake proof");
   await page.getByRole("button", { name: "To library", exact: true }).click();
   await menu("Templates");
@@ -399,7 +402,7 @@ test("fullscreen tray, history, CSV, theme and saved gallery across projects", a
   await page.locator(".tiles button").filter({ hasText: "CEDAR" }).click();
   await page.reload();
   await expect(page.locator("h1")).toHaveText("CEDAR");
-  await menu("Gallery");
+  await menu("Library");
   await page.screenshot({
     path: "test-results/gallery-" + info.project.name + ".png",
   });
@@ -414,7 +417,7 @@ test("finish and remix previews are reversible and portable", async ({
   const click = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
   const bg = page.locator(".art [data-id=back] rect");
-  await click("Texture Explorer");
+  await openMode(page, "Texture Explorer");
   await expect(page.locator(".materials button")).toHaveCount(10);
   await expect(bg).toHaveAttribute("fill", "#ffffff");
   await page
@@ -424,7 +427,7 @@ test("finish and remix previews are reversible and portable", async ({
   await click("Apply textures");
   await page.reload();
   await expect(page.locator(".art [data-material=Paper]")).toHaveCount(1);
-  await click("Remix");
+  await openMode(page, "Remix");
   await page.screenshot({
     path: "test-results/remix-" + info.project.name + ".png",
   });
@@ -433,7 +436,7 @@ test("finish and remix previews are reversible and portable", async ({
   await expect(
     page.locator(".art pattern[data-material=Paper] rect"),
   ).toHaveAttribute("fill", "#1A3628");
-  await click("Texture Explorer");
+  await openMode(page, "Texture Explorer");
   await page.screenshot({
     path: "test-results/texture-" + info.project.name + ".png",
   });
@@ -535,9 +538,10 @@ test("trim, type correction, undo, My Uploads and two-sided PDF", async ({
   await type.selectOption("Flyer");
   await click("Confirm Flyer & fields");
   await click("Undo");
-  await expect(
-    page.getByRole("button", { name: "Front", exact: true }),
-  ).toBeVisible();
+  await expect(page.locator("main")).toHaveAttribute(
+    "data-type",
+    "Business card",
+  );
   await click("Menu");
   await click("My Uploads");
   await expect(
@@ -570,7 +574,7 @@ test("swipe and shuffle, floral tools and isolated object transform", async ({
         : [],
     });
   await expect(page.locator(".choice code")).not.toHaveText("#A59D00");
-  await click("Build a Combo");
+  await openMode(page, "Combo");
   const original = await art.innerHTML();
   await click("Shuffle");
   expect(await art.innerHTML()).toEqual(original);
@@ -651,14 +655,16 @@ test("touching vector objects report changed contrast and catalog pages get fiel
       buffer: Buffer.from(await pdf.save()),
     });
   await click("Confirm Catalog & fields");
-  await click("Page 3");
+  await page.getByLabel("Page", { exact: true }).selectOption("2");
   await expect(page.locator(".art [data-id]").first()).toBeVisible();
 });
 test("save, live theme preview and exact ink reuse", async ({ page }, info) => {
   await page.goto("/");
   const click = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
-  await expect(page.locator("header button")).toHaveCount(3);
+  await expect(
+    page.locator("header [aria-label=Save] + [aria-label=Create]"),
+  ).toHaveCount(1);
   await click("Terracotta Ink");
   await click("Front");
   await page.getByLabel("Field", { exact: true }).selectOption("mark");
@@ -763,7 +769,7 @@ test("surface grain protects badge pixels and full screen can hide it temporaril
     return bytes.toString("base64");
   }
   const original = await proof();
-  await click("Texture Explorer");
+  await openMode(page, "Texture Explorer");
   await click("Oak wood");
   await page.getByLabel("Texture strength").fill("61");
   await page.getByLabel(/Apply to all backgrounds/).check();
@@ -808,14 +814,13 @@ test("surface grain protects badge pixels and full screen can hide it temporaril
   await expect(page.locator(".art pattern")).toHaveCount(0);
   await click("Exit full screen");
   await expect(page.locator(".art pattern")).toHaveCount(1);
-  await click("Texture Explorer");
+  await openMode(page, "Texture Explorer");
   await page
     .getByLabel("Texture layer")
     .selectOption({ label: "Badge center · Plain" });
   await click("Paper");
   await click("Apply textures");
   await page.reload();
-  await click("Front");
   await expect(page.locator(".art pattern")).toHaveCount(2);
   await click("Back");
   await expect(
@@ -978,7 +983,7 @@ test("shoe themes change only chrome and preserve textured PNG bytes", async ({
     page.getByRole("button", { name, exact: true }).click();
   const choose = page.getByLabel("Theme preset", { exact: true });
   await click("Front");
-  await click("Texture Explorer");
+  await openMode(page, "Texture Explorer");
   await click("Paper");
   await click("Apply textures");
   const svg = await page.locator(".art svg").innerHTML();
@@ -1062,12 +1067,12 @@ test("mode labels fit and workspace settings scroll as one panel", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.locator("nav").waitFor();
+  await page.locator("header").waitFor();
   await page.evaluate(() => document.fonts.ready);
   for (const width of [page.viewportSize()!.width, 320, 768, 860]) {
     await page.setViewportSize({ width, height: 844 });
     expect(
-      await page.locator("nav button").evaluateAll((buttons) =>
+      await page.locator("nav button:visible").evaluateAll((buttons) =>
         buttons.every((button) => {
           const range = document.createRange();
           range.selectNodeContents(button.lastChild!);

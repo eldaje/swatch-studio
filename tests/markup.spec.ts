@@ -1,3 +1,4 @@
+import { openMode } from "./navigation";
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 test("editable markup, share, legend, clean PNG and library copies", async ({
@@ -31,8 +32,7 @@ test("editable markup, share, legend, clean PNG and library copies", async ({
     return data;
   }
   const before = await original();
-  await click("Menu");
-  await click("Markup");
+  await openMode(page, "Markup");
   const canvas = page.getByLabel("Annotation canvas");
   const marks = canvas.locator("[data-mark]");
   const tap = async (x: number, y: number) => {
@@ -123,13 +123,12 @@ test("editable markup, share, legend, clean PNG and library copies", async ({
     number: 1,
     page: 1,
   });
-  await click("Menu");
-  await click("Markup");
+  await openMode(page, "Markup");
   await page.getByTitle("Clear page").click();
   await page.keyboard.press("Escape");
   await page.reload();
   await click("Menu");
-  await click("Saves");
+  await click("Library");
   await page.getByText(/· Markup ·/).click();
   await expect(page.locator(".art [data-mark]")).toHaveCount(7);
   await click("Menu");
@@ -141,7 +140,7 @@ test("editable markup, share, legend, clean PNG and library copies", async ({
   );
   await page.reload();
   await click("Menu");
-  await click("Gallery");
+  await click("Library");
   await page.getByText(/· Repair ·/).click();
   await expect(page.getByLabel("Field", { exact: true })).toHaveValue(
     "repair1",

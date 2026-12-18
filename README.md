@@ -29,7 +29,7 @@ Run both builds and `npx playwright install chromium` before browser tests. On L
 
 1. Open Setup. For a two-sided SVG design select both files together in page order. Auto-detect suggests a design type. Confirm after reviewing the pages, role, field name and groups. Type controls side labels, default artwork names and PNG resolution. Existing page count and proportions always come from the source. Long edges in pixels are 1050 for cards, 1080 for social, 1800 for labels, 3300 for letterhead and flyers, 3600 for menus and 4096 for signs. Other keeps source size up to 4096.
 2. Expand each candidate to edit its settings. Drag color masks and fine-tune their boxes for raster images. Give fields a matching group name to swap shared properties together. For live text use installed font family names separated by commas. Owner text entry is available on simple existing text nodes. Outlines and raster regions cannot use font swaps. Upload PNG or JPEG object alternatives. Variants fit within the original bounds.
-3. Quick Swap pins the chosen field. Tap a swatch, use arrows, or swipe the art. Set reference copies the current look into the other draft. Use the heart to save a favorite. Reset restores the target group. Build a Combo supports artwork selection, pair application, group locks, shuffle, undo and redo. Save named combinations, then select up to four for comparison. Click a saved thumbnail to apply it.
+3. Tap a layer or select its name. Swipe at Fit or press the arrow keys to cycle approved options. Select Filter for palette groups, usage, favorites and Hide faint. The heart beside a color saves it. Reset selected field affects its group. Modes → Combo includes pairs, group locks and swatch reordering. On desktop the modes live in the left rail.
 4. Export a PNG for each page, a multipage raster PDF, a JSON specification or the complete editable project. PNG uses the same SVG as the preview without selection highlighting.
 
 ## Layouts and field repair
@@ -44,11 +44,11 @@ The layout test uses a generated fixture in CI. To include the private 780 × 16
 
 ## Markup and editable project copies
 
-Open Menu → Markup on the page you want to review. Tap for a pin or text box, or drag with Draw, Circle, Arrow or Highlight. Tap an existing mark with Pin or Text to edit its note or link a field. Choose ink and size before drawing. Tap the zoom value to cycle through 1×, 2× and 4×. At higher zoom scroll to position the page, then select a tool. Erase removes the touched mark. Clear affects the current page. Markup undo and redo last for the editor session.
+Open Modes → Markup on the page you want to review. Tap for a pin or text box, or drag with Draw, Circle, Arrow or Highlight. Tap an existing mark with Pin or Text to edit its note or link a field. Choose ink and size before drawing. Tap the zoom value to cycle through 1×, 2× and 4×. At higher zoom scroll to position the page, then select a tool. Erase removes the touched mark. Clear affects the current page. Markup undo and redo last for the editor session.
 
 The eye toggles the full layer across pages. Captions toggles inline pin text. Copy notes gives the current page’s numbered list. Export image always includes the layer, with an optional legend for the full pin notes. On iPhone use Share / Photos → Save Image where supported, or hold the preview or download the PNG. The browser controls Photos access. Standard artwork exports stay clean.
 
-Save to library in Markup saves the full editable project. In Field repair it applies the selection and saves the resulting project. Find these dated copies under Menu → Saves or Gallery → Editable projects. Opening a copy replaces the working project. Save current work first. These copies use IndexedDB scoped to this origin and build. Browser data can be cleared, storage may fill and preview URLs change. For portability use Save → To device and reimport that JSON in Setup.
+Save to library in Markup saves the full editable project. In Field repair it applies the selection and saves the resulting project. Find these dated copies under Menu → Library → Editable projects. Opening a copy replaces the working project. Save current work first. These copies use IndexedDB scoped to this origin and build. Browser data can be cleared, storage may fill and preview URLs change. For portability use Save → To device and reimport that JSON in Setup.
 
 The optional markup object has version 1, visible, captions and items. Each item stores an id, zero-based page, kind, normalized x/y points measured from top left, ink, size relative to a 1000-unit short edge, note and optional field ID. Pins have a positive number unique on their page. Notes are local plain text. No AI service receives them.
 
@@ -91,19 +91,27 @@ The public review sample substitutes outlined example contact lines. The private
 
 Select Name outline or Wordmark outline in the field list, or choose Outline on a text or logo field with an existing stroke. The outline uses the approved stroke colors and preserves line width. A field without a stroke retains its original geometry.
 
-Try a copy starts draft B from A. Switch drafts to edit each independently. Both drafts persist in project JSON and local storage. Compare can show the current draft, the other draft, original defaults and saved combos in either mode. Uncheck Current to view four saved combos. Page switching inside Compare leaves the editor on the original page.
+Use + → Duplicate draft A to start B. Compare → Set reference stores an independent snapshot of current swatch values. Ref Lock stays unchanged when you edit or switch drafts. It shares the project’s artwork and field definitions. Replacing it requires confirmation. Switch drafts to edit each independently. Both drafts persist in project JSON and local storage. Compare can show the current draft, the other draft, original defaults and saved combos in either mode. Uncheck Current to view four saved combos. Page switching inside Compare leaves the editor on the original page.
 
 Restore defaults clears all property overrides across all pages of the active draft, including locked fields. Undo can reverse the restore until you switch drafts. The other draft, named saves, locks, groups, favorites and owner approvals stay intact.
 
 On the Lofty front, choose Signature (the original) or Fine script. This swaps the wordmark and matching PIERCING line together. Fine script uses paths traced from the supplied PNG and a straight subtitle. Explicit color overrides carry across styles. Restore defaults returns to Signature.
 
-Choose Front to reveal Signature and Fine script below the side buttons, including in full screen. Pinch the artwork with two fingers or use the plus and minus controls for 100% to 800% magnification. Drag while magnified and tap Fit to reset the view. At Fit, a horizontal swipe still cycles approved options in Quick Swap. Full screen uses an in-page fallback when native fullscreen is unavailable. Zoom and pan only affect the preview.
+Use the ⇄ toggle to reach the front and choose Signature or Fine script, including in full screen. Pinch the artwork with two fingers or use the zoom percentage button for 100% to 800% magnification. Drag while magnified and tap Fit to reset the view. At Fit, a horizontal swipe still cycles approved options in Edit. Full screen uses an in-page fallback when native fullscreen is unavailable. Zoom and pan only affect the preview.
+
+## Local workspace and integrations
+
+- The canvas stays in place while the inspector scrolls. In landscape the two sit side by side. On desktop the left rail lists modes and layers. Tap Modes on smaller screens. Double-tap artwork for object controls. Under Settings, Left-handed controls reverses the canvas toolbar and field header.
+- The bookmark is the entry to Save. The adjacent + opens creation, library, templates and draft switching. Blank workspace waits for an existing design. The working project is untouched until confirmation. Custom clients keep their approved sources.
+- The version 1 project adds an optional reference value map alongside the active and alternate drafts. Each imported map is checked against field approvals. The local view remembers Combo and the selected property separately by project. No migration, accounts or sync are required.
+- Owner Settings → Connections accepts optional public HTTPS endpoints for a print service and a review API. Saving validates addresses locally and keeps them in this browser under the mode and client key. No provider ships, nothing is transmitted, and project files omit these settings. Never paste credentials. Use Clear to forget the endpoints.
+- Future hosts can call `bindConnections(readConnections(), adapters)` from `src/core/connections.ts`. Print preflight passes the existing print manifest. Review passes structured markup, which may contain private notes. Leave methods unbound in offline builds. Before enabling live calls, add explicit send controls, destination review, server-side credentials and error handling. Print PDF and JSON export remain manual.
 
 ## Studio menu
 
 - In full screen, scroll the compact tray beneath the preview. The field and property selectors use the same approvals, locks and filters as the editor.
 - History stores the last 100 artwork changes per project. Its eight-character identifier is derived from the design, field IDs, original colors and sorted overrides, including object choices. It is a display label, not a unique database key. Tap an entry to restore the snapshot into the active draft.
-- Saves lists named combos. Gallery shows current drafts and saved versions across projects on the device. Changing designs archives the previous project using its title and source pages. Export project JSON to back up that design and its history. Storage is browser-local and limited by available quota.
+- Library shows current drafts and saved versions across projects on the device. Changing designs archives the previous project using its title and source pages. Export project JSON to back up that design and its history. Storage is browser-local and limited by available quota.
 - Templates opens the Lofty card, Northline letterhead, sign, social post, flyer, product label, café menu or thank-you card. New templates inherit the current palette and installed font list. Choose Setup to review fields.
 - Settings changes the workspace, canvas and accent colors using the approved palette. The theme stays out of the design and exports.
 - Import colors accepts a file or pasted CSV with Color Name and Hex Code columns. Headers and leading hash signs are optional. Use double quotes around names containing commas. Invalid rows block the whole import. Repeated hex values within a batch use the last supplied name. Existing colors are skipped. Client builds hide template switching and palette imports.
@@ -132,11 +140,11 @@ The color-name lookup, file decoding, upload storage, palette actions and render
 
 ## v9 review
 
-Save beside the design name opens two destinations in both modes. To library adds a named version to Saves and Gallery on the current browser and origin. To device downloads an editable project JSON with the named version, drafts and project history. Use Menu → Setup → Open design to reopen it in the owner app. Menu → Export contains the PNG, PDF and specification downloads. Client builds retain Export and omit owner Setup.
+The header bookmark opens two destinations in both modes. To library adds a named version to Library on the current browser and origin. To device downloads an editable project JSON with the named version, drafts and project history. Use Menu → Setup → Open design to reopen it in the owner app. Menu → Export contains the PNG, PDF and specification downloads. Client builds retain Export and omit owner Setup.
 
 ### Apply a shoe palette to artwork
 
-Open Presets next to Save on any design. Choose a shoe to preview mapped inks. Show current compares with the active draft. Invert exchanges the background and lettering roles. Uncheck All sides or All pages to limit changes to the active page. For longer documents the proof shows the active page only. Apply commits one undoable change. Existing textures, objects, fonts and geometry stay in place.
+Open the swatch book icon beside + on any design. Choose a shoe to preview mapped inks. Show current compares with the active draft. Invert exchanges the background and lettering roles. Uncheck All sides or All pages to limit changes to the active page. For longer documents the proof shows the active page only. Apply commits one undoable change. Existing textures, objects, fonts and geometry stay in place.
 
 In the owner studio Apply adds the listed new inks to this project's Identity sheet. Client builds use only the approved colors already in the configuration. Preload the desired shoe inks in that sheet before building a client file. Field restrictions and locks still apply. Groups spanning multiple pages are skipped in single-page mode. Untraced photos need editable regions first. Check contrast on the result, especially on mid-grey or locked backgrounds.
 

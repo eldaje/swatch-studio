@@ -5,7 +5,7 @@ import {
   type ReactNode,
   type PointerEvent,
 } from "react";
-import { Maximize, Minimize, Minus, Plus } from "lucide-react";
+import { Maximize, Minimize } from "lucide-react";
 type Point = { x: number; y: number };
 const fit = { x: 0, y: 0, k: 1 };
 const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
@@ -15,6 +15,7 @@ const midpoint = (a: Point, b: Point) => ({
 });
 export function Zoom({
   children,
+  toolbar,
   editor,
   tray,
   onExit,
@@ -22,6 +23,7 @@ export function Zoom({
   resetKey,
 }: {
   children: ReactNode;
+  toolbar: ReactNode;
   editor: ReactNode;
   tray: ReactNode;
   onExit: () => void;
@@ -187,25 +189,20 @@ export function Zoom({
       {full && tray}
       <div className="zoomTools" data-full={full}>
         <button
-          aria-label="Zoom out"
-          disabled={view.k <= 1}
-          onClick={() => zoom(1 / 1.5)}
-        >
-          <Minus />
-        </button>
-        <output>{Math.round(view.k * 100)}%</output>
-        <button
           aria-label="Zoom in"
-          disabled={view.k >= 8}
-          onClick={() => zoom(1.5)}
+          title="Zoom in"
+          onClick={() => (view.k >= 8 ? set(fit) : zoom(1.5))}
         >
-          <Plus />
+          <output>{Math.round(view.k * 100)}%</output>
         </button>
         <button onClick={() => set(fit)}>Fit</button>
-        <button onClick={fullscreen}>
+        <button
+          aria-label={full ? "Exit full screen" : "Full screen"}
+          onClick={fullscreen}
+        >
           {full ? <Minimize /> : <Maximize />}
-          {full ? "Exit full screen" : "Full screen"}
         </button>
+        {toolbar}
       </div>
     </>
   );

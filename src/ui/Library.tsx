@@ -1,4 +1,4 @@
-import { Pencil } from "lucide-react";
+import { Connections } from "./Connections";
 import { snapshots, removeSnapshot, type Sheet } from "../core/uploads";
 import { overlay } from "../core/markup";
 import {
@@ -23,7 +23,6 @@ import {
   History,
   WandSparkles,
   Folder,
-  Images,
   PanelsTopLeft,
   Settings,
   FileSpreadsheet,
@@ -32,7 +31,6 @@ import {
 } from "lucide-react";
 export const sections = [
   "History",
-  "Saves",
   "Gallery",
   "Templates",
   "Settings",
@@ -45,7 +43,7 @@ export function Library({
   navigate,
   open,
   change,
-  save,
+
   owner,
   theme,
   style,
@@ -56,7 +54,7 @@ export function Library({
   navigate: (s: string) => void;
   open: (x: Design) => void;
   change: (v: Values) => void;
-  save: () => void;
+
   owner: boolean;
   theme: Theme;
   style: (t: Theme) => void;
@@ -64,7 +62,7 @@ export function Library({
 }) {
   const [sheets, list] = useState<Sheet[]>([]);
   useEffect(() => {
-    if (["Saves", "Gallery"].includes(section))
+    if (section === "Gallery")
       snapshots()
         .then(list)
         .catch(() => N("Library unavailable"));
@@ -107,13 +105,11 @@ export function Library({
   }
   return (
     <>
-      {section !== "Settings" && <h2>{section}</h2>}
+      {section !== "Settings" && (
+        <h2>{section === "Gallery" ? "Library" : section}</h2>
+      )}
       {section === "Menu" && (
         <div className="menuGrid">
-          <button onClick={() => navigate("markup")}>
-            <Pencil />
-            Markup
-          </button>
           {owner && (
             <button onClick={() => navigate("setup")}>
               <Settings2 />
@@ -134,16 +130,16 @@ export function Library({
             const Icon = [
               History,
               Folder,
-              Images,
+
               PanelsTopLeft,
               Settings,
               FileSpreadsheet,
               Folder,
             ][i];
-            return !owner && [3, 5, 6].includes(i) ? null : (
+            return !owner && [2, 4, 5].includes(i) ? null : (
               <button key={s} onClick={() => navigate(s)}>
                 <Icon />
-                {s}
+                {s === "Gallery" ? "Library" : s}
               </button>
             );
           })}
@@ -152,7 +148,7 @@ export function Library({
       {section === "My Uploads" && owner && (
         <>
           <p>
-            Original imports on this device. Edited versions are in Gallery.
+            Original imports on this device. Edited versions are in Library.
           </p>
           <button onClick={() => navigate("setup")}>Open design</button>
           {!uploads.length && (
@@ -203,11 +199,8 @@ export function Library({
           ))}
         </>
       )}
-      {["Saves", "Gallery"].includes(section) && (
+      {section === "Gallery" && (
         <>
-          <button className="primary" onClick={save}>
-            Save current version
-          </button>
           {sheets.length > 0 && (
             <>
               <h3>Editable projects</h3>
@@ -303,6 +296,15 @@ export function Library({
       )}
       {section === "Settings" && (
         <>
+          {owner && <Connections />}
+          <label className="reach">
+            <input
+              type="checkbox"
+              checked={!!theme.left}
+              onChange={() => style({ ...theme, left: !theme.left })}
+            />{" "}
+            Left-handed controls
+          </label>
           <Switcher theme={theme} change={style} />
           {owner && <Samples open={open} />}
           <b className="settingsTitle">Workspace colors</b>

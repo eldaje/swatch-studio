@@ -1,0 +1,545 @@
+body {
+  margin: 0;
+}
+.workspace {
+  --head: 62px;
+  --side: 375px;
+  --rail: 200px;
+  --stage: 39dvh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.workspace header {
+  height: var(--head);
+  flex: none;
+  padding: 0 16px;
+  gap: 6px;
+}
+.workspace header button,
+.workspace .zoomTools button,
+.fieldLine button {
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+}
+.workspace header button svg {
+  display: block;
+}
+.workspace .brand h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.workspace .brand {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.workspace header nav {
+  display: none;
+  background: none;
+  padding: 0;
+}
+.workspace main {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+}
+.workspace main > .warn {
+  margin: 0;
+}
+.workspace main > section {
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr) var(--side);
+  margin: 0;
+  gap: 0;
+  min-height: 0;
+  flex: 1;
+  overflow: visible;
+}
+.workspace main > section > article,
+.workspace main > section > article:not(:has(.tray, .objectPanel)),
+.workspace main > section > aside {
+  min-width: 0;
+  min-height: 0;
+  align-self: stretch;
+  position: relative;
+  height: auto;
+  max-height: none;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+  top: auto;
+}
+.workspace main > section > article {
+  overflow: visible;
+}
+.workspace main > section > aside,
+.rail {
+  background: var(--panel);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px 16px 24px;
+  scrollbar-width: thin;
+}
+.rail {
+  padding: 18px 12px;
+}
+.rail button {
+  justify-content: flex-start;
+  width: 100%;
+  margin: 3px 0;
+  min-height: 44px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.rail button[aria-pressed="true"] {
+  box-shadow: inset 3px 0 var(--highlight);
+  background: var(--soft);
+}
+.rail i {
+  width: 21px;
+  height: 21px;
+  border: 1px solid #8885;
+  border-radius: 6px;
+  flex: none;
+}
+.rail small {
+  margin: 8px 3px 12px;
+}
+.rail hr {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  margin: 16px 0;
+}
+.workspace .stage {
+  min-height: 0;
+  border-radius: 0;
+}
+.workspace .stage .viewport {
+  min-height: 0;
+  flex: 1;
+}
+.workspace .stage .zoomTools {
+  padding: 5px 6px;
+  gap: 4px;
+  flex-wrap: nowrap;
+  background: var(--panel);
+  color: var(--ink);
+  border-block: 1px solid var(--line);
+}
+.workspace .zoomTools output {
+  min-width: 0;
+  font-size: 12px;
+}
+.workspace .zoomTools select {
+  max-width: 100px;
+}
+.workspace[data-left="true"] .zoomTools,
+.workspace[data-left="true"] .fieldLine {
+  flex-direction: row-reverse;
+}
+.workspace .fieldLine {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.fieldLine select {
+  order: -1;
+  flex: 1;
+  font-size: 19px;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 6px 10px;
+}
+.fieldLine .spacer {
+  display: none;
+}
+.contextActions {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.contextActions button {
+  padding: 4px 8px;
+}
+.contextActions button[title="Reset selected field"] {
+  position: absolute;
+  right: 17px;
+  top: 65px;
+  min-height: 38px;
+}
+.workspace aside .tabs {
+  margin: 8px 44px 6px 0;
+}
+.workspace aside .tabs button {
+  font-size: 13px;
+  padding-inline: 3px;
+  min-height: 40px;
+}
+.workspace aside .badgeTabs {
+  margin-right: 0;
+}
+.workspace
+  aside:has(.badgeTabs)
+  .contextActions
+  button[title="Reset selected field"],
+.contextActions:has(button + button) button[title="Reset selected field"] {
+  position: static;
+}
+.workspace aside:has(.contextActions button + button) .tabs {
+  margin-right: 0;
+}
+.fontReason {
+  letter-spacing: 0;
+  font-weight: 450;
+  text-transform: none;
+  font-size: 12px;
+}
+.workspace aside .choice {
+  margin: 12px 0 4px;
+}
+.workspace aside .choice + div {
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.workspace aside .colors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(42px, 1fr));
+  grid-auto-rows: 46px;
+  gap: 8px;
+  max-height: none;
+  overflow: visible;
+}
+.workspace aside .colors button {
+  height: 100%;
+  width: 100%;
+  aspect-ratio: auto;
+  min-height: 0;
+  border-radius: 10px;
+}
+.workspace aside .cycle {
+  margin-block: 10px;
+}
+.paletteFilter {
+  padding: 0;
+  border: 0;
+}
+.paletteFilter[open] {
+  width: 100%;
+  padding: 6px;
+}
+.paletteFilter summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  font-size: 13px;
+}
+.paletteFilter select {
+  margin: 5px 10px 5px 0;
+}
+.connections label,
+.connections input {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+}
+.reach {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+}
+.workspace .objectPanel {
+  max-height: 50%;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.workspace article > .note {
+  font-size: 12px;
+  margin: 0;
+  padding: 4px 10px;
+  max-height: 48px;
+  overflow: auto;
+}
+.workspace
+  .overlay:has(
+    [data-view]:is(
+      [data-view="modes"],
+      [data-view="texture"],
+      [data-view="remix"],
+      [data-view="compare"],
+      [data-view="shoes"]
+    )
+  ) {
+  background: transparent;
+  place-items: end;
+}
+.workspace
+  .overlay
+  [role="dialog"]:is(
+    [data-view="modes"],
+    [data-view="texture"],
+    [data-view="remix"],
+    [data-view="compare"],
+    [data-view="shoes"]
+  ) {
+  width: var(--side);
+  max-height: calc(100dvh - var(--head));
+  height: 100%;
+  padding: 16px;
+  border-radius: 0;
+  box-shadow: none;
+}
+.workspace [data-view="compare"] .compare {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.workspace [data-view="compare"] .compare > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.workspace .stage:has(.tray) {
+  height: 100dvh;
+}
+.workspace .stage:has(.tray) .tray {
+  max-height: 39dvh;
+  overflow: auto;
+  flex: none;
+}
+.workspace .stage:has(.objectPanel) .tray {
+  display: none;
+}
+@media (max-width: 1050px) {
+  .workspace {
+    --rail: 0px;
+    --side: min(360px, 43vw);
+    --head: 56px;
+  }
+  .workspace main > section {
+    grid-template-columns: minmax(0, 1fr) var(--side);
+  }
+  .workspace header nav {
+    display: flex;
+  }
+  .workspace .rail {
+    display: none;
+  }
+  .workspace header {
+    gap: 5px;
+    padding: 0 8px;
+  }
+  .workspace header button,
+  .workspace .zoomTools button {
+    padding: 0 6px;
+  }
+  .workspace header .brand strong {
+    font-size: 17px;
+    white-space: nowrap;
+  }
+  .workspace .brand strong svg {
+    display: none;
+  }
+  .workspace .stage .zoomTools {
+    gap: 3px;
+  }
+  .workspace .stage .zoomTools button {
+    min-width: 40px;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait), (max-width: 499px) {
+  .workspace {
+    --side: 100vw;
+    --stage: clamp(202px, 39dvh, 420px);
+  }
+  .workspace main > section {
+    grid-template-columns: 100%;
+    grid-template-rows: var(--stage) minmax(0, 1fr);
+  }
+  .workspace main > section > aside {
+    padding: 10px 14px 24px;
+  }
+  .workspace
+    .overlay
+    [role="dialog"]:is(
+      [data-view="modes"],
+      [data-view="texture"],
+      [data-view="remix"],
+      [data-view="compare"],
+      [data-view="shoes"]
+    ) {
+    max-height: calc(100dvh - var(--stage) - var(--head));
+  }
+  .workspace .stage .art {
+    margin: 9px 4%;
+  }
+  .workspace .stage .zoomTools {
+    justify-content: space-evenly;
+  }
+  .workspace .stage .zoomTools button {
+    min-width: 42px;
+  }
+  .workspace header .brand strong {
+    letter-spacing: -0.6px;
+  }
+  .workspace .stage .markChoice {
+    padding: 2px;
+  }
+  .workspace .stage .markChoice button {
+    min-height: 34px;
+  }
+}
+@media (max-width: 365px) {
+  .workspace header {
+    padding: 0 3px;
+    gap: 2px;
+  }
+  .workspace header .brand strong {
+    font-size: 14px;
+    white-space: normal;
+    line-height: 1.05;
+  }
+  .workspace .stage .zoomTools button {
+    min-width: 35px;
+    padding: 0 3px;
+  }
+  .workspace .stage .zoomTools {
+    gap: 2px;
+    padding-inline: 1px;
+  }
+  .workspace .zoomTools select {
+    max-width: 66px;
+  }
+}
+@media (orientation: landscape) and (max-height: 530px) {
+  .workspace {
+    --head: 48px;
+    --side: min(40vw, 340px);
+  }
+  .workspace .stage .markChoice {
+    padding: 1px;
+  }
+  .workspace .stage .markChoice button {
+    min-height: 30px;
+  }
+  .workspace .stage .zoomTools {
+    padding: 2px;
+    gap: 1px;
+  }
+  .workspace .stage .zoomTools button {
+    min-width: 34px;
+    padding: 0 4px;
+  }
+  .workspace .stage:has(.tray) .tray {
+    max-height: 32dvh;
+  }
+  .workspace .stage:has(.tray) .tray .otherSide {
+    display: none;
+  }
+}
+.workspace aside .usage {
+  min-height: 40px;
+  font-size: 12px;
+  padding: 3px 6px;
+}
+.workspace .usage[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink, white);
+}
+.workspace .paletteFilter[open] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.workspace .paletteFilter summary {
+  width: 100%;
+}
+.workspace .paletteFilter select {
+  flex: 1;
+}
+.workspace .where {
+  margin-top: 12px;
+}
+.workspace aside .choice + div {
+  justify-content: space-between;
+}
+.workspace .rail button[aria-label="Compare"] {
+  width: 44px;
+  display: inline-flex;
+  justify-content: center;
+}
+.workspace .rail button[aria-label="Compare"] + button {
+  width: calc(100% - 52px);
+  display: inline-flex;
+  margin-left: 8px;
+}
+.workspace .rail button {
+  vertical-align: middle;
+}
+@media (orientation: landscape) and (min-width: 500px) and (max-width: 710px) {
+  .workspace {
+    --side: clamp(222px, 42vw, 287px);
+  }
+  .workspace main > section > aside {
+    padding-inline: 8px;
+  }
+  .workspace .stage .zoomTools button {
+    min-width: 30px;
+    padding-inline: 3px;
+  }
+  .workspace .stage .zoomTools select {
+    max-width: 58px;
+  }
+  .workspace .stage .zoomTools,
+  .workspace .stage .markChoice {
+    gap: 2px;
+  }
+  .workspace .stage .markChoice small {
+    display: none;
+  }
+  .workspace .stage .markChoice button {
+    padding: 4px;
+  }
+  .workspace aside .tabs {
+    flex-wrap: wrap;
+  }
+  .workspace aside .tabs button {
+    min-width: 58px;
+  }
+  .workspace aside .choice + div .spacer {
+    display: none;
+  }
+  .workspace header .brand strong {
+    font-size: 15px;
+  }
+}
+.workspace header .presetLaunch svg {
+  display: block;
+}
+.workspace .fieldLine button {
+  max-width: 42%;
+  overflow-wrap: anywhere;
+}
+.workspace .fieldLine .editObject {
+  flex: none;
+}
+.workspace .fieldLine select {
+  min-width: 70px;
+}
+.workspace .contextActions button[title="Reset selected field"] {
+  width: 38px;
+}
+.workspace .stage .zoomTools button {
+  white-space: nowrap;
+}
