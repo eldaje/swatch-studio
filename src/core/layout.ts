@@ -42,7 +42,49 @@ export function layout({ data, width: w, height: h }: Grid) {
       peak = count;
     }
   }
-  if (peak * stride < n * 0.13) return [];
+  // Compression can spread a flat background over many neighboring RGB
+  // values. Require a dense neighborhood before attempting layout analysis.
+  let noise = 5;
+  if (peak * stride < n * 0.13) {
+    const buckets = new Map<number, number>();
+    let best = 0,
+      bin = 0;
+    for (const [c, count] of hist) {
+      const key = c & 0xf0f0f0;
+      const value = (buckets.get(key) ?? 0) + count;
+      buckets.set(key, value);
+      if (value > best) {
+        best = value;
+        bin = key;
+      }
+    }
+    let r = 0,
+      g = 0,
+      b = 0;
+    for (const [c, count] of hist) {
+      if ((c & 0xf0f0f0) !== bin) continue;
+      r += (c >> 16) * count;
+      g += ((c >> 8) & 255) * count;
+      b += (c & 255) * count;
+    }
+    if (!best) return [];
+    const center =
+      (Math.round(r / best) << 16) |
+      (Math.round(g / best) << 8) |
+      Math.round(b / best);
+    let support = 0,
+      nearest = Infinity;
+    for (const [c, count] of hist) {
+      const d = distance(c, center);
+      if (d <= 7) support += count;
+      if (d < nearest) {
+        nearest = d;
+        bg = c;
+      }
+    }
+    if (support * stride < n * 0.13) return [];
+    noise = 8;
+  }
   const state = new Uint8Array(n),
     queue = new Int32Array(n);
   const unit = Math.min(w, h);
@@ -91,7 +133,7 @@ export function layout({ data, width: w, height: h }: Grid) {
     return parts;
   }
   const whole = Int32Array.from({ length: n }, (_, i) => i);
-  const parts = components(whole, bg, 5);
+  const parts = components(whole, bg, noise);
   if (parts.length > 5000) return [];
   const structural = (p: Blob) =>
     width(p) > unit * 0.105 &&

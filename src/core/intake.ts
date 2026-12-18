@@ -102,7 +102,10 @@ export function detect(sources: string[], title: string) {
         el.parentElement?.closest("[transform]")?.getAttribute("transform"),
         font ? fields.length : "",
         bg,
-        el.localName === "image" ? fields.length : "",
+        // Separate neighboring primitives even when their paint and grid cell match.
+        ["rect", "circle", "ellipse", "polygon", "image"].includes(el.localName)
+          ? fields.length
+          : el.localName,
       ].join("/");
       let id = groups.get(key);
       if (!id) {

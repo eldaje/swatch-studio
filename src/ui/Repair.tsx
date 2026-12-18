@@ -48,6 +48,7 @@ function Editor({ d, f, apply, src }: Props & { src: Source }) {
   const { width: w, height: h } = src.pixels;
   const [edit, editing] = useState(!!f.repair && canRefine(d, f));
   const [tool, pick] = useState<Tool>("Wand"),
+    [subtract, cut] = useState(false),
     [tolerance, tune] = useState(24),
     [all, every] = useState(false),
     [edges, edge] = useState(0);
@@ -137,8 +138,9 @@ function Editor({ d, f, apply, src }: Props & { src: Source }) {
     global = all,
     sensitivity = edges,
   ) {
-    const bits = wand(src.pixels, at, t, global, sensitivity);
-    for (let i = 0; i < bits.length; i++) bits[i] |= base[i];
+    const bits = wand(src.pixels, at, t, global, sensitivity, src.allowed);
+    for (let i = 0; i < bits.length; i++)
+      bits[i] = subtract ? base[i] & (1 - bits[i]) : bits[i] | base[i];
     return bits;
   }
   function retune(t: number, global: boolean, sensitivity: number) {
@@ -351,6 +353,17 @@ function Editor({ d, f, apply, src }: Props & { src: Source }) {
           {tool === "Wand" ? (
             <>
               <label>
+                <input
+                  type="checkbox"
+                  checked={subtract}
+                  onChange={(e) => {
+                    sample(undefined);
+                    cut(e.target.checked);
+                  }}
+                />{" "}
+                Subtract with wand
+              </label>
+              <label>
                 Tolerance <output>{tolerance}</output>
                 <input
                   type="range"
@@ -399,7 +412,9 @@ function Editor({ d, f, apply, src }: Props & { src: Source }) {
           <p>
             {
               {
-                Wand: "Tap a color to add it. Adjust tolerance after tapping.",
+                Wand: subtract
+                  ? "Tap a region to remove it from the mask."
+                  : "Tap a color to add it. Adjust tolerance after tapping.",
                 Brush: "Paint over missed areas.",
                 Erase: "Brush away unwanted parts of the selection.",
                 Lasso: "Draw around an area and release to add it.",

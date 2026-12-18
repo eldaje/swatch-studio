@@ -11,12 +11,13 @@ export function wand(
   tolerance: number,
   all = false,
   edges = 0,
+  allowed?: Mask,
 ) {
   const { width: w, height: h, data } = g,
     n = w * h,
     selected = new Uint8Array(n);
   const seed = Math.floor(p.y) * w + Math.floor(p.x);
-  if (!data[4 * seed + 3]) return selected;
+  if ((allowed && !allowed[seed]) || !data[4 * seed + 3]) return selected;
   const delta = (i: number, j: number) =>
     Math.max(
       Math.abs(data[4 * i] - data[4 * j]),
@@ -24,7 +25,8 @@ export function wand(
       Math.abs(data[4 * i + 2] - data[4 * j + 2]),
       Math.abs(data[4 * i + 3] - data[4 * j + 3]),
     );
-  const match = (i: number) => data[i * 4 + 3] && delta(i, seed) <= tolerance;
+  const match = (i: number) =>
+    (!allowed || allowed[i]) && data[i * 4 + 3] && delta(i, seed) <= tolerance;
   if (all) {
     for (let i = 0; i < n; i++) if (match(i)) selected[i] = 1;
   } else {

@@ -362,3 +362,34 @@ it("checks locked references against field approvals separately from drafts", ()
     validate({ ...d, reference: { name: { fill: "#744B43" } } }).alternate,
   ).toBeUndefined();
 });
+
+import { snapTo } from "../src/core/precision";
+it("chooses the closest eligible snap and lets users move past it", () => {
+  expect(snapTo(12, [10, 12.5, 16], 3)).toBe(12.5);
+  expect(snapTo(12, [10, 16], 1)).toBe(12);
+});
+it("does not leak through a locked strip when using the connected wand", () => {
+  const g = { width: 5, height: 1, data: new Uint8ClampedArray(20).fill(255) };
+  const allowed = Uint8Array.of(1, 1, 0, 1, 1);
+  expect([...wand(g, { x: 0, y: 0 }, 0, false, 0, allowed)]).toEqual([
+    1, 1, 0, 0, 0,
+  ]);
+  expect([...wand(g, { x: 0, y: 0 }, 0, true, 0, allowed)]).toEqual([
+    1, 1, 0, 1, 1,
+  ]);
+});
+it("finds a banner and button on a noisy flat surface without a dominant exact RGB", () => {
+  const width = 240,
+    height = 520,
+    data = new Uint8ClampedArray(width * height * 4);
+  for (let i = 0; i < width * height; i++) {
+    const x = i % width,
+      y = Math.floor(i / width);
+    const foreground = y < 26 || (x >= 15 && x < 225 && y >= 200 && y < 223);
+    const v = foreground ? 30 : 242;
+    data.set([v + (i % 5), v + (i % 7), v + (i % 3), 255], i * 4);
+  }
+  expect(layout({ data, width, height }).map((item) => item.name)).toEqual(
+    expect.arrayContaining(["Page background", "Top banner", "Filled button"]),
+  );
+});
