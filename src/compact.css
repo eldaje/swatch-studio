@@ -504,14 +504,114 @@
 }
 
 .workspace .fieldLine button.editObject {
-  width: auto;
-  min-height: 44px;
-  gap: 4px;
-  padding-inline: 7px;
-  font-size: 13px;
-  background: var(--ink, #1c242e);
-  color: white;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: var(--ink);
+  color: var(--panel);
 }
-.workspace .fieldLine .editObject span {
-  line-height: 1.05;
+.workspace .stage .objectPanel {
+  padding: 2px 6px;
+  max-height: 60%;
+}
+.workspace .stage .objectHead {
+  top: -2px;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 0;
+}
+.workspace .stage .objectHead[data-active="true"] {
+  grid-template-columns: 44px 44px minmax(0, 1fr) 44px 44px;
+}
+.workspace .objectHead button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.workspace .objectHead > :is(.layerTitle, select) {
+  grid-column: 2;
+  min-width: 0;
+  width: 100%;
+  text-align: center;
+}
+.workspace .objectHead[data-active="true"] .layerTitle {
+  grid-column: 3;
+}
+.workspace .stage .objectPanel :is(.alignBar, .objectActions, .row, .metrics) {
+  margin: 0;
+}
+.workspace .stage .objectActions button {
+  gap: 1px;
+  padding: 2px;
+  min-height: 44px;
+}
+.workspace .contactNotice {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  background: #ffdfdc;
+  color: #901228;
+  border-radius: 4px;
+  padding: 2px;
+}
+.workspace .stage:has(.objectPanel) .zoomTools {
+  padding-block: 2px;
+}
+@media (max-width: 700px) and (orientation: portrait), (max-width: 499px) {
+  .workspace:has(.stage .objectPanel) {
+    --stage: min(74dvh, calc(100dvh - var(--head) - 72px));
+  }
+}
+@media (orientation: landscape) and (max-height: 530px) {
+  .workspace .stage:has(.objectPanel):has([data-full="true"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(42vw, 360px);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .workspace .stage:has(.objectPanel):has([data-full="true"]) .objectPanel {
+    max-height: 100%;
+    grid-area: 1/2/3/3;
+  }
+}
+.workspace .stage .contactNotice {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 95%;
+  padding: 3px 7px;
+  z-index: 5;
+  pointer-events: none;
+}
+@media (orientation: landscape) and (max-height: 530px) {
+  .workspace .stage:has(.objectPanel):has([data-full="true"]) .viewport {
+    height: 100%;
+  }
+}
+
+.workspace .objectHead .layerTitle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  min-height: 44px;
+  padding: 0 16px;
+}
+.workspace .objectHead .layerTitle svg {
+  position: absolute;
+  right: 0;
+  width: 14px;
+}
+.workspace .objectHead .layerTitle select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.workspace .layerTitle:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
 }

@@ -1,3 +1,4 @@
+import { contactMap } from "../core/contacts";
 import { snapTo } from "../core/precision";
 import {
   AlignHorizontalJustifyCenter,
@@ -10,10 +11,17 @@ import {
   Lock,
   Unlock,
   Palette,
+  ChevronDown,
   ArrowLeft,
 } from "lucide-react";
 import { createPortal } from "react-dom";
-import { useRef, useState, useLayoutEffect, type RefObject } from "react";
+import {
+  useMemo,
+  useRef,
+  useState,
+  useLayoutEffect,
+  type RefObject,
+} from "react";
 import {
   origin,
   bounds,
@@ -25,6 +33,7 @@ import type { Design, Field, Values } from "../core/model";
 export function Objects({
   sensitivity,
   choices,
+  switchField,
   chooseLayer,
   free,
   guidesOff,
@@ -42,6 +51,7 @@ export function Objects({
 }: {
   sensitivity: number;
   choices: Field[];
+  switchField: (item: Field) => void;
   chooseLayer: (f: Field) => void;
   free?: boolean;
   guidesOff?: boolean;
@@ -157,15 +167,47 @@ export function Objects({
   const current = draft ?? pose;
   const x = box ? box.x + box.w / 2 : 0,
     y = box ? box.y + box.h / 2 : 0;
-  const targets = d.fields.filter(
-    (x) =>
-      x.page === f.page &&
-      x.id !== f.id &&
-      !x.ignore &&
-      d.values[x.id]?.object !== "Hide" &&
-      x.role !== "background" &&
-      !x.box,
+  const targets = useMemo(
+    () =>
+      d.fields.filter(
+        (x) =>
+          x.page === f.page &&
+          x.id !== f.id &&
+          !x.ignore &&
+          d.values[x.id]?.object !== "Hide" &&
+          x.role !== "background" &&
+          !x.box,
+      ),
+    [d, f],
   );
+  type Scan = NonNullable<Awaited<ReturnType<typeof contactMap>>>;
+  const [scan, setScan] = useState<{ check: Scan; cx: number; cy: number }>();
+  useLayoutEffect(() => {
+    setScan(undefined);
+    const root = art.current?.querySelector("svg");
+    if (!active || !root || guidesOff) return;
+    const initial = bounds(root, f.id);
+    if (!initial) return;
+    const cancel = new AbortController();
+    void contactMap(root, f, targets, cancel.signal)
+      .then((check) => {
+        if (check && !cancel.signal.aborted)
+          setScan({
+            check,
+            cx: initial.x + initial.w / 2,
+            cy: initial.y + initial.h / 2,
+          });
+      })
+      .catch(() => {
+        /* Unsupported SVG paint must never interrupt placement. */
+      });
+    return () => cancel.abort();
+  }, [active, art, f, targets, guidesOff]);
+  const contact = useMemo(
+    () => scan?.check(pose, current, scan.cx, scan.cy),
+    [scan, pose, current],
+  );
+
   const ref = reference && svg ? bounds(svg, reference) : undefined;
   const target =
     ref ?? (v ? { x: v.x, y: v.y, w: v.width, h: v.height } : undefined);
@@ -352,11 +394,23 @@ export function Objects({
                 strokeDasharray={step * 0.45}
               />
             </g>
+            {contact && (
+              <path
+                className="collision"
+                d={contact.path}
+                stroke="#fff"
+                strokeWidth={step * 0.05}
+                fill="#ed2446"
+                fillOpacity={0.66}
+                paintOrder="stroke"
+                pointerEvents="none"
+              />
+            )}
           </svg>,
           art.current!.closest(".zoomLayer")!,
         )}
       <div className="objectPanel">
-        <div className="objectHead">
+        <div className="objectHead" data-active={active}>
           {active && (
             <button aria-label="Object menu" onClick={() => show("Options")}>
               <ArrowLeft />
@@ -377,19 +431,45 @@ export function Objects({
               ))}
             </select>
           ) : (
-            <b>
-              {fieldName}
-              {active ? " · " + mode : ""}
-            </b>
+            <label className="layerTitle">
+              <b>
+                {fieldName}
+                {active ? " · " + mode : ""}
+              </b>
+              <ChevronDown size={14} />
+              <select
+                aria-label="Edit layer"
+                value={f.id}
+                onChange={(e) => {
+                  const next = d.fields.find(
+                    (item) => item.id === e.target.value,
+                  );
+                  if (next && next !== f) switchField(next);
+                }}
+              >
+                {d.fields
+                  .filter(
+                    (item) =>
+                      (item.page === f.page &&
+                        !item.ignore &&
+                        d.values[item.id]?.object !== "Hide") ||
+                      item === f,
+                  )
+                  .map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
           )}
           {active && (
             <button title="Reset placement" onClick={() => commit(origin)}>
               <RotateCcw />
             </button>
           )}
-          <button aria-label="Done" onClick={() => show("")}>
+          <button title="Done" aria-label="Done" onClick={() => show("")}>
             <Check />
-            Done
           </button>
         </div>
         {!active && (
@@ -489,8 +569,21 @@ export function Objects({
                 Snap
               </label>
             </div>
+            {contact &&
+              art.current?.closest(".viewport") &&
+              createPortal(
+                <div className="contactNotice" role="status">
+                  Overlap · {contact.names.join(", ")}
+                </div>,
+                art.current.closest(".viewport")!,
+              )}
             <div className="metrics">
-              {mode === "Move" ? (
+              {mode === "Move" && ref && box ? (
+                <>
+                  Center offset · X {Math.round(x - tx)} · Y{" "}
+                  {Math.round(y - ty)}
+                </>
+              ) : mode === "Move" ? (
                 <>
                   Left {left} · Right {right}　 Top {top} · Bottom {bottom}
                 </>

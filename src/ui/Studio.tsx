@@ -1,3 +1,4 @@
+import { movable } from "../core/geometry";
 import { ToolHints } from "./ToolHints";
 import { nearby } from "../core/precision";
 import { Markup } from "./Markup";
@@ -675,7 +676,7 @@ function Studio() {
           </div>
           <article>
             <div className="stage">
-              {canSwitch(d, page) && (
+              {!mode && canSwitch(d, page) && (
                 <div
                   className="markChoice"
                   role="group"
@@ -833,6 +834,14 @@ function Studio() {
                     <Objects
                       sensitivity={pref.snapLevel ?? 2}
                       choices={fields.filter((item) => stack.includes(item.id))}
+                      switchField={(item) => {
+                        choose(item);
+                        show(
+                          movable(item) && !group(d, item).some((g) => g.lock)
+                            ? mode
+                            : "Options",
+                        );
+                      }}
                       chooseLayer={(item) => {
                         choose(item);
                         setStack(stack);
@@ -1078,11 +1087,6 @@ function Studio() {
                 onClick={openObject}
               >
                 <Move />
-                <span>
-                  Object
-                  <br />
-                  mode
-                </span>
               </button>
               <button
                 title="Select object"

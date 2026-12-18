@@ -180,3 +180,49 @@ test("dropdown opens Object mode and touch drags keep the same SVG until release
   }
   expect(errors).toEqual([]);
 });
+
+test("compact controls keep artwork visible and flag paint crossings only in the guides", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 735 });
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Front");
+  await click("Fine script");
+  await page.getByLabel("Field", { exact: true }).selectOption("mark");
+  await expect(page.locator(".editObject")).toHaveText("");
+  await click("Object mode");
+  const art = page.locator(".art svg").first();
+  expect((await art.boundingBox())!.height).toBeGreaterThan(330);
+  await click("Full screen");
+  await click("Move");
+  const heading = await page.locator(".objectHead b").boundingBox();
+  expect(Math.abs(heading!.x + heading!.width / 2 - 195)).toBeLessThan(1);
+  const guide = page.locator(".guides");
+  const r = (await guide.boundingBox())!;
+  const x = r.x + r.width / 2,
+    y = r.y + r.height / 2;
+  const notice = page.locator(".contactNotice");
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 15, y + r.height * 0.16, { steps: 6 });
+  await expect(notice).toContainText("Badge ring");
+  await expect(guide.locator(".collision")).toBeVisible();
+  await expect(art.locator(".collision")).toHaveCount(0);
+  await page.mouse.move(x, y, { steps: 5 });
+  await expect(notice).toHaveCount(0);
+  await page.mouse.up();
+  await page.getByLabel("Edit layer").selectOption("line");
+  await expect(page.locator(".objectHead b")).toHaveText("Piercing · Move");
+  await page.getByLabel("Align to").selectOption("mark");
+  await expect(page.locator(".metrics")).toContainText("Center offset");
+  await click("Center horizontally");
+  await expect(page.locator(".metrics")).toContainText("X 0");
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect
+    .poll(async () => (await art.boundingBox())!.height)
+    .toBeGreaterThan(305);
+  await click("Done");
+  await expect(notice).toHaveCount(0);
+});
