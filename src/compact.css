@@ -92,24 +92,40 @@
 .workspace .transfer {
   justify-content: flex-start;
 }
-.workspace .overlay:has([data-view="Menu"]) {
-  place-items: start;
-  padding: calc(var(--head) + 4px) 8px;
-  background: #15172620;
+
+.workspace header button[aria-expanded] {
+  background: var(--control);
+  color: var(--ink);
+  border: 1px solid var(--line);
 }
-.workspace .overlay [data-view="Menu"] {
+.workspace header button[aria-expanded="true"] {
+  background: var(--ink);
+  color: var(--panel);
+}
+.workspace .overlay.launcher {
+  inset-block: var(--head) 0;
+  place-items: start;
+  padding: 4px clamp(1px, 5vw - 16px, 8px);
+  background: #15172618;
+}
+.workspace .overlay.launcher [role="dialog"][data-view] {
+  --tray-gap: clamp(1px, 8vw - 24.6px, 8px);
   width: fit-content;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px;
+  gap: var(--tray-gap);
+  padding: 6px var(--tray-gap);
   backdrop-filter: blur(18px);
   background: color-mix(in srgb, var(--panel) 94%, transparent);
-  border-radius: 16px;
+  border-radius: 14px;
   box-shadow: 0 6px 24px #0002;
 }
-.workspace [data-view="Menu"] .close {
+.workspace .launcher :is(.dock, .modeGrid) {
+  gap: var(--tray-gap);
+}
+.workspace .launcher .close {
   order: 2;
+  flex: none;
 }
 .workspace [role="dialog"]:not([data-view="markup"], [data-view="repair"]) {
   padding: var(--pad);
@@ -296,7 +312,8 @@
   .workspace[data-bottom="true"] header {
     order: 2;
   }
-  .workspace[data-bottom="true"] .overlay:has([data-view="Menu"]) {
+  .workspace[data-bottom="true"] .overlay.launcher {
+    inset-block: 0 var(--head);
     align-items: end;
   }
 }
@@ -370,7 +387,6 @@
   .workspace[data-bottom="true"]
     .overlay:has(
       :is(
-        [data-view="modes"],
         [data-view="texture"],
         [data-view="remix"],
         [data-view="compare"],

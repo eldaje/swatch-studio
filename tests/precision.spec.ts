@@ -222,7 +222,9 @@ test("compact controls keep artwork visible and flag paint crossings only in the
   // Chromium cannot resize a native fullscreen window. Exit before rotating,
   // then re-enter fullscreen so the landscape assertion covers the same UI.
   await click("Exit full screen");
-  await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
+  await expect
+    .poll(() => page.evaluate(() => document.fullscreenElement === null))
+    .toBe(true);
   await page.setViewportSize({ width: 844, height: 390 });
   await click("Full screen");
   await expect
@@ -291,4 +293,61 @@ test("precision controls move linked layers together, allow overlaps and remembe
   await expect(allow).toBeChecked();
   await allow.uncheck();
   await expect(page.locator(".contactNotice")).toContainText("Piercing");
+});
+
+test("Menu and Modes switch on the first tap without displacing the canvas", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  const press = async (name: string) => {
+    const button = page
+      .locator("header")
+      .getByRole("button", { name, exact: true });
+    if (info.project.name === "phone") await button.tap();
+    else await button.click();
+  };
+  const tray = page.getByRole("dialog");
+  for (const [width, height] of [
+    [440, 792],
+    [320, 640],
+    [844, 390],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const before = await page.locator(".stage").first().boundingBox();
+    for (const name of ["Menu", "Modes", "Menu"]) {
+      await press(name);
+      await expect(tray).toHaveAccessibleName(name);
+      await expect(
+        page.locator('header [aria-expanded="true"]'),
+      ).toHaveAccessibleName(name);
+      expect(
+        await tray.evaluate(
+          (n) =>
+            n.getBoundingClientRect().height <= 70 &&
+            n.scrollWidth <= n.clientWidth &&
+            n.getBoundingClientRect().right <= innerWidth &&
+            Array.from(n.querySelectorAll("button")).every(
+              (b) => b.offsetWidth >= 44 && b.offsetHeight >= 44,
+            ),
+        ),
+      ).toBe(true);
+    }
+    await press("Menu");
+    await expect(tray).toHaveCount(0);
+    expect(await page.locator(".stage").first().boundingBox()).toEqual(before);
+  }
+  await press("Menu");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByText("Layout and interaction").click();
+  await page.getByLabel("Bottom header on phones").check();
+  await page.keyboard.press("Escape");
+  await press("Modes");
+  await press("Menu");
+  await expect(tray).toHaveAccessibleName("Menu");
+  expect((await tray.boundingBox())!.y).toBeGreaterThan(650);
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("button", { name: "Menu", exact: true }),
+  ).toBeFocused();
 });

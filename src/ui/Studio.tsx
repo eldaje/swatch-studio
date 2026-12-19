@@ -496,6 +496,22 @@ function Studio() {
     ...(d.reference ? [{ name: "Ref Lock", values: d.reference }] : []),
   ];
   const dialog = useRef<HTMLDivElement>(null);
+  const launcher = modal === "Menu" || modal === "modes";
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  function launch(name: "Menu" | "modes", button: HTMLButtonElement) {
+    trigger.current = button;
+    M(modal === name ? "" : name);
+  }
+  useEffect(() => {
+    if (launcher) {
+      dialog.current
+        ?.querySelector<HTMLButtonElement>(".dock button, .modeGrid button")
+        ?.focus({ preventScroll: true });
+    } else if (!modal && trigger.current) {
+      trigger.current.focus({ preventScroll: true });
+      trigger.current = null;
+    }
+  }, [launcher, modal]);
   useEffect(() => {
     setWipe(false);
     dialog.current?.scrollTo(0, 0);
@@ -610,7 +626,13 @@ function Studio() {
     >
       <ToolHints />
       <header>
-        <button aria-label="Menu" onClick={() => M("Menu")}>
+        <button
+          aria-label="Menu"
+          title="Menu"
+          aria-expanded={modal === "Menu"}
+          aria-haspopup="dialog"
+          onClick={(e) => launch("Menu", e.currentTarget)}
+        >
           <Menu />
         </button>
         <div className="brand">
@@ -645,7 +667,13 @@ function Studio() {
           </button>
         )}
         <nav>
-          <button aria-label="Modes" title="Modes" onClick={() => M("modes")}>
+          <button
+            aria-label="Modes"
+            title="Modes"
+            aria-expanded={modal === "modes"}
+            aria-haspopup="dialog"
+            onClick={(e) => launch("modes", e.currentTarget)}
+          >
             <Grid2X2 />
           </button>
         </nav>
@@ -1573,11 +1601,20 @@ function Studio() {
       </main>
       {modal && (
         <div
-          className={modal === "Settings" ? "overlay liveSettings" : "overlay"}
+          className={
+            launcher
+              ? "overlay launcher"
+              : modal === "Settings"
+                ? "overlay liveSettings"
+                : "overlay"
+          }
           onClick={() => M("")}
         >
           <div
             role="dialog"
+            aria-label={
+              launcher ? (modal === "Menu" ? "Menu" : "Modes") : undefined
+            }
             data-view={modal}
             onClick={(e) => e.stopPropagation()}
             ref={dialog}
@@ -1608,10 +1645,7 @@ function Studio() {
               </button>
             )}
             {modal === "modes" ? (
-              <>
-                <h2>Modes</h2>
-                <div className="modeGrid">{modeButtons}</div>
-              </>
+              <div className="modeGrid">{modeButtons}</div>
             ) : modal === "create" ? (
               <>
                 <h2>Project</h2>
