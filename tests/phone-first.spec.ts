@@ -105,3 +105,45 @@ test("standard phone preference survives refresh", async ({ page }) => {
   await expect(page.locator("aside")).toBeVisible();
   await expect(page.locator(".tray")).toHaveCount(0);
 });
+test("manual fullscreen keeps the phone tools after an inspector visit and Safari-sized rotation", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await tap(page, "Front");
+  await tap(page, "Fine script");
+  await tap(page, "Exit full screen");
+  await tap(page, "Full screen");
+  const tray = page.locator(".tray");
+  await tray.getByLabel("Tray field").selectOption("mark");
+  await tray.getByRole("button", { name: "Terracotta Ink", exact: true }).tap();
+  for (const [width, height] of [
+    [834, 330],
+    [568, 320],
+    [390, 740],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(tray.getByLabel("Tray field")).toHaveValue("mark");
+    await expect(tray.locator(".quickInk")).toContainText("#744B43");
+    await expect(tray.getByTitle("Favorite")).toBeInViewport();
+    if (width > height) {
+      await expect
+        .poll(
+          async () =>
+            (await page.locator(".art svg").first().boundingBox())!.height,
+        )
+        .toBeGreaterThan(height - 75);
+      const view = await page.locator(".viewport").boundingBox();
+      expect((await tray.boundingBox())!.x).toBeGreaterThanOrEqual(
+        view!.x + view!.width - 1,
+      );
+      await tap(page, "Hide options");
+      await tap(page, "Show options");
+    }
+  }
+  await tray.getByTitle("Layers").tap();
+  await expect(page.locator(".layerStack")).toBeVisible();
+  await tap(page, "Done");
+  await tap(page, "Workspace home");
+  await expect(page.locator(".studioHome")).toBeInViewport();
+  await expect(tray.locator(".quickInk")).toContainText("#744B43");
+});

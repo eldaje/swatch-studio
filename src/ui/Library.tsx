@@ -637,7 +637,7 @@ export function Library({
           </details>
           <details>
             <summary>Information</summary>
-            <p>Swatch Studio · v19.9 · Build 19.9 · 19 Dec 2026</p>
+            <p>Swatch Studio · v19.10 · Build 19.10 · 19 Dec 2026</p>
 
             <details>
               <summary>Component licenses</summary>

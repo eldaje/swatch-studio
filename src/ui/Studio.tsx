@@ -580,6 +580,17 @@ function Studio() {
   }, [phoneMedia]);
   const [inspecting, inspect] = useState(false);
   const [folded, fold] = useState(false);
+  const layerButton = (
+    <button
+      title="Layers"
+      onClick={() => {
+        openObject();
+        show("Layers");
+      }}
+    >
+      <Layers />
+    </button>
+  );
   const mobileStart = phone && (pref.fullStart ?? true);
   const expanded =
     mobileStart &&
@@ -687,6 +698,7 @@ function Studio() {
     <div
       className="workspace"
       data-expanded={expanded}
+      data-phone={phone}
       data-left={!!theme.left}
       data-roomy={!!pref.roomy}
       data-bottom={!!pref.bottom}
@@ -1002,18 +1014,10 @@ function Studio() {
                 }
                 onExit={() => setFlat(false)}
                 tray={(exitFull) => (
-                  <div className="tray" data-folded={expanded && folded}>
+                  <div className="tray" data-folded={phone && folded}>
                     <div className="row">
                       {expanded ? (
-                        <button
-                          title="Layers"
-                          onClick={() => {
-                            openObject();
-                            show("Layers");
-                          }}
-                        >
-                          <Layers />
-                        </button>
+                        layerButton
                       ) : (
                         <button
                           className="fullHome"
@@ -1058,7 +1062,7 @@ function Studio() {
                           </option>
                         ))}
                       </select>
-                      {expanded ? (
+                      {phone ? (
                         <button
                           title={folded ? "Show options" : "Hide options"}
                           aria-expanded={!folded}
@@ -1083,9 +1087,10 @@ function Studio() {
                         </button>
                       )}
                     </div>
-                    {expanded && (
+                    {phone && (
                       <div className="quickInk">
-                        <span>
+                        {!expanded && layerButton}
+                        <span className="trayName">
                           {hiddenEdge ? "None" : title(current)}{" "}
                           {paint && !hiddenEdge && <code>{current}</code>}
                         </span>
@@ -1123,7 +1128,7 @@ function Studio() {
                         )}
                       </div>
                     )}
-                    {!expanded && paint && (
+                    {!phone && paint && (
                       <span className="trayName">
                         {hiddenEdge ? "None" : title(current)}{" "}
                         {!hiddenEdge && <code>{current}</code>}
@@ -1158,7 +1163,10 @@ function Studio() {
                 )}
                 resetKey={page + "-" + width + "-" + height + "-" + homeKey}
                 expanded={expanded}
-                exitExpanded={() => inspect(true)}
+                exitExpanded={() => {
+                  fold(false);
+                  inspect(true);
+                }}
                 onSwipe={(delta) => {
                   if (!mode && !pref.swipeOff && !picking) cycle(delta);
                 }}
