@@ -115,10 +115,7 @@
   align-items: center;
   gap: var(--tray-gap);
   padding: 6px var(--tray-gap);
-  backdrop-filter: blur(18px);
-  background: color-mix(in srgb, var(--panel) 94%, transparent);
   border-radius: 14px;
-  box-shadow: 0 6px 24px #0002;
 }
 .workspace .launcher :is(.dock, .modeGrid) {
   gap: var(--tray-gap);
@@ -520,9 +517,14 @@
 }
 
 .workspace .fieldLine button.editObject {
+  background: var(--control);
+  border-color: var(--line);
+  color: var(--ink);
   width: 44px;
   height: 44px;
   padding: 0;
+}
+.workspace .fieldLine button.editObject[aria-expanded="true"] {
   background: var(--ink);
   color: var(--panel);
 }
@@ -949,4 +951,81 @@
 }
 .workspace .markEditor .noteRow select {
   min-width: 105px;
+}
+
+/* Keep material effects on navigation and tools, away from artwork and swatches. */
+.workspace {
+  --tool-surface: color-mix(in srgb, var(--panel) 92%, var(--ink));
+  --tool-edge: color-mix(in srgb, var(--ink) 17%, transparent);
+  --tool-light: inset 0 1px #ffffff38;
+}
+.workspace .stage .zoomTools,
+.workspace .stage .markChoice {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--panel) 46%, var(--tool-surface)),
+    var(--tool-surface)
+  );
+  border-color: var(--tool-edge);
+  box-shadow: var(--tool-light);
+}
+.workspace
+  :is(.zoomTools, .launcher, .rail .modeGrid, .saveSheet, .objectActions)
+  button:enabled {
+  box-shadow:
+    var(--tool-light),
+    0 1px 2px #10192314;
+}
+.workspace .stage .zoomTools button:disabled {
+  background: transparent;
+  box-shadow: none;
+}
+.workspace .fieldLine + .contextActions {
+  margin-top: 6px;
+}
+.workspace .stage .objectPanel {
+  border-top: 1px solid var(--tool-edge);
+  box-shadow:
+    var(--tool-light),
+    0 -4px 14px #1520350d;
+}
+.workspace .overlay.launcher [role="dialog"][data-view],
+.workspace
+  .overlay
+  [role="dialog"]:is(
+    [data-view="save"],
+    [data-view="Gallery"],
+    [data-view="export"]
+  ) {
+  background: var(--panel);
+  border: 1px solid var(--tool-edge);
+  box-shadow:
+    var(--tool-light),
+    0 3px 6px #10192314,
+    0 12px 32px #10192321;
+}
+@supports (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  @media (prefers-reduced-transparency: no-preference) {
+    .workspace .overlay.launcher [role="dialog"][data-view],
+    .workspace
+      .overlay
+      [role="dialog"]:is(
+        [data-view="save"],
+        [data-view="Gallery"],
+        [data-view="export"]
+      ) {
+      background: color-mix(in srgb, var(--panel) 88%, transparent);
+      -webkit-backdrop-filter: blur(18px) saturate(115%);
+      backdrop-filter: blur(18px) saturate(115%);
+    }
+  }
+}
+.workspace .stage .zoomTools button output {
+  color: inherit;
+}
+.workspace [data-view="Gallery"] input::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }

@@ -1122,6 +1122,7 @@ function Studio() {
               {" "}
               <button
                 className="editObject"
+                aria-expanded={!!mode}
                 title="Object mode"
                 aria-label="Object mode"
                 onClick={openObject}
@@ -1807,6 +1808,7 @@ function Studio() {
               />
             ) : sections.includes(modal) || modal === "Menu" ? (
               <Library
+                activePage={page}
                 compare={(values) => {
                   const index = versions.findIndex((v) => v.values === values);
                   if (index >= 0) {

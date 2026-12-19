@@ -80,6 +80,7 @@ export const sections = [
   "Import colors",
 ];
 export function Library({
+  activePage,
   d,
   compare,
   section,
@@ -92,6 +93,7 @@ export function Library({
   style,
   update,
 }: {
+  activePage: number;
   d: Design;
   compare: (v: Values) => void;
   section: string;
@@ -251,7 +253,7 @@ export function Library({
               name,
               x,
               values,
-              page: 0,
+              page: x === d ? activePage : 0,
               run: () => restore(x, values),
               remove:
                 x === d && d.saved.some((v) => v.values === values)
@@ -267,7 +269,7 @@ export function Library({
                   : undefined,
             })),
           ],
-    [section, d, sheets, uploads],
+    [section, d, activePage, sheets, uploads],
   );
   const gallery = items.filter(
     (t) =>
@@ -634,7 +636,7 @@ export function Library({
           </details>
           <details>
             <summary>Information</summary>
-            <p>Swatch Studio · v19.6 · Build 19.6 · 18 Dec 2026</p>
+            <p>Swatch Studio · v19.7 · Build 19.7 · 18 Dec 2026</p>
 
             <details>
               <summary>Component licenses</summary>

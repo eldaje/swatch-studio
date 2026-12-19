@@ -52,6 +52,12 @@ test("swap, combo, undo, save and compare", async ({ page }, info) => {
   await page.getByRole("button", { name: "To library", exact: true }).click();
   await openMode(page, "Compare");
   await expect(button("Forest")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await button("Menu").click();
+  await button("Library").click();
+  await expect(
+    button("Forest").locator('[data-id="name"] [fill="#E6DEC3"]'),
+  ).toHaveCount(12);
 });
 test("letterhead stays staged until confirmation", async ({ page }) => {
   await page.goto("/");
