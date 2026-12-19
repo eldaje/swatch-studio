@@ -1,14 +1,17 @@
 # Swatch Studio — builder handoff
 
-**Updated 2026-12-19 · America/Denver · v19.9 on the shared test site**
+**Updated 2026-12-19 · America/Denver · v19.10 on the shared test site**
 
-Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v17 application commit](https://github.com/eldaje/swatch-studio/commit/545be576be904c8a19c883d94683c1a06f27ea3c) is deployed to preview. The shared test project now serves v19.9 with public artwork. The private review files remain separate. No merge.
+Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/studio) in [PR #1](https://github.com/eldaje/swatch-studio/pull/1). The PR is open. The [v17 application commit](https://github.com/eldaje/swatch-studio/commit/545be576be904c8a19c883d94683c1a06f27ea3c) is deployed to preview. The shared test project now serves v19.10 with public artwork. The private review files remain separate. No merge.
 
 **Start here on every turn.** Edit this file in place with **every push**, including documentation and fixes. Keep the current snapshot short. Use Git history for older notes. Before pushing, replace stale status, priorities, checks and risks, then follow the release procedure below.
 
 **Standing UI and release standard** · Read [App Craft and Launch Baseline v1.0](APP_CRAFT_AND_LAUNCH_BASELINE.md) before UI work. Check 44 × 44 touch targets, feedback within 400 ms, routine motion under 300 ms, reduced motion, keyboard recovery, the pinned neutral canvas, safe imports and clean exports. Keep familiar icons compact with accessible names and hold hints. Apply the launch checklist in scope. No accounts, analytics, telemetry or external uploads. Confirm completed checks separately for each release.
 
 ## Where work stopped
+
+- **v19.10 review** · [Application and tests](https://github.com/eldaje/swatch-studio/commit/ed15f006497d73058bfa41388643a1e9e2b1f208). The 13:55 phone recording showed a different tool set after leaving fullscreen and entering it manually. Both paths now keep Layers, Favorites, contrast and folding controls. Manual fullscreen retains Home in the first slot and puts Layers beside the current ink. The landscape tray occupies the right column, with a dedicated wordmark row above its scroll area.
+- **Implementation and next check** · src/ui/Studio.tsx distinguishes phone controls from startup preference. src/compact.css reserves the bottom safe area on startup and scopes the side tray away from object tools. Keep native fullscreen opt-in. Repeat tests/phone-first.spec.ts on a physical iPhone with Safari tabs visible, especially rotation, bottom inset, short field names and Home after edits. No audio commentary was discernible in the clip.
 
 - **v19.9 review** · [Application and tests](https://github.com/eldaje/swatch-studio/commit/d6042f5d402fe8ed1f56089155a6ef1ad5d64228). Phones now open with a fitted canvas and a folding tray. Home returns to this view. Use Exit full screen for the inspector or Settings → Layout and interaction → Start in full screen on phones to change the default. An explicit false preference survives. Combo keeps its full inspector. Header actions remain accessible.
 - **Implementation** · src/ui/Studio.tsx tracks touch viewport changes, tray state and current tools. src/ui/Zoom.tsx separates in-page expansion from manual browser fullscreen. src/compact.css puts the phone tray under the canvas in portrait and beside it in landscape. Do not call requestFullscreen on startup. Physical Safari safe areas, rotation and one-handed reach are the next checks.
@@ -104,6 +107,8 @@ npm run e2e
 
 Both builds must exist before Playwright. Web output is `dist/`. The DIY file is `dist-offline/swatch-studio.html`. Open it directly and check that no external requests occur. Screenshots go to `test-results/`. Run `npm run format` before staging changed TypeScript or CSS.
 
+**v19.10 checks** · Lint, strict TS, 23 unit and 93 Playwright tests passed. After the final CSS inset and selector adjustment both builds passed and all five phone-first tests passed again. Offline fullscreen rotation made zero HTTP requests. At 834 × 330 the manual fullscreen front artwork measured 270 CSS pixels tall in emulated Chromium. Physical Safari unverified.
+
 **v19.9 checks** · Lint, strict TS, 23 unit tests, 92 Playwright checks across the desktop suite and rerun of both phone suites, web and single-file builds passed. Playwright covers desktop, saved standard phone preferences and four fresh phone flows in tests/phone-first.spec.ts. Offline phone smoke at 390, 320, 844 and 568px widths including Library save used zero HTTP requests. No physical iPhone test.
 
 **v19.8 checks** · Lint, strict TypeScript, 23 unit tests, web and offline builds passed. Chromium suite reached 86 of 88, then both corrected layer tests passed in targeted reruns. Also passed desktop and phone checks with two identical overlapping shapes. Offline phone smoke covered reordering, alignment, Home and fullscreen startup with zero HTTP requests. Safari on device remains unverified.
@@ -130,12 +135,13 @@ Both builds must exist before Playwright. Web output is `dist/`. The DIY file is
 
 ## Deployments
 
-The test project is `acs-c4a9/swatch-studio-test`. **[Shared test URL](https://swatch-studio-test.vercel.app) serves v19.9.** Use this link for the latest public review. Protected links require Vercel access. Share temporary links privately and never commit access parameters.
+The test project is `acs-c4a9/swatch-studio-test`. **[Shared test URL](https://swatch-studio-test.vercel.app) serves v19.10.** Use this link for the latest public review. Protected links require Vercel access. Share temporary links privately and never commit access parameters.
 
 These were static uploads. The table matches served JS filenames to archived builds. Git SHAs identify the corresponding public code revision, not an exact Git checkout of the private artwork. The public repo substitutes sample contact lines. Dates are Mountain time.
 
 | Date | Version and environment | Public code | Verified JS entry | Changes |
 | --- | --- | --- | --- | --- |
+| 2026-12-19 | [v19.10 shared test](https://swatch-studio-test-84oypxeie-acs-c4a9.vercel.app) | [ed15f006](https://github.com/eldaje/swatch-studio/commit/ed15f006497d73058bfa41388643a1e9e2b1f208) | `index-ThM_yI89.js` | Phone fullscreen re-entry, landscape layout and layer access. READY. Stable URL HTTP 200 with matching JS and CSS. |
 | 2026-12-19 | [v19.9 shared test](https://swatch-studio-test-e37rnv5po-acs-c4a9.vercel.app) | [d6042f5d](https://github.com/eldaje/swatch-studio/commit/d6042f5d402fe8ed1f56089155a6ef1ad5d64228) | `index-GVhOnHWS.js` | Phone canvas default, compact options and landscape tools. READY. Stable URL HTTP 200 with matching JS and CSS. |
 | 2026-12-19 | [v19.8 superseded](https://swatch-studio-test-k38xi1w45-acs-c4a9.vercel.app) | [ef72f1fb](https://github.com/eldaje/swatch-studio/commit/ef72f1fbb91af252b96d8f0e4a772303685578e2) | `index-kc1kuoFN.js` | Layer order, overlap checks, alignment, Home and fullscreen preference. READY. Stable URL HTTP 200 with matching JS and CSS. |
 | 2026-12-18 | [v19.7 superseded](https://swatch-studio-test-pa3s308m0-acs-c4a9.vercel.app) | [9b0cecff](https://github.com/eldaje/swatch-studio/commit/9b0cecff9ed17cc5c90360a001ad262fffdd4119) | `index-CkHFCbNZ.js` | Glass, toolbar states and active-side Library previews. READY. Stable URL HTTP 200 with matching JS and CSS. |
