@@ -36,7 +36,10 @@ export default defineConfig({
               localStorage: [
                 {
                   name: "swatch.v1.production." + project + ".theme",
-                  value: JSON.stringify({ prefs: { fullStart: false } }),
+                  value: JSON.stringify({
+                    skin: "chron",
+                    prefs: { fullStart: false },
+                  }),
                 },
               ],
             },
