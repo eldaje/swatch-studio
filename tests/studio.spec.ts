@@ -373,7 +373,7 @@ test("fullscreen tray, history, CSV, theme and saved gallery across projects", a
     .locator(".tray")
     .getByRole("button", { name: "Terracotta Ink", exact: true })
     .click();
-  await expect(page.locator(".tray > .row code")).toHaveText("#744B43");
+  await expect(page.locator(".tray .trayName code")).toHaveText("#744B43");
   await page.screenshot({
     path: "test-results/tray-" + info.project.name + ".png",
   });

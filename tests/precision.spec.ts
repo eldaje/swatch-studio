@@ -44,7 +44,7 @@ test("same paint shapes remain separate and overlapping objects can be picked", 
       name: "test.svg",
       mimeType: "image/svg+xml",
       buffer: Buffer.from(
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#ffffff"/><rect x="20" y="20" width="80" height="80" fill="#234321"/><rect x="30" y="21" width="80" height="80" fill="#234321"/></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#ffffff"/><rect x="20" y="20" width="80" height="80" fill="#234321"/><rect x="30" y="21" width="80" height="80" fill="#234321"/><rect x="30" y="21" width="80" height="80" fill="#336699"/></svg>',
       ),
     });
   await page.getByRole("button", { name: /Confirm .*fields/ }).click();
@@ -53,11 +53,15 @@ test("same paint shapes remain separate and overlapping objects can be picked", 
   const b = (await art.boundingBox())!;
   await art.click({ position: { x: b.width * 0.3, y: b.height * 0.3 } });
   const choices = page.getByLabel("Layers at point");
-  await expect(choices.locator("option")).toHaveCount(3);
+  await expect(choices.locator("option")).toHaveCount(4);
   await choices.selectOption("field1");
   await expect(page.getByLabel("Field", { exact: true })).toHaveValue("field1");
   await click("Move");
   await expect(page.locator(".guides")).toBeVisible();
+  // Identical footprints must both appear, including the completely covered one.
+  await expect(page.locator(".contactNotice")).toContainText(
+    /Overlap · .+, .+/,
+  );
   await page.setViewportSize({ width: 844, height: 390 });
   await expect
     .poll(async () =>
@@ -350,4 +354,56 @@ test("Menu and Modes switch on the first tap without displacing the canvas", asy
   await expect(
     page.getByRole("button", { name: "Menu", exact: true }),
   ).toBeFocused();
+});
+
+test("layer controls preserve artwork order, use a real reference and return home", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const click = async (name: string) => button(name).click();
+  await click("Front");
+  await page.getByLabel("Field", { exact: true }).selectOption("mark");
+  await click("Layers");
+  const names = page.locator(".layerRow button:first-child");
+  await expect(names.first()).toHaveText("Wordmark");
+  await click("Lower Wordmark");
+  await expect(names.first()).toHaveText("Piercing");
+  await expect(
+    page.locator(".art [data-id=mark] + [data-id=line]"),
+  ).toHaveCount(1);
+  await click("Lock Piercing");
+  await expect(button("Raise Wordmark")).toBeDisabled();
+  await click("Unlock Piercing");
+  await click("Hide Piercing");
+  await expect(button("Align to Piercing")).toBeDisabled();
+  await click("Show Piercing");
+  await click("Align to Piercing");
+  await expect(page.getByLabel("Align to")).toHaveValue("line");
+  await page.getByTitle("Align left edges").click();
+  const mark = page.locator(".art [data-id=mark]").first();
+  // Compare geometric SVG edges. Protocol boundingBox includes stroke padding.
+  const left = (id: string) =>
+    page
+      .locator(".art [data-id=" + id + "]")
+      .first()
+      .evaluate((el) => {
+        const g = el as SVGGraphicsElement;
+        const box = g.getBBox();
+        return new DOMPoint(box.x, box.y).matrixTransform(g.getScreenCTM()!).x;
+      });
+  await expect
+    .poll(async () => Math.abs((await left("line")) - (await left("mark"))))
+    .toBeLessThan(1);
+  await click("Home");
+  await expect(page.locator(".objectPanel")).toHaveCount(0);
+  await expect(mark).toHaveAttribute("transform", /matrix/);
+  await click("Full screen");
+  await click("Workspace home");
+  await expect(page.locator(".tray")).toHaveCount(0);
+  await page.reload();
+  await expect(
+    page.locator(".art [data-id=mark] + [data-id=line]"),
+  ).toHaveCount(1);
 });
