@@ -139,6 +139,7 @@ const state = z.record(
       font: z.string().optional(),
       opacity: z.string().optional(),
       object: z.string().optional(),
+      layerOrder: z.number().int().nonnegative().optional(),
       gradient: z
         .object({
           end: hex,

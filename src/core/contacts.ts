@@ -35,6 +35,9 @@ export async function contactMap(
   const nodes = Array.from(root.querySelectorAll("[data-id]")).filter(
     (n) => n.getAttribute("display") !== "none",
   );
+  // A pixel can belong to several layers. Intern repeated combinations
+  // so the per-pixel map stays one integer even on a deep stack.
+  const groups: number[][] = [[], ...others.map((_, i) => [i + 1])];
   const owners = new Uint32Array(w * h);
   const peers = linked.length ? new Uint32Array(w * h) : undefined;
   // Rasterize in sequence to bound decoded image memory on phones.
@@ -67,7 +70,16 @@ export async function contactMap(
     }
     // The opaque badge masks the floral stems printed behind it.
     if (
-      (id === "ring" || (id === "flora" && i > 0 && field.id !== "ring")) &&
+      (id === "ring" ||
+        (id === "flora" &&
+          !!center &&
+          !!(
+            root
+              .querySelector('[data-id="flora"]')!
+              .compareDocumentPosition(center) & 4
+          ) &&
+          i > 0 &&
+          field.id !== "ring")) &&
       cutout
     ) {
       const mask = ctx.getImageData(0, 0, w, h);
@@ -84,8 +96,17 @@ export async function contactMap(
       const destination =
         peers && linked.includes(others[i - 1]) ? peers : owners;
       const pixels = ctx.getImageData(0, 0, w, h).data;
-      for (let p = 0; p < owners.length; p++)
-        if (pixels[4 * p + 3] > 24) destination[p] = i;
+      const unions = new Map<number, number>([[0, i]]);
+      for (let p = 0; p < owners.length; p++) {
+        if (pixels[4 * p + 3] <= 24) continue;
+        const prior = destination[p];
+        let joint = unions.get(prior);
+        if (joint === undefined) {
+          joint = groups.push([...groups[prior], i]) - 1;
+          unions.set(prior, joint);
+        }
+        destination[p] = joint;
+      }
     }
   }
   if (!moving) return;
@@ -118,7 +139,11 @@ export async function contactMap(
       if (peer) hits.set(peer, (hits.get(peer) ?? 0) + 1);
       cells.add(u - (u % 4) + (v - (v % 4)) * w);
     }
-    const names = [...hits]
+    const totals = new Map<number, number>();
+    for (const [key, count] of hits)
+      for (const id of groups[key])
+        totals.set(id, (totals.get(id) ?? 0) + count);
+    const names = [...totals]
       .filter(([, count]) => count >= 2)
       .map(([id]) => others[id - 1].name);
     if (!names.length) return;

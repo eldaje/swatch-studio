@@ -1,3 +1,5 @@
+import { LayerStack } from "./LayerStack";
+import { Layers } from "lucide-react";
 import { Precision } from "./Precision";
 import { linked, intentional, protectedLayer, place } from "../core/placement";
 import { SlidersHorizontal } from "lucide-react";
@@ -16,6 +18,10 @@ import {
   Palette,
   ChevronDown,
   ArrowLeft,
+  AlignStartVertical,
+  AlignEndVertical,
+  AlignStartHorizontal,
+  AlignEndHorizontal,
 } from "lucide-react";
 import { createPortal } from "react-dom";
 import {
@@ -70,7 +76,7 @@ export function Objects({
   mode: string;
   show: (s: string) => void;
   locked: boolean;
-  lock: () => void;
+  lock: (item: Field) => void;
   color: () => void;
   change: (values: Values) => void;
 }) {
@@ -223,13 +229,25 @@ export function Objects({
     [scan, pose, current],
   );
 
-  const ref = reference && svg ? bounds(svg, reference) : undefined;
-  const target =
-    ref ?? (v ? { x: v.x, y: v.y, w: v.width, h: v.height } : undefined);
+  const [ref, measureReference] = useState<ReturnType<typeof bounds>>();
+  useLayoutEffect(() => {
+    const root = art.current?.querySelector("svg");
+    measureReference(
+      reference && root && targets.some((g) => g.id === reference)
+        ? bounds(root, reference)
+        : undefined,
+    );
+  }, [art, d, reference, targets, active]);
+
+  const target = reference
+    ? ref
+    : v
+      ? { x: v.x, y: v.y, w: v.width, h: v.height }
+      : undefined;
   const tx = target ? target.x + target.w / 2 : 0,
     ty = target ? target.y + target.h / 2 : 0;
   function align(vertical: boolean) {
-    if (!box) return;
+    if (!box || !target) return;
     commit(
       vertical
         ? { ...pose, y: pose.y + ty - y }
@@ -436,6 +454,14 @@ export function Objects({
         )}
       <div className="objectPanel">
         <div className="objectHead" data-active={active}>
+          {!active && (
+            <button
+              title={mode === "Layers" ? "Object menu" : "Layers"}
+              onClick={() => show(mode === "Layers" ? "Options" : "Layers")}
+            >
+              {mode === "Layers" ? <ArrowLeft /> : <Layers />}
+            </button>
+          )}
           {active && (
             <button
               aria-label="Object menu"
@@ -513,17 +539,35 @@ export function Objects({
             <Check />
           </button>
         </div>
-        {!active && (
+        {mode === "Layers" && svg && (
+          <LayerStack
+            svg={svg}
+            d={d}
+            f={f}
+            change={change}
+            lock={lock}
+            select={(g) => {
+              switchField(g);
+              show("Options");
+            }}
+            align={(id) => {
+              match(id);
+              tools(false);
+              show("Move");
+            }}
+          />
+        )}
+        {!active && mode !== "Layers" && (
           <div className="objectActions">
             <button
-              disabled={!movable(f) || locked}
+              disabled={!movable(f) || locked || row.object === "Hide"}
               onClick={() => show("Move")}
             >
               <Move />
               Move
             </button>
             <button
-              disabled={!movable(f) || locked}
+              disabled={!movable(f) || locked || row.object === "Hide"}
               onClick={() => show("Scale")}
             >
               <Scaling />
@@ -541,7 +585,7 @@ export function Objects({
             )}
             <button
               onClick={() => {
-                lock();
+                lock(f);
                 show("");
               }}
             >
@@ -581,62 +625,71 @@ export function Objects({
                 contacts={contact?.names ?? []}
               />
             ) : (
-              <div className="alignBar">
-                <select
-                  aria-label="Align to"
-                  value={reference}
-                  onChange={(e) => match(e.target.value)}
-                >
-                  <option value="">Page</option>
-                  {targets
-                    .filter((g) => mode !== "Move" || !members.includes(g))
-                    .map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.name}
-                      </option>
-                    ))}
-                </select>
-                {mode === "Move" ? (
-                  <>
-                    <button
-                      title="Center horizontally"
-                      onClick={() => align(false)}
-                    >
-                      <AlignHorizontalJustifyCenter />
-                    </button>
-                    <button
-                      title="Center vertically"
-                      onClick={() => align(true)}
-                    >
-                      <AlignVerticalJustifyCenter />
-                    </button>
-                  </>
-                ) : (
-                  (["w", "h"] as const).map((axis) => {
-                    const n = size(axis);
-                    return (
-                      <button
-                        key={axis}
-                        disabled={!n || n < 0.2 || n > 3}
-                        aria-label={
-                          axis === "w" ? "Match width" : "Match height"
-                        }
-                        onClick={() => n && commit({ ...pose, scale: n })}
-                      >
-                        {axis === "w" ? "Width" : "Height"}
-                      </button>
-                    );
-                  })
+              <>
+                {reference && !ref && (
+                  <small role="status">
+                    Reference unavailable. Choose another layer.
+                  </small>
                 )}
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={snap}
-                    onChange={() => toggle(!snap)}
-                  />{" "}
-                  Snap
-                </label>
-              </div>
+                <div className="alignBar">
+                  <select
+                    aria-label="Align to"
+                    value={reference}
+                    onChange={(e) => match(e.target.value)}
+                  >
+                    <option value="">Page</option>
+                    {targets
+                      .filter((g) => mode !== "Move" || !members.includes(g))
+                      .map((g) => (
+                        <option key={g.id} value={g.id}>
+                          {g.name}
+                        </option>
+                      ))}
+                  </select>
+                  {mode === "Move" ? (
+                    <>
+                      <button
+                        disabled={!target}
+                        title="Center horizontally"
+                        onClick={() => align(false)}
+                      >
+                        <AlignHorizontalJustifyCenter />
+                      </button>
+                      <button
+                        disabled={!target}
+                        title="Center vertically"
+                        onClick={() => align(true)}
+                      >
+                        <AlignVerticalJustifyCenter />
+                      </button>
+                    </>
+                  ) : (
+                    (["w", "h"] as const).map((axis) => {
+                      const n = size(axis);
+                      return (
+                        <button
+                          key={axis}
+                          disabled={!n || n < 0.2 || n > 3}
+                          aria-label={
+                            axis === "w" ? "Match width" : "Match height"
+                          }
+                          onClick={() => n && commit({ ...pose, scale: n })}
+                        >
+                          {axis === "w" ? "Width" : "Height"}
+                        </button>
+                      );
+                    })
+                  )}
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={snap}
+                      onChange={() => toggle(!snap)}
+                    />{" "}
+                    Snap
+                  </label>
+                </div>
+              </>
             )}
             {contact &&
               art.current?.closest(".viewport") &&
@@ -648,6 +701,40 @@ export function Objects({
               )}
             {!fine && (
               <>
+                {mode === "Move" && box && ref && (
+                  <div className="edgeAlign">
+                    {(
+                      [
+                        ["Left", AlignStartVertical, ref.x - box.x, 0],
+                        [
+                          "Right",
+                          AlignEndVertical,
+                          ref.x + ref.w - box.x - box.w,
+                          0,
+                        ],
+                        ["Top", AlignStartHorizontal, 0, ref.y - box.y],
+                        [
+                          "Bottom",
+                          AlignEndHorizontal,
+                          0,
+                          ref.y + ref.h - box.y - box.h,
+                        ],
+                      ] as const
+                    ).map(([name, Icon, dx, dy]) => (
+                      <button
+                        key={name}
+                        disabled={blocked}
+                        title={"Align " + name.toLowerCase() + " edges"}
+                        onClick={() =>
+                          commit({ ...pose, x: pose.x + dx, y: pose.y + dy })
+                        }
+                      >
+                        <Icon />
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="metrics">
                   {mode === "Move" && ref && box ? (
                     <>

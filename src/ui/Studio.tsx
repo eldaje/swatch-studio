@@ -21,6 +21,7 @@ import { Layers2 } from "lucide-react";
 import { Explorer } from "./Explorer";
 import type { Design } from "../core/model";
 import {
+  House,
   Menu,
   MousePointer2,
   WandSparkles,
@@ -562,6 +563,32 @@ function Studio() {
   }
   const [picking, pickObject] = useState(false);
   const pref = theme.prefs ?? {};
+  const [homeKey, returnHome] = useState(0);
+  function home() {
+    M("");
+    show("");
+    setStack([]);
+    pickObject(false);
+    setWipe(false);
+    setFlat(false);
+    if (!modal) C(false);
+    outlineView(false);
+    H(false);
+    F(false);
+    filterGroup("All");
+    inspector.current?.scrollTo(0, 0);
+    returnHome((k) => k + 1);
+  }
+  function layerLock(item: Field) {
+    const members = group(d, item);
+    const lock = !members.some((g) => g.lock);
+    B([...past.slice(-59), { project: d }]);
+    N([]);
+    set({
+      ...d,
+      fields: d.fields.map((g) => (members.includes(g) ? { ...g, lock } : g)),
+    });
+  }
   const modeButtons = (
     <>
       <button
@@ -636,9 +663,15 @@ function Studio() {
           <Menu />
         </button>
         <div className="brand">
-          <strong>
-            <SwatchBook /> Swatch Studio
-          </strong>
+          <button
+            className="studioHome"
+            title="Home"
+            aria-label="Home"
+            onClick={home}
+          >
+            <House />
+            Swatch Studio
+          </button>
           <h1 title={d.title}>{d.title}</h1>
         </div>
         <span className="spacer" />
@@ -913,7 +946,7 @@ function Studio() {
                       f={f}
                       d={d}
                       locked={locked}
-                      lock={() => patch({ lock: !locked })}
+                      lock={layerLock}
                       color={() => {
                         if (!paint) S(f.fill ? "fill" : "stroke");
                         show("");
@@ -927,9 +960,20 @@ function Studio() {
                   )
                 }
                 onExit={() => setFlat(false)}
-                tray={
+                tray={(exitFull) => (
                   <div className="tray">
                     <div className="row">
+                      <button
+                        className="fullHome"
+                        aria-label="Workspace home"
+                        title="Home"
+                        onClick={() => {
+                          exitFull();
+                          home();
+                        }}
+                      >
+                        <House />
+                      </button>
                       <select
                         aria-label="Tray field"
                         value={f.id}
@@ -975,12 +1019,12 @@ function Studio() {
                       >
                         <Layers2 />
                       </button>
-                      <code title={title(current)}>
-                        {hiddenEdge ? "None" : current}
-                      </code>
                     </div>
-                    {paint && !hiddenEdge && (
-                      <span className="trayName">{title(current)}</span>
+                    {paint && (
+                      <span className="trayName">
+                        {hiddenEdge ? "None" : title(current)}{" "}
+                        {!hiddenEdge && <code>{current}</code>}
+                      </span>
                     )}
                     {used}
                     <div className="trayScroll">
@@ -1008,8 +1052,9 @@ function Studio() {
                       ))}
                     </div>
                   </div>
-                }
-                resetKey={page + "-" + width + "-" + height}
+                )}
+                resetKey={page + "-" + width + "-" + height + "-" + homeKey}
+                initialFull={!!pref.fullStart}
                 onSwipe={(delta) => {
                   if (!mode && !pref.swipeOff && !picking) cycle(delta);
                 }}
@@ -1209,6 +1254,16 @@ function Studio() {
               </small>
             )}
             <div className="contextActions">
+              <button
+                title="Layers"
+                aria-label="Layers"
+                onClick={() => {
+                  openObject();
+                  show("Layers");
+                }}
+              >
+                <Layers />
+              </button>
               {owner && (
                 <button title="Field repair" onClick={() => M("repair")}>
                   <WandSparkles />
@@ -1635,14 +1690,18 @@ function Studio() {
                   <ArrowLeft />
                 </button>
                 <h2>{modal === "Gallery" ? "Library" : modal}</h2>
-                <button title="Close" onClick={() => M("")}>
-                  <X />
+                <button title="Close" onClick={home}>
+                  <House />
                 </button>
               </div>
             )}
             {!sections.includes(modal) && (
-              <button className="close" title="Close" onClick={() => M("")}>
-                <X />
+              <button
+                className="close"
+                title="Close"
+                onClick={launcher ? () => M("") : home}
+              >
+                {launcher ? <X /> : <House />}
               </button>
             )}
             {modal === "modes" ? (

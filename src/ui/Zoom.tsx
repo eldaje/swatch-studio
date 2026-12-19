@@ -21,21 +21,28 @@ export function Zoom({
   onExit,
   onSwipe,
   resetKey,
+  initialFull,
 }: {
   children: ReactNode;
   toolbar: ReactNode;
   editor: ReactNode;
-  tray: ReactNode;
+  tray: (exitFull: () => void) => ReactNode;
   onExit: () => void;
   onSwipe: (delta: number) => void;
   resetKey: string;
+  initialFull: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, Point>());
   const start = useRef<Point | null>(null),
     moved = useRef(false);
   const [view, set] = useState(fit),
-    [full, toggle] = useState(false);
+    [full, toggle] = useState(
+      () =>
+        initialFull &&
+        matchMedia("(max-width:700px), (max-height:500px) and (pointer:coarse)")
+          .matches,
+    );
   useEffect(() => {
     set(fit);
     pointers.current.clear();
@@ -186,7 +193,7 @@ export function Zoom({
         </div>
       </div>
       {editor}
-      {full && tray}
+      {full && tray(fullscreen)}
       <div className="zoomTools" data-full={full}>
         <button
           aria-label="Zoom in"

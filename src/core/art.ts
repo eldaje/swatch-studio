@@ -1,3 +1,4 @@
+import { paintStack } from "./layers";
 import { tracePaint } from "./tracePaint";
 import { printJob } from "./print";
 import { position } from "./geometry";
@@ -290,6 +291,8 @@ export function render(
   }
   tracePaint(root, d, page, values, vector);
   position(root, d, page, values);
+  if (Object.values(values).some((v) => v.layerOrder !== undefined))
+    paintStack(root, d, page, values);
   if (textures) textureFills(root, d, page, values, longEdge[d.type]);
   return root.outerHTML;
 }

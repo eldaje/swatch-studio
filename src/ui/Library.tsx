@@ -489,6 +489,7 @@ export function Library({
               Left-handed controls
             </label>
             {option("roomy", "Comfortable spacing")}
+            {option("fullStart", "Start in full screen on phones")}
             {option("bottom", "Bottom header on phones")}
             <label className="reach">
               Snap sensitivity
@@ -636,7 +637,7 @@ export function Library({
           </details>
           <details>
             <summary>Information</summary>
-            <p>Swatch Studio · v19.7 · Build 19.7 · 18 Dec 2026</p>
+            <p>Swatch Studio · v19.8 · Build 19.8 · 19 Dec 2026</p>
 
             <details>
               <summary>Component licenses</summary>
