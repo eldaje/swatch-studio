@@ -108,11 +108,21 @@ test("standard phone preference survives refresh", async ({ page }) => {
 test("manual fullscreen keeps the phone tools after an inspector visit and Safari-sized rotation", async ({
   page,
 }) => {
+  // Chromium cannot resize a native fullscreen window. Exercise the phone
+  // CSS fallback here and leave native fullscreen enabled in other tests.
+  await page.addInitScript(() => {
+    Object.defineProperty(document, "fullscreenEnabled", { value: false });
+  });
   await page.goto("/");
   await tap(page, "Front");
   await tap(page, "Fine script");
   await tap(page, "Exit full screen");
+  await expect(page.locator("aside")).toBeVisible();
   await tap(page, "Full screen");
+  await expect(
+    page.getByRole("button", { name: "Exit full screen" }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
   const tray = page.locator(".tray");
   await tray.getByLabel("Tray field").selectOption("mark");
   await tray.getByRole("button", { name: "Terracotta Ink", exact: true }).tap();

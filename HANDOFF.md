@@ -10,6 +10,8 @@ Work on [feature/studio](https://github.com/eldaje/swatch-studio/tree/feature/st
 
 ## Where work stopped
 
+- **2026-12-19 · CI follow-up** · The manual fullscreen rotation test in tests/phone-first.spec.ts now disables document.fullscreenEnabled for that test alone. Chromium blocks window resizing during native fullscreen. Keep this scenario on the CSS fallback and leave native API coverage in tests/studio.spec.ts. The inspector, fullscreen controls and absence of a native fullscreen element are checked before resizing. The focused Chromium run passed. See the check job on PR #1 for the full run. No app or deployment changes.
+
 - **v19.10 review** · [Application and tests](https://github.com/eldaje/swatch-studio/commit/ed15f006497d73058bfa41388643a1e9e2b1f208). The 13:55 phone recording showed a different tool set after leaving fullscreen and entering it manually. Both paths now keep Layers, Favorites, contrast and folding controls. Manual fullscreen retains Home in the first slot and puts Layers beside the current ink. The landscape tray occupies the right column, with a dedicated wordmark row above its scroll area.
 - **Implementation and next check** · src/ui/Studio.tsx distinguishes phone controls from startup preference. src/compact.css reserves the bottom safe area on startup and scopes the side tray away from object tools. Keep native fullscreen opt-in. Repeat tests/phone-first.spec.ts on a physical iPhone with Safari tabs visible, especially rotation, bottom inset, short field names and Home after edits. No audio commentary was discernible in the clip.
 
