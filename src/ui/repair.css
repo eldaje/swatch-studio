@@ -1,0 +1,170 @@
+.overlay [data-view="repair"] {
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  padding: max(10px, env(safe-area-inset-top)) 16px
+    max(10px, env(safe-area-inset-bottom));
+}
+.repair {
+  max-width: 1350px;
+  margin: auto;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.repair h2 {
+  margin: 0 !important;
+}
+[data-view="repair"] > .close {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: 16px;
+  z-index: 2;
+}
+.repairGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  min-height: 0;
+  flex: 1;
+  gap: 16px;
+  grid-template-rows: minmax(0, 1fr);
+}
+.repairLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+.repairStage {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  overflow: hidden;
+  flex: 1;
+  min-height: 0;
+  background: #ededed;
+  padding: 10px;
+  border-radius: 10px;
+}
+.repair canvas {
+  max-width: 100%;
+  max-height: 100%;
+  touch-action: none;
+  box-shadow: 0 2px 10px #0002;
+  user-select: none;
+}
+.repairView {
+  justify-content: center;
+}
+.repairTools {
+  overflow-y: auto;
+  padding: 0 4px 8px;
+  scrollbar-width: thin;
+}
+.toolGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin: 6px 0;
+}
+.repair button {
+  padding: 7px;
+  min-height: 42px;
+}
+.toolGrid [aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink, white);
+}
+.repair label {
+  display: block;
+  font-weight: 600;
+  margin: 10px 0;
+}
+.repair input[type="range"] {
+  display: block;
+  padding: 0;
+  accent-color: var(--accent);
+  min-height: 24px;
+}
+.repair label output,
+.repairFoot output {
+  margin-left: auto;
+  float: right;
+}
+.repair details {
+  margin-top: 10px;
+  padding: 10px 0;
+}
+.repairFoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.repairFoot .primary {
+  min-width: 160px;
+}
+.repairFoot output {
+  min-width: 85px;
+  text-align: right;
+}
+.repair [role="alert"] {
+  margin: 0;
+  color: var(--ink);
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  .repairGrid {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 4px;
+  }
+  .repairFoot {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .repair button {
+    min-height: 44px;
+  }
+  .repairView button {
+    font-size: 12px;
+  }
+  .repairTools {
+    border-top: 1px solid var(--line);
+  }
+  .repair {
+    gap: 5px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .repairGrid {
+    grid-template-columns: minmax(0, 1fr) min(45vw, 330px);
+  }
+  .repairFoot .primary {
+    min-width: 100px;
+  }
+  .repairFoot output {
+    display: none;
+  }
+  .repairView {
+    gap: 3px;
+  }
+}
+.objectActions:has(.repairAction) button {
+  padding-inline: 4px;
+}
+.proof.layoutPreview {
+  width: min(100%, 420px);
+}
+.layoutPreview path {
+  cursor: pointer;
+}
+.repairFoot .row:last-child button {
+  flex: 1;
+  min-width: 0;
+}

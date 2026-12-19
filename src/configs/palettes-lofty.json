@@ -1,0 +1,214 @@
+{
+  "Identity sheet": [
+    { "name": "Terracotta Ink", "hex": "#744B43" },
+    { "name": "Warm Ivory", "hex": "#F7F5F0" },
+    { "name": "Pale Blush", "hex": "#F0E9E8" },
+    { "name": "Dusty Rose Relief", "hex": "#C8B7B1" }
+  ],
+  "Teaser pairs": [
+    {
+      "name": "Forest Green / Warm Cream",
+      "dark": { "name": "Forest Green", "hex": "#1A3628" },
+      "light": { "name": "Warm Cream", "hex": "#E6DEC3" },
+      "accent": { "name": "Gold", "hex": "#D4AF37" }
+    },
+    {
+      "name": "Deep Navy / Warm Sand",
+      "dark": { "name": "Deep Navy", "hex": "#111A2C" },
+      "light": { "name": "Warm Sand", "hex": "#E1D7C6" }
+    },
+    {
+      "name": "Burgundy / Soft Blush",
+      "dark": { "name": "Burgundy", "hex": "#4A1C24" },
+      "light": { "name": "Soft Blush", "hex": "#F3E6E3" }
+    },
+    {
+      "name": "Sage / Alabaster",
+      "dark": { "name": "Sage", "hex": "#47594B" },
+      "light": { "name": "Alabaster", "hex": "#F4F1EA" }
+    },
+    {
+      "name": "Dusty Rose / Rose Mist",
+      "dark": { "name": "Dusty Rose", "hex": "#8C5E5D" },
+      "light": { "name": "Rose Mist", "hex": "#F6EBEA" }
+    },
+    {
+      "name": "Charcoal / Oat Gold",
+      "dark": { "name": "Charcoal", "hex": "#2D2D2D" },
+      "light": { "name": "Oat Gold", "hex": "#D8CDAD" }
+    },
+    {
+      "name": "Slate / Soft Peach",
+      "dark": { "name": "Slate", "hex": "#37474F" },
+      "light": { "name": "Soft Peach", "hex": "#F2D8C9" }
+    },
+    {
+      "name": "Terracotta / Cream Sand",
+      "dark": { "name": "Terracotta", "hex": "#864536" },
+      "light": { "name": "Cream Sand", "hex": "#F5E9DD" }
+    },
+    {
+      "name": "Olive / Warm Blush",
+      "dark": { "name": "Olive", "hex": "#4A4B35" },
+      "light": { "name": "Warm Blush", "hex": "#EAC2B7" }
+    },
+    {
+      "name": "Mauve / Ivory",
+      "dark": { "name": "Mauve", "hex": "#6B4C5A" },
+      "light": { "name": "Ivory", "hex": "#F4EFE6" }
+    },
+    {
+      "name": "Plum / Parchment",
+      "dark": { "name": "Plum", "hex": "#412338" },
+      "light": { "name": "Parchment", "hex": "#E2CFB6" }
+    },
+    {
+      "name": "Teal / Warm Brass",
+      "dark": { "name": "Teal", "hex": "#1B4D54" },
+      "light": { "name": "Warm Brass", "hex": "#D1B280" }
+    },
+    {
+      "name": "Champagne / Linen",
+      "dark": { "name": "Champagne", "hex": "#423D33" },
+      "light": { "name": "Linen", "hex": "#F0E6D2" }
+    },
+    {
+      "name": "Midnight Blue / Cool Silver",
+      "dark": { "name": "Midnight Blue", "hex": "#0C1B33" },
+      "light": { "name": "Cool Silver", "hex": "#DFE0E2" }
+    },
+    {
+      "name": "Espresso / Warm Amber",
+      "dark": { "name": "Espresso", "hex": "#2B1E16" },
+      "light": { "name": "Warm Amber", "hex": "#D69F6B" }
+    },
+    {
+      "name": "Moss / Soft Ivory",
+      "dark": { "name": "Moss", "hex": "#2D3827" },
+      "light": { "name": "Soft Ivory", "hex": "#F7F5F0" }
+    },
+    {
+      "name": "Copper / Soft Terracotta",
+      "dark": { "name": "Copper", "hex": "#4D2C1F" },
+      "light": { "name": "Soft Terracotta", "hex": "#D98863" }
+    },
+    {
+      "name": "Sapphire / Bone",
+      "dark": { "name": "Sapphire", "hex": "#102542" },
+      "light": { "name": "Bone", "hex": "#F0EFEA" }
+    },
+    {
+      "name": "Amethyst / Pale Gray",
+      "dark": { "name": "Amethyst", "hex": "#382945" },
+      "light": { "name": "Pale Gray", "hex": "#E5E4E2" }
+    },
+    {
+      "name": "Taupe / Warm Tan",
+      "dark": { "name": "Taupe", "hex": "#5C534D" },
+      "light": { "name": "Warm Tan", "hex": "#D5B895" }
+    }
+  ],
+  "Theme variants": [
+    {
+      "name": "Forest & Gold",
+      "dark": { "name": "Forest & Gold dark", "hex": "#2C3A2A" },
+      "accent": { "name": "Forest & Gold accent", "hex": "#C6A664" }
+    },
+    {
+      "name": "Sage & Champagne",
+      "dark": { "name": "Sage & Champagne dark", "hex": "#5A6B55" },
+      "accent": { "name": "Sage & Champagne accent", "hex": "#EEDC9A" }
+    },
+    {
+      "name": "Slate Blue & Brass",
+      "dark": { "name": "Slate Blue & Brass dark", "hex": "#374754" },
+      "accent": { "name": "Slate Blue & Brass accent", "hex": "#B89B5E" }
+    },
+    {
+      "name": "Warm Terracotta",
+      "dark": { "name": "Warm Terracotta dark", "hex": "#8C4332" },
+      "accent": { "name": "Warm Terracotta accent", "hex": "#F3E5D8" }
+    },
+    {
+      "name": "Dusty Rose",
+      "dark": { "name": "Dusty Rose dark", "hex": "#A66D6B" },
+      "accent": { "name": "Dusty Rose accent", "hex": "#EFE2E1" }
+    },
+    {
+      "name": "Charcoal & Pale Gold",
+      "dark": { "name": "Charcoal & Pale Gold dark", "hex": "#2A2A2A" },
+      "accent": { "name": "Charcoal & Pale Gold accent", "hex": "#D4C7A3" }
+    },
+    {
+      "name": "Midnight Navy",
+      "dark": { "name": "Midnight Navy dark", "hex": "#121A2F" },
+      "accent": { "name": "Midnight Navy accent", "hex": "#C0C5CE" }
+    },
+    {
+      "name": "Muted Plum",
+      "dark": { "name": "Muted Plum dark", "hex": "#5C3A4D" },
+      "accent": { "name": "Muted Plum accent", "hex": "#EAE3DE" }
+    },
+    {
+      "name": "Espresso & Caramel",
+      "dark": { "name": "Espresso & Caramel dark", "hex": "#3B2818" },
+      "accent": { "name": "Espresso & Caramel accent", "hex": "#C68E58" }
+    },
+    {
+      "name": "Teal & Antique Brass",
+      "dark": { "name": "Teal & Antique Brass dark", "hex": "#1A4C54" },
+      "accent": { "name": "Teal & Antique Brass accent", "hex": "#B08D5B" }
+    },
+    {
+      "name": "Emerald & Pearl",
+      "dark": { "name": "Emerald & Pearl dark", "hex": "#1F4A38" },
+      "accent": { "name": "Emerald & Pearl accent", "hex": "#E8EAE6" }
+    },
+    {
+      "name": "Mulberry & Soft Gold",
+      "dark": { "name": "Mulberry & Soft Gold dark", "hex": "#4F2336" },
+      "accent": { "name": "Mulberry & Soft Gold accent", "hex": "#D8C08B" }
+    },
+    {
+      "name": "Slate & Peach",
+      "dark": { "name": "Slate & Peach dark", "hex": "#4A535C" },
+      "accent": { "name": "Slate & Peach accent", "hex": "#F0C8B6" }
+    },
+    {
+      "name": "Olive & Rose Gold",
+      "dark": { "name": "Olive & Rose Gold dark", "hex": "#4A503D" },
+      "accent": { "name": "Olive & Rose Gold accent", "hex": "#DDA7A5" }
+    },
+    {
+      "name": "Indigo & Sand",
+      "dark": { "name": "Indigo & Sand dark", "hex": "#222B49" },
+      "accent": { "name": "Indigo & Sand accent", "hex": "#DDCBA4" }
+    },
+    {
+      "name": "Burgundy & Blush",
+      "dark": { "name": "Burgundy & Blush dark", "hex": "#5E2129" },
+      "accent": { "name": "Burgundy & Blush accent", "hex": "#F4D8D8" }
+    },
+    {
+      "name": "Steel & Warm White",
+      "dark": { "name": "Steel & Warm White dark", "hex": "#434B54" },
+      "accent": { "name": "Steel & Warm White accent", "hex": "#F0EAD6" }
+    },
+    {
+      "name": "Mocha & Copper",
+      "dark": { "name": "Mocha & Copper dark", "hex": "#4A362D" },
+      "accent": { "name": "Mocha & Copper accent", "hex": "#C67B5C" }
+    },
+    {
+      "name": "Hunter Green & Ivory",
+      "dark": { "name": "Hunter Green & Ivory dark", "hex": "#1B3320" },
+      "accent": { "name": "Hunter Green & Ivory accent", "hex": "#FFFFF0" }
+    },
+    {
+      "name": "Dusty Blue & Champagne",
+      "dark": { "name": "Dusty Blue & Champagne dark", "hex": "#5D738A" },
+      "accent": { "name": "Dusty Blue & Champagne accent", "hex": "#E8D8C3" }
+    }
+  ],
+  "Replacement baseline": [{ "name": "Replacement baseline", "hex": "#A59D00" }]
+}
