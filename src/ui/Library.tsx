@@ -198,8 +198,8 @@ export function Library({
       <label className="reach">
         <input
           type="checkbox"
-          checked={!!prefs[key]}
-          onChange={() => setPrefs({ [key]: !prefs[key] })}
+          checked={prefs[key] ?? key === "fullStart"}
+          onChange={(e) => setPrefs({ [key]: e.target.checked })}
         />
         {name}
       </label>
@@ -637,7 +637,7 @@ export function Library({
           </details>
           <details>
             <summary>Information</summary>
-            <p>Swatch Studio · v19.8 · Build 19.8 · 19 Dec 2026</p>
+            <p>Swatch Studio · v19.9 · Build 19.9 · 19 Dec 2026</p>
 
             <details>
               <summary>Component licenses</summary>

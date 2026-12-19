@@ -21,7 +21,8 @@ export function Zoom({
   onExit,
   onSwipe,
   resetKey,
-  initialFull,
+  expanded,
+  exitExpanded,
 }: {
   children: ReactNode;
   toolbar: ReactNode;
@@ -30,19 +31,16 @@ export function Zoom({
   onExit: () => void;
   onSwipe: (delta: number) => void;
   resetKey: string;
-  initialFull: boolean;
+  expanded: boolean;
+  exitExpanded: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, Point>());
   const start = useRef<Point | null>(null),
     moved = useRef(false);
-  const [view, set] = useState(fit),
-    [full, toggle] = useState(
-      () =>
-        initialFull &&
-        matchMedia("(max-width:700px), (max-height:500px) and (pointer:coarse)")
-          .matches,
-    );
+  const [view, set] = useState(fit);
+  const [native, toggle] = useState(false);
+  const full = native || expanded;
   useEffect(() => {
     set(fit);
     pointers.current.clear();
@@ -58,7 +56,7 @@ export function Zoom({
     if (!full) onExit();
   }, [full, onExit]);
   useEffect(() => {
-    if (!full) return;
+    if (!native) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const escape = (e: KeyboardEvent) => {
@@ -74,8 +72,12 @@ export function Zoom({
       document.removeEventListener("keydown", escape);
       document.removeEventListener("fullscreenchange", exit);
     };
-  }, [full]);
+  }, [native]);
   function fullscreen() {
+    if (expanded && !native) {
+      exitExpanded();
+      return;
+    }
     const stage = box.current!.closest<HTMLElement>(".stage")!;
     if (full) {
       if (document.fullscreenElement === stage)

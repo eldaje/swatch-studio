@@ -1126,3 +1126,160 @@
     flex-direction: column;
   }
 }
+
+/* Phone canvas fills the workspace between the header and the tool strip. */
+.workspace[data-expanded="true"] main > section {
+  display: flex;
+}
+.workspace[data-expanded="true"] main > section > article {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.workspace[data-expanded="true"] :is(aside, .rail) {
+  display: none;
+}
+.workspace[data-expanded="true"] .stage:has(.tray) {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+}
+.workspace[data-expanded="true"] .stage .tray {
+  width: 100%;
+  border-radius: 0;
+  padding: 4px 8px;
+  max-height: 42dvh;
+}
+.workspace .tray[data-folded="true"] > :not(.row) {
+  display: none;
+}
+.workspace .quickInk {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 14px;
+}
+.workspace .quickInk span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.workspace .quickInk button {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.workspace .quickInk code {
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.workspace .trayScroll button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.workspace .trayScroll button[aria-pressed="true"] {
+  outline: 2px solid var(--highlight);
+}
+.workspace .trayScroll {
+  padding-block: 4px;
+}
+.workspace[data-expanded="true"] .stage .tray .row {
+  width: 100%;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .workspace[data-expanded="true"] .stage:has(.tray) .viewport {
+    height: 100%;
+    grid-area: 1/1;
+  }
+  .workspace[data-expanded="true"] .stage:has(.tray) .zoomTools {
+    grid-area: 2/1;
+  }
+  .workspace[data-expanded="true"] .stage:has(.tray):not(:has(.objectPanel)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(43vw, 355px);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .workspace[data-expanded="true"]
+    .stage:has(.tray):not(:has(.objectPanel))
+    .tray {
+    display: block;
+    grid-area: 1/2/3/3;
+    max-height: 100%;
+    height: 100%;
+    padding: 6px;
+    touch-action: pan-y;
+  }
+  .workspace[data-expanded="true"] .stage .trayScroll {
+    flex-wrap: wrap;
+    touch-action: pan-y;
+    overflow: visible;
+  }
+  .workspace[data-expanded="true"] .stage .tray .quickInk code {
+    display: inline;
+  }
+  .workspace[data-expanded="true"]
+    .stage
+    .tray[data-folded="false"]
+    .otherSide {
+    display: flex;
+  }
+  .workspace[data-expanded="true"] .stage:has(.markChoice) .tray {
+    padding-top: 54px !important;
+  }
+  .workspace[data-expanded="true"] .stage .markChoice {
+    grid-area: 1/2;
+    align-self: start;
+    z-index: 1;
+    justify-content: center;
+  }
+  .workspace[data-expanded="true"] .stage .markChoice small {
+    display: none;
+  }
+  .workspace[data-expanded="true"] .stage:has(.tray[data-folded="true"]) {
+    grid-template-columns: minmax(0, 1fr) 160px;
+  }
+  .workspace[data-expanded="true"]
+    .stage:has(.tray[data-folded="true"])
+    .markChoice {
+    display: none;
+  }
+  .workspace[data-expanded="true"] .stage .tray[data-folded="true"] {
+    padding-top: 6px !important;
+  }
+  .workspace[data-expanded="true"] .stage .tray[data-folded="true"] > .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    justify-items: center;
+  }
+  .workspace[data-expanded="true"] .tray[data-folded="true"] select {
+    width: 100%;
+    grid-column: span 2;
+  }
+  .workspace[data-expanded="true"] .tray[data-folded="true"] button {
+    grid-row: 1;
+  }
+  .workspace[data-expanded="true"]
+    .tray[data-folded="true"]
+    button:first-child {
+    grid-row: 4;
+    grid-column: span 2;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 750px) {
+  .workspace[data-expanded="true"] .stage .tray:not([data-folded="true"]) .row {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+  }
+  .workspace[data-expanded="true"] .tray .row select:last-of-type {
+    grid-column: span 2;
+    width: 100%;
+  }
+}

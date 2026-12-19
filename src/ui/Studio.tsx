@@ -22,6 +22,8 @@ import { Explorer } from "./Explorer";
 import type { Design } from "../core/model";
 import {
   House,
+  ChevronDown,
+  ChevronUp,
   Menu,
   MousePointer2,
   WandSparkles,
@@ -563,6 +565,39 @@ function Studio() {
   }
   const [picking, pickObject] = useState(false);
   const pref = theme.prefs ?? {};
+  const phoneMedia = useMemo(
+    () =>
+      matchMedia(
+        "(pointer:coarse) and (max-width:700px), (pointer:coarse) and (max-height:500px) and (max-width:1050px)",
+      ),
+    [],
+  );
+  const [phone, setPhone] = useState(phoneMedia.matches);
+  useEffect(() => {
+    const resize = () => setPhone(phoneMedia.matches);
+    phoneMedia.addEventListener("change", resize);
+    return () => phoneMedia.removeEventListener("change", resize);
+  }, [phoneMedia]);
+  const [inspecting, inspect] = useState(false);
+  const [folded, fold] = useState(false);
+  const mobileStart = phone && (pref.fullStart ?? true);
+  const expanded =
+    mobileStart &&
+    !inspecting &&
+    !combo &&
+    (!modal ||
+      launcher ||
+      modal === "save" ||
+      modal === "export" ||
+      modal === "Gallery");
+  function toggleFavorite() {
+    set({
+      ...d,
+      favorites: liked
+        ? d.favorites.filter((x) => x !== current)
+        : [...d.favorites, current],
+    });
+  }
   const [homeKey, returnHome] = useState(0);
   function home() {
     M("");
@@ -571,7 +606,11 @@ function Studio() {
     pickObject(false);
     setWipe(false);
     setFlat(false);
-    if (!modal) C(false);
+    if (!modal) {
+      C(false);
+      inspect(false);
+      fold(false);
+    }
     outlineView(false);
     H(false);
     F(false);
@@ -647,6 +686,7 @@ function Studio() {
   return (
     <div
       className="workspace"
+      data-expanded={expanded}
       data-left={!!theme.left}
       data-roomy={!!pref.roomy}
       data-bottom={!!pref.bottom}
@@ -948,6 +988,7 @@ function Studio() {
                       locked={locked}
                       lock={layerLock}
                       color={() => {
+                        fold(false);
                         if (!paint) S(f.fill ? "fill" : "stroke");
                         show("");
                         if (!document.querySelector(".tray"))
@@ -961,19 +1002,31 @@ function Studio() {
                 }
                 onExit={() => setFlat(false)}
                 tray={(exitFull) => (
-                  <div className="tray">
+                  <div className="tray" data-folded={expanded && folded}>
                     <div className="row">
-                      <button
-                        className="fullHome"
-                        aria-label="Workspace home"
-                        title="Home"
-                        onClick={() => {
-                          exitFull();
-                          home();
-                        }}
-                      >
-                        <House />
-                      </button>
+                      {expanded ? (
+                        <button
+                          title="Layers"
+                          onClick={() => {
+                            openObject();
+                            show("Layers");
+                          }}
+                        >
+                          <Layers />
+                        </button>
+                      ) : (
+                        <button
+                          className="fullHome"
+                          aria-label="Workspace home"
+                          title="Home"
+                          onClick={() => {
+                            exitFull();
+                            home();
+                          }}
+                        >
+                          <House />
+                        </button>
+                      )}
                       <select
                         aria-label="Tray field"
                         value={f.id}
@@ -1005,22 +1058,72 @@ function Studio() {
                           </option>
                         ))}
                       </select>
-                      <button
-                        className="textureSwitch"
-                        aria-label="Preview textures"
-                        title={
-                          hasTexture
-                            ? "Preview textures"
-                            : "Choose a material in Texture Explorer first"
-                        }
-                        disabled={!hasTexture}
-                        aria-pressed={hasTexture && !flat}
-                        onClick={() => setFlat(!flat)}
-                      >
-                        <Layers2 />
-                      </button>
+                      {expanded ? (
+                        <button
+                          title={folded ? "Show options" : "Hide options"}
+                          aria-expanded={!folded}
+                          onClick={() => fold(!folded)}
+                        >
+                          {folded ? <ChevronUp /> : <ChevronDown />}
+                        </button>
+                      ) : (
+                        <button
+                          className="textureSwitch"
+                          aria-label="Preview textures"
+                          title={
+                            hasTexture
+                              ? "Preview textures"
+                              : "Choose a material in Texture Explorer first"
+                          }
+                          disabled={!hasTexture}
+                          aria-pressed={hasTexture && !flat}
+                          onClick={() => setFlat(!flat)}
+                        >
+                          <Layers2 />
+                        </button>
+                      )}
                     </div>
-                    {paint && (
+                    {expanded && (
+                      <div className="quickInk">
+                        <span>
+                          {hiddenEdge ? "None" : title(current)}{" "}
+                          {paint && !hiddenEdge && <code>{current}</code>}
+                        </span>
+                        {paint && !hiddenEdge && (
+                          <>
+                            <code
+                              className={
+                                !original && ratio(d, f, current, p) < 3
+                                  ? "warn"
+                                  : ""
+                              }
+                            >
+                              {ratio(d, f, current, p).toFixed(2)}:1
+                              {!original && ratio(d, f, current, p) < 3
+                                ? " · Faint"
+                                : ""}
+                            </code>
+                            <button
+                              title="Favorite"
+                              aria-pressed={liked}
+                              onClick={toggleFavorite}
+                            >
+                              <Heart fill={liked ? "currentColor" : "none"} />
+                            </button>
+                          </>
+                        )}
+                        {hasTexture && (
+                          <button
+                            title="Preview textures"
+                            aria-pressed={!flat}
+                            onClick={() => setFlat(!flat)}
+                          >
+                            <Layers2 />
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {!expanded && paint && (
                       <span className="trayName">
                         {hiddenEdge ? "None" : title(current)}{" "}
                         {!hiddenEdge && <code>{current}</code>}
@@ -1054,7 +1157,8 @@ function Studio() {
                   </div>
                 )}
                 resetKey={page + "-" + width + "-" + height + "-" + homeKey}
-                initialFull={!!pref.fullStart}
+                expanded={expanded}
+                exitExpanded={() => inspect(true)}
                 onSwipe={(delta) => {
                   if (!mode && !pref.swipeOff && !picking) cycle(delta);
                 }}
@@ -1450,14 +1554,7 @@ function Studio() {
                   <button
                     title="Favorite"
                     aria-pressed={liked}
-                    onClick={() =>
-                      set({
-                        ...d,
-                        favorites: liked
-                          ? d.favorites.filter((x) => x !== current)
-                          : [...d.favorites, current],
-                      })
-                    }
+                    onClick={toggleFavorite}
                   >
                     <Heart fill={liked ? "currentColor" : "none"} />
                   </button>
